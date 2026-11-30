@@ -979,6 +979,20 @@ final class ComponentDriveTests: XCTestCase {
         snap("FS3-detail")
     }
 
+    // 테스트 계층: E2E — 기록이 하나도 없을 때 성장 탭: 빈 카드 대신 '예시' 표가 달린 미리보기, 입문 전이면 처음 탄 날로 바로 간다.
+    func test_growth_empty_preview() {
+        guard let pick = find("실력 아직 안 타 봤어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        pick.tap(); sleep(1)
+        tab("성장")
+        XCTAssertNotNil(find("기록이 쌓이면 이렇게 보여요", swipes: 0), "빈 성장 탭에 미리보기가 없다")
+        XCTAssertNotNil(find("예시", swipes: 0), "미리보기에 '예시' 표가 없다")
+        XCTAssertNil(find("늘고 있어요?", swipes: 0), "기록이 없는데 빈 추세 카드가 보인다")
+        snap("G1-growth-preview")
+        guard let go = find("처음 탄 날 남기러 가기", swipes: 2) else { XCTFail("입문 전 미리보기에 처음 탄 날 버튼이 없다"); return }
+        go.tap(); sleep(1)
+        XCTAssertNotNil(find("오늘 해 본 것", swipes: 0), "미리보기 버튼이 처음 탄 날 기록을 열지 않는다")
+    }
+
     func test_prestarter_first_ice_mode() {
         guard let pick = find("실력 아직 안 타 봤어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)

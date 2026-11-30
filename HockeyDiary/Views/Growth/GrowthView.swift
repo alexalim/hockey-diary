@@ -13,6 +13,9 @@ struct GrowthView: View {
 
     @State private var period: Period = .month
     @State private var metric: TrendMetric = .sessions
+    @AppStorage(FirstIce.prestarterKey) private var prestarter = false
+    /// 아직 아무것도 없으면 빈 카드 열 장 대신 '쌓이면 이렇게 보여요' 예시 한 장.
+    private var nothingYet: Bool { sessions.isEmpty && allDrills.isEmpty }
 
     private var periodSessions: [Session] {
         let from = period.start(from: Date())
@@ -32,6 +35,11 @@ struct GrowthView: View {
                     ForEach(Period.allCases, id: \.self) { p in Text(p.title).tag(p) }
                 }
                 .pickerStyle(.segmented)
+                if nothingYet {
+                    GrowthPreviewCard(prestarter: prestarter) {
+                        jumper?.go(.entry(prestarter ? .firstSkate : .session(.lesson)))
+                    }
+                } else {
                 trendCard
                 activityCard
                 moodCard
@@ -39,6 +47,7 @@ struct GrowthView: View {
                 shotsCard
                 goalieCard
                 skillsCard
+                }
                 NavigationLink { ConditionView() } label: {
                     Card(tint: Theme.iceBlue) {
                         CardHeader(title: "컨디션 흐름", systemImage: "waveform.path.ecg")
@@ -563,5 +572,59 @@ struct SkillDetailView: View {
             Spacer()
         }
         .frame(minHeight: Theme.touch)
+    }
+}
+
+/// 기록이 하나도 없을 때 성장 탭 맨 위: 쌓이면 무엇이 보이는지 예시로. 진짜 기록처럼 보이지 않게 '예시' 표를 단다.
+/// (예시 기록을 실제로 넣으면 입문 안내가 꺼지고 통계도 오염된다. 그림만 보여 준다.)
+struct GrowthPreviewCard: View {
+    var prestarter: Bool
+    var start: () -> Void
+
+    private let weeks: [(String, Int)] = [("1주", 1), ("2주", 2), ("3주", 2), ("4주", 3), ("5주", 3), ("6주", 4)]
+
+    var body: some View {
+        Card {
+            HStack {
+                CardHeader(title: "기록이 쌓이면 이렇게 보여요", systemImage: "chart.bar.fill")
+                Spacer()
+                Text("예시").font(.caption.bold()).foregroundStyle(.white)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Theme.inkTertiary, in: Capsule())
+            }
+            Chart(weeks, id: \.0) { w in
+                BarMark(x: .value("주", w.0), y: .value("횟수", w.1))
+                    .foregroundStyle(Theme.cobalt.opacity(0.35))
+            }
+            .chartYAxis(.hidden)
+            .frame(height: 110)
+            .accessibilityLabel("예시 그래프: 주마다 탄 횟수가 1번에서 4번으로 늘어요")
+            VStack(alignment: .leading, spacing: 8) {
+                line("figure.skating", "얼마나 탔는지", "이번 달 12번 · 14시간")
+                line("arrow.triangle.branch", "배운 기술이 경기까지", "크로스오버: 수업 3번 → 경기에서 2번 시도")
+                line("face.smiling", "타고 나면 기분이", "탈 때마다 평균 한 칸 좋아져요")
+                line("pencil.and.scribble", "처음 탄 날부터", "넘어진 횟수 7번 → 2번")
+            }
+            .foregroundStyle(Theme.inkSecondary)
+            Button(action: start) {
+                Text(prestarter ? "처음 탄 날 남기러 가기" : "첫 기록 남기기")
+                    .frame(maxWidth: .infinity, minHeight: Theme.touch)
+            }
+            .buttonStyle(PinkButtonStyle())
+            Text("첫 기록부터 이 자리에 진짜 내 그래프가 생겨요.")
+                .font(.caption).foregroundStyle(Theme.inkSecondary)
+        }
+        .accessibilityIdentifier("growth-preview")
+    }
+
+    private func line(_ icon: String, _ title: String, _ sample: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            AppIcon(icon, size: 16).frame(width: 22).foregroundStyle(Theme.cobalt.opacity(0.6))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.subheadline.bold()).foregroundStyle(Theme.title)
+                Text(sample).font(.caption)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
