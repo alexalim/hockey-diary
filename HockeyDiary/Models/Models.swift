@@ -86,6 +86,7 @@ final class Session {
     var minutes: Int { max(0, Int(endsAt.timeIntervalSince(startsAt) / 60)) }
 
     var title: String {
+        if isFirstIce { return "처음 탄 날" }
         if type.isGame, !opponent.isEmpty { return "\(type.title) · vs \(opponent)" }
         return type.title
     }

@@ -63,7 +63,7 @@ struct SessionDetailView: View {
             .padding(16)
         }
         .screenBackground()
-        .navigationTitle(session.isFirstIce ? "처음 탄 날" : session.type.title)
+        .navigationTitle(session.isFirstIce ? session.title : session.type.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { Button("고치기") { editing = true } }
