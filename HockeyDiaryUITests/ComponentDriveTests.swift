@@ -854,9 +854,17 @@ final class ComponentDriveTests: XCTestCase {
     private func dismissKeyboard() {
         let kb = app.keyboards.firstMatch
         guard kb.exists else { return }
-        let keys = kb.buttons
-        if keys.count > 0 { keys.element(boundBy: keys.count - 1).tap() }   // 마지막 키 = 완료(✓)
-        sleep(1)
+        // 키 이름으로 찾는다. 위치(마지막 키)로 찾으면 한글 키보드에선 마이크를 눌러 안 닫혔다.
+        let names = ["완료", "Done", "done", "확인", "return", "Return", "리턴", "이동", "다음"]
+        let key = kb.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", names, names)).firstMatch
+        if key.exists { key.tap(); sleep(1) }
+        // 그래도 남아 있으면(여러 줄 칸의 리턴은 줄바꿈만 한다) 키보드 위쪽 빈 곳을 아래로 끌어 내린다.
+        if kb.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+            sleep(1)
+        }
+        XCTAssertFalse(kb.exists, "키보드를 닫지 못했다")
     }
 
     /// 칸을 찾아 누르고, 키보드가 붙은 걸 확인한 뒤 쓴다.
@@ -1045,9 +1053,11 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNil(find("첫 빙판까지", swipes: 0), "처음 탄 날을 저장했는데 입문 안내가 그대로다")
         snap("FS2-home-after")
         tab("기록")
-        guard let rec = find("2번 넘어졌어요", swipes: 3) ?? find("처음 탄 날", swipes: 3) else { XCTFail("기록 탭에 처음 탄 날 기록이 없다"); return }
+        // (예전엔 '2번 넘어졌어요' ?? '처음 탄 날' 이라 제목만 있으면 통과했다. 넘어진 횟수는 상세에서 꼭 본다.)
+        guard let rec = find("처음 탄 날", swipes: 3) else { XCTFail("기록 탭에 처음 탄 날 기록이 없다"); return }
         rec.tap(); sleep(1)
         XCTAssertTrue(app.navigationBars["처음 탄 날"].waitForExistence(timeout: 3), "기록 화면 제목이 '처음 탄 날'이 아니다")
+        XCTAssertNotNil(find("2번 넘어졌어요", swipes: 3), "넘어진 횟수(2번)가 기록에 안 남았다")
         XCTAssertNotNil(find("넘어졌다 혼자 일어나기", swipes: 3), "다음 목표가 못 해 본 것으로 안 채워졌다")
         snap("FS3-detail")
     }
@@ -1103,7 +1113,9 @@ final class ComponentDriveTests: XCTestCase {
     }
 
     func test_prestarter_walkthrough() {
-        if let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) { pick.tap(); sleep(1); app.swipeDown(); app.swipeDown() }
+        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("홈에 '하키 배워 보고 싶어요'가 없다"); return }
+        pick.tap(); sleep(1); app.swipeDown(); app.swipeDown()
+        XCTAssertNotNil(find("첫 빙판까지", swipes: 2), "입문 준비를 골랐는데 첫 빙판까지 안내가 없다")
         snap("P01-home")
         app.swipeUp(); snap("P02-home-2"); app.swipeUp(); snap("P03-home-3")
         app.swipeDown(); app.swipeDown(); app.swipeDown()

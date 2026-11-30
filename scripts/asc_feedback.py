@@ -50,12 +50,14 @@ def main() -> None:
         sys.exit("앱을 찾지 못했다")
     app_id = apps[0]["id"]
     report = {}
+    failed = False
     for kind in ["betaFeedbackScreenshotSubmissions", "betaFeedbackCrashSubmissions"]:
         try:
             data, included = all_pages(f"/v1/apps/{app_id}/{kind}", {"limit": 50, "sort": "-createdDate", "include": "build"})
         except urllib.error.HTTPError as e:
             print(f"{kind}: HTTP {e.code}")
             report[kind] = {"error": e.code}
+            failed = True
             continue
         builds = {b["id"]: b["attributes"].get("version") for b in included if b["type"] == "builds"}
         items = []
@@ -76,6 +78,9 @@ def main() -> None:
         report[kind] = items
         print(f"{kind}: {len(items)}건")
     json.dump(report, open(f"{OUT}/feedback.json", "w"), ensure_ascii=False, indent=2)
+    if failed:
+        # 결과 파일은 남기되 실행은 실패로. 인증 오류가 '피드백 0건'처럼 보이면 안 된다.
+        sys.exit("App Store Connect API 오류가 있었다(위 HTTP 코드 확인)")
 
 
 if __name__ == "__main__":

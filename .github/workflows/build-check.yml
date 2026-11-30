@@ -5,9 +5,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  # TestFlight 올리기 전에 같은 검사를 반드시 거친다(release-testflight.yml 이 부른다).
+  workflow_call:
 
 concurrency:
-  group: build-check-${{ github.ref }}
+  # 불려 온 경우 github.workflow 는 부른 쪽 이름이라, push 검사가 출시 관문을 취소하지 않는다.
+  group: build-check-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

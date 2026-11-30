@@ -27,7 +27,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 관문: 빌드·위젯 진입점·단위·통합 테스트가 통과해야 올린다(예전엔 빨간 커밋도 그대로 올라갔다).
+  check:
+    uses: ./.github/workflows/build-check.yml
+
   release:
+    needs: check
     runs-on: macos-26
     timeout-minutes: 60
     env:

@@ -61,6 +61,19 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
             CODE_SIGNING_ALLOWED=NO \
             | tee test.log | grep -E "error:|Test Case|failed|TEST (SUCCEEDED|FAILED)" || true
+          # 고른 테스트가 하나라도 안 돌았으면 실패로 남긴다. 이름 오타는 0개 실행으로 초록이 됐다(11-30 실제로 그랬다).
+          missing=""
+          for t in ${only//,/ }; do
+            name="${t##*/}"
+            [[ "$t" == */* ]] || continue   # 대상 전체(HockeyDiaryUITests)는 이름 확인을 건너뛴다
+            if [[ "$t" == */*/* ]]; then
+              grep -qE "Test Case '-\[[A-Za-z]+\.[A-Za-z]+ ${name}\]' (passed|failed)" test.log || missing="$missing $t"
+            else
+              grep -qE "Test Case '-\[[A-Za-z]+\.${name} [A-Za-z0-9_]+\]' (passed|failed)" test.log || missing="$missing $t"
+            fi
+          done
+          if [ -n "$missing" ]; then echo "::error::고른 테스트가 돌지 않았습니다(이름 확인):$missing"; exit 1; fi
+          echo "돈 테스트: $(grep -cE "Test Case .*(passed|failed) \(" test.log)개"
           # 스크린샷은 다음 단계에서 꺼내되, 화면 확인이 실패했으면 실행 결과도 실패로 남긴다.
           grep -q "TEST SUCCEEDED" test.log
 
