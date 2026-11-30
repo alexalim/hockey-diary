@@ -56,7 +56,7 @@ struct GrowthView: View {
                 skillsCard
                 }
                 NavigationLink { ConditionView() } label: {
-                    Card(tint: Theme.iceBlue) {
+                    Card(tint: Theme.mintSoft) {
                         CardHeader(title: "컨디션 흐름", systemImage: "waveform.path.ecg")
                         Text("수면 시간, 안정 심박, 기분, 피로도, 몸 상태를 날마다 이어서 봐요. 볼 항목은 직접 고를 수 있어요.")
                             .font(.subheadline).foregroundStyle(Theme.inkSecondary)
@@ -615,7 +615,7 @@ struct DailyGrowthCard: View {
                 }
                 HStack(spacing: 8) {
                     StatTile(title: "평균 기분", value: mood.map(Mood.label) ?? "아직 없음", tint: Theme.success)
-                    StatTile(title: "평균 몸 상태", value: bodyAvg.map(BodyWords.short) ?? "아직 없음", tint: Theme.accent)
+                    StatTile(title: "평균 몸 상태", value: bodyAvg.map(BodyWords.short) ?? "아직 없음", tint: Theme.mintText)
                 }
                 Text("내가 고른 값의 평균이에요. 진단이나 조언은 아니에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
             }

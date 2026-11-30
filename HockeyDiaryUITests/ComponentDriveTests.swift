@@ -1164,6 +1164,12 @@ final class ComponentDriveTests: XCTestCase {
         if !tapButton("취소") { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() }
         sleep(1)
 
+        // 민트(몸과 하루) 색이 칠해진 컨디션 탭: 몸 상태 하나 고르고 캡처.
+        tab("컨디션")
+        if let three = find("몸 상태 보통", swipes: 2) { three.tap(); sleep(1) }
+        snap("D02b-daily-condition")
+        app.swipeUp(); snap("D02c-daily-condition-2")
+
         tab("나")
         guard let hockey = find("하키 일기", swipes: 3) else { XCTFail("나 탭에 쓰는 방식 고르기가 없다"); return }
         snap("D03-me-tab")

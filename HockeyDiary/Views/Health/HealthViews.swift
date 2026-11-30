@@ -21,7 +21,7 @@ struct HealthConnectView: View {
             Section {
                 ForEach(items, id: \.1) { icon, title, why in
                     HStack(alignment: .top, spacing: 12) {
-                        AppIcon(icon).foregroundStyle(Theme.accent).frame(width: 28)
+                        AppIcon(icon).foregroundStyle(Theme.mintText).frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(title).font(.headline)
                             Text(why).font(.subheadline).foregroundStyle(Theme.inkSecondary)
@@ -39,7 +39,7 @@ struct HealthConnectView: View {
                 if !HealthService.shared.isAvailable {
                     Text("이 기기에서는 Apple 건강을 쓸 수 없어요.").foregroundStyle(Theme.inkSecondary)
                 } else if enabled {
-                    Label("연결됨", icon: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                    Label("연결됨", icon: "checkmark.circle.fill").foregroundStyle(Theme.mintText)
                     Button("건강 데이터 그만 보기", role: .destructive) { enabled = false }
                 } else {
                     Button {
@@ -83,7 +83,7 @@ struct HealthConnectView: View {
                 ForEach(Array(["Garmin Connect 앱 열기", "설정 > 연결된 앱", "Apple 건강 켜기"].enumerated()), id: \.offset) { i, step in
                     HStack(spacing: 12) {
                         Text("\(i + 1)").font(.caption.bold()).foregroundStyle(.white)
-                            .frame(width: 24, height: 24).background(Theme.cobalt, in: Circle())
+                            .frame(width: 24, height: 24).background(Theme.mint, in: Circle())
                         Text(step).font(.subheadline)
                     }
                 }
@@ -167,7 +167,7 @@ struct SessionHealthCard: View {
     }
 
     private func row(_ icon: String, _ title: String, _ value: String, _ detail: String?) -> some View {
-        MetricRow(systemImage: icon, title: title, value: value, detail: detail, tint: icon == "heart.fill" ? Theme.danger : Theme.accent)
+        MetricRow(systemImage: icon, title: title, value: value, detail: detail, tint: icon == "heart.fill" ? Theme.danger : Theme.mintText)
     }
 
     private func load() async {
@@ -186,7 +186,7 @@ struct SleepGrowthCard: View {
     @State private var loaded = false
 
     var body: some View {
-        Card(tint: Theme.iceBlue) {
+        Card(tint: Theme.mintSoft) {
             CardHeader(title: "수면·컨디션", systemImage: "bed.double.fill")
             if !enabled {
                 Text("Apple 건강을 연결하면 전날 밤 수면과 운동 후 기분을 같이 볼 수 있어요.")
@@ -264,7 +264,7 @@ struct CycleGrowthCard: View {
 
     var body: some View {
         if enabled && cycleEnabled {
-            Card(tint: Theme.iceBlue) {
+            Card(tint: Theme.mintSoft) {
                 CardHeader(title: "주기와 컨디션", systemImage: "drop.fill")
                 if let c = comparison {
                     if let s = c.sentence {

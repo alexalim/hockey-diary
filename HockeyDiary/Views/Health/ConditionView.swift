@@ -74,7 +74,7 @@ struct ConditionView: View {
                                 Text(m.title).font(.subheadline.weight(on ? .bold : .regular)).lineLimit(1).fixedSize()
                                     .padding(.horizontal, 12).frame(minHeight: 36)
                                     .foregroundStyle(on ? .white : Theme.title)
-                                    .background(on ? Theme.cobalt : Theme.cobaltSoft, in: Capsule())
+                                    .background(on ? Theme.mint : Theme.mintSoft, in: Capsule())
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(on ? .isSelected : [])
@@ -96,12 +96,12 @@ struct ConditionView: View {
                         ForEach(points, id: \.day) { p in
                             if [.mood, .fatigue, .body].contains(metric) {
                                 BarMark(x: .value("날", p.day, unit: .day), y: .value(metric.title, p.value))
-                                    .foregroundStyle(Theme.cobalt)
+                                    .foregroundStyle(Theme.mint)
                             } else {
                                 LineMark(x: .value("날", p.day, unit: .day), y: .value(metric.title, p.value))
-                                    .foregroundStyle(Theme.cobalt).interpolationMethod(.monotone)
+                                    .foregroundStyle(Theme.mint).interpolationMethod(.monotone)
                                 PointMark(x: .value("날", p.day, unit: .day), y: .value(metric.title, p.value))
-                                    .foregroundStyle(Theme.cobalt).symbolSize(18)
+                                    .foregroundStyle(Theme.mint).symbolSize(18)
                             }
                         }
                         ForEach(list.filter(\.skated), id: \.day) { d in
@@ -116,7 +116,7 @@ struct ConditionView: View {
                     .frame(height: 180)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(period.longTitle) \(metric.title) \(points.count)일 기록")
-                    Legend(items: [.init(color: Theme.cobalt, title: metric.title),
+                    Legend(items: [.init(color: Theme.mint, title: metric.title),
                                    .init(color: Theme.neonPink, title: "하키 한 날", systemImage: "triangle.fill")]
                            + (cycleOn ? [.init(color: Theme.neonPink.opacity(0.3), title: "생리 기간")] : []))
                     if let avg = average(points) {
@@ -331,7 +331,7 @@ struct BodyCheckRow: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .foregroundStyle(on ? .white : Theme.title)
-                    .background(on ? Theme.cobalt : Theme.cobaltSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(on ? Theme.mint : Theme.mintSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("몸 상태 \(BodyWords.text(v))")

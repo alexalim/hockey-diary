@@ -124,7 +124,7 @@ struct HomeView: View {
 
     /// 오늘 일기가 있으면 그 내용과 이어 쓰기, 없으면 쓰기 버튼.
     private var journalCard: some View {
-        Card {
+        Card(tint: Theme.mintSoft) {
             Label("오늘 일기", icon: "book.fill").font(.headline).foregroundStyle(Theme.title)
             if let j = todayJournal {
                 Text(j.body.isEmpty ? "오늘 기분을 남겼어요." : j.body)
@@ -132,7 +132,7 @@ struct HomeView: View {
                 Button { editingJournal = j } label: {
                     Text("오늘 일기 이어 쓰기").frame(maxWidth: .infinity, minHeight: Theme.touch)
                 }
-                .buttonStyle(.bordered).tint(Theme.accent)
+                .buttonStyle(.bordered).tint(Theme.mintText)
             } else {
                 Text("한 줄이면 돼요. 있었던 일과 기분을 남겨요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
                 Button { newEntry = .journal(Date()) } label: {
@@ -373,7 +373,7 @@ struct HomeView: View {
     @ViewBuilder
     private var promptCard: some View {
         if let p = prompt {
-            Card(tint: p == .resting ? Theme.iceBlue : Theme.neonPink.opacity(0.12)) {
+            Card(tint: p == .resting ? Theme.mintSoft : Theme.neonPink.opacity(0.12)) {
                 switch p {
                 case .resting:
                     Label("쉬는 중이에요", icon: "moon.zzz.fill").font(.headline).foregroundStyle(Theme.title)

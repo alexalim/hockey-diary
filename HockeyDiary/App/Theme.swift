@@ -20,6 +20,14 @@ enum Theme {
     /// 핑크 계열 글자용(흰 바탕에서 읽히는 진한 핑크).
     static let accentText = Color(light: 0xC21B68, dark: 0xFF7AB8)
     static let achievementSoft = Color(light: 0xFCE5F1, dark: 0x3A1A2B)
+    /// 민트: '몸과 하루'(컨디션·기분·수면·일기·회복) 색. 코발트(하키)·핑크(누르는 행동·성취)와 뜻이 겹치지 않게 이 뜻에만 쓴다.
+    /// 성공 초록(success)보다 파란 기가 도는 톤이라 '완료' 표시와 헷갈리지 않는다.
+    /// 채움(흰 글자를 얹는 칸): 흰 글자 대비 약 4.9:1.
+    static let mint = Color(hex: 0x0A7F7A)
+    /// 옅은 바탕(카드·안 고른 칸).
+    static let mintSoft = Color(light: 0xDDF5F0, dark: 0x15362F)
+    /// 글자·아이콘용(흰 바탕에서 읽히는 진한 민트, 다크 모드는 밝게).
+    static let mintText = Color(light: 0x0A6F6A, dark: 0x5FE0C8)
 
     /// 제목·강조 텍스트(ink.primary). 어두운 화면에서는 밝은 아이스 톤.
     static let title = Color(light: 0x172B4D, dark: 0xE7F0FF)
