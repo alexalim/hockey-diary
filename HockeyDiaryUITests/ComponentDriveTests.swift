@@ -872,9 +872,13 @@ final class ComponentDriveTests: XCTestCase {
 
     /// 칸을 찾아 누르고, 키보드가 붙은 걸 확인한 뒤 쓴다.
     private func typeInto(_ placeholder: String, _ text: String) {
-        guard let f = formField(placeholder) else { return }
+        // 다른 칸의 키보드(와 그 위 '키보드 닫기' 줄)가 이 칸을 가리면 누른 게 그 줄에 떨어진다. 먼저 닫는다.
+        if app.keyboards.firstMatch.exists { dismissKeyboard() }
+        // 칸을 못 찾으면 조용히 넘어가지 않는다(예전엔 그냥 return 해서 안 쓴 채로 다음 단계로 갔다).
+        guard let f = formField(placeholder) else { XCTFail("'\(placeholder)' 칸이 없다"); return }
         f.tap()
-        if app.keyboards.firstMatch.waitForExistence(timeout: 2) { f.typeText(text) }
+        guard app.keyboards.firstMatch.waitForExistence(timeout: 2) else { XCTFail("'\(placeholder)' 칸을 눌러도 키보드가 안 뜬다"); return }
+        f.typeText(text)
     }
 
     // MARK: 코치·감독: 명단 붙여 넣기 → 매주 반복 일정 → 지난 경기 라인업 가져오기
