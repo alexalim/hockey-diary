@@ -254,6 +254,13 @@ enum RinkStore {
         return r
     }
 
+    static let removedKey = "rink.removed"
+
+    /// 내 링크장에서 뺀다.
+    static func remove(_ rink: Rink, context: ModelContext) {
+        context.delete(rink)
+    }
+
     /// 직접 입력한 이름도 최근 목록에 남긴다.
     static func touch(name: String, context: ModelContext) {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)

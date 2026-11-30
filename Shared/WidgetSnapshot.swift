@@ -18,6 +18,9 @@ struct WidgetSnapshot: Codable, Equatable {
     var updatedAt: Date
 
     var weekCount: Int { weekDays.filter { $0 }.count }
+
+    /// 위젯이 그리는 시각 기준으로 맞춘 값.
+    func aged(to now: Date) -> WidgetSnapshot { self }
     var monthLeft: Int { max(0, monthTarget - monthDone) }
 
     static let placeholder = WidgetSnapshot(weekDays: [true, false, true, false, false, false, false], todayIndex: 3,

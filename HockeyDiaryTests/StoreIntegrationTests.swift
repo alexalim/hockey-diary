@@ -326,4 +326,39 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(named.rinkName, "목동"); XCTAssertEqual(named.surface, .indoorRink)
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RecordTemplate>()), 2)
     }
+    // T17: 뺀 링크장은 다음 기록 저장(touch)으로 되살아나지 않는다. 직접 다시 담으면(upsert) 돌아온다.
+    func testRemovedRinkStaysRemoved() throws {
+        UserDefaults.standard.removeObject(forKey: RinkStore.removedKey)
+        let r = RinkStore.upsert(name: "목동", address: "", lat: nil, lon: nil, context: context)
+        try context.save()
+        RinkStore.remove(r, context: context)
+        try context.save()
+        RinkStore.touch(name: "목동", context: context)   // 직전 기록에서 미리 채워진 이름으로 저장
+        try context.save()
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Rink>()), 0, "뺀 링크장이 기록 저장으로 되살아났다")
+        RinkStore.upsert(name: "목동", address: "", lat: nil, lon: nil, context: context)
+        try context.save()
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Rink>()), 1, "직접 다시 담은 링크장이 안 생겼다")
+        RinkStore.touch(name: "목동", context: context)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Rink>()), 1)
+        UserDefaults.standard.removeObject(forKey: RinkStore.removedKey)
+    }
+
+    // T18: 위젯 숫자는 앱이 저장한 시점 기준이다. 주가 바뀌면 지난주 체크를 비우고, 오늘 칸과 지난 일정을 맞춘다.
+    func testWidgetSnapshotAgesWithTime() {
+        var cal = Calendar(identifier: .gregorian); cal.firstWeekday = 2
+        let sunday = cal.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 20))!   // 일요일
+        let snap = WidgetSnapshot(weekDays: [true, false, true, false, false, false, true], todayIndex: 6,
+                                  streakWeeks: 3, monthDone: 4, monthTarget: 6, points: 20, resting: false,
+                                  nextEventTitle: "일요일 경기", nextEventAt: sunday, updatedAt: sunday)
+        let monday = cal.date(byAdding: .hour, value: 5, to: sunday)!                              // 월요일 새벽 1시
+        let aged = snap.aged(to: monday)
+        XCTAssertEqual(aged.weekDays, Array(repeating: false, count: 7), "새 주인데 지난주 체크가 남았다")
+        XCTAssertEqual(aged.todayIndex, 0, "월요일인데 오늘 칸이 일요일에 남았다")
+        XCTAssertNil(aged.nextEventTitle, "지난 일정이 다음 경기로 남았다")
+        let sameDay = snap.aged(to: cal.date(byAdding: .hour, value: 1, to: sunday)!)
+        XCTAssertEqual(sameDay.weekDays, snap.weekDays, "같은 주 안에서는 체크가 그대로여야 한다")
+        XCTAssertEqual(sameDay.todayIndex, 6)
+    }
 }
+
