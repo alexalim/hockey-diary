@@ -454,37 +454,52 @@ struct DrillPickerView: View {
     }
 }
 
-/// 루틴 템플릿 고르기: 드릴 블록을 끼워 맞춘 모양으로 보여 준다. 가져오면 내 루틴으로 복사되고, 그 뒤로는 마음대로 고칠 수 있다.
+/// 루틴 템플릿 고르기. 훈련 탭의 '내 루틴'과 같은 모양(카드 안 한 줄 + 핑크 캡슐 버튼)으로 보여 준다.
+/// 줄을 누르면 드릴 목록을 펼친다. 가져오면 내 루틴으로 복사되고, 그 뒤로는 마음대로 고칠 수 있다.
 struct RoutineTemplatePicker: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     /// 내 루틴 이름들(이미 가져온 템플릿 표시용).
     let mine: Set<String>
+    @State private var open: Set<String> = []
+
+    private var fresh: [StarterRoutine] { StarterRoutine.templates.filter { !mine.contains($0.name) } }
+    private var have: [StarterRoutine] { StarterRoutine.templates.filter { mine.contains($0.name) } }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                BlockLegend()
-                ForEach(StarterRoutine.templates, id: \.name) { t in
-                    TemplateAssemblyCard(template: t, have: mine.contains(t.name)) {
-                        PracticeStore.importTemplate(t, context: context); dismiss()
-                    }
+            VStack(alignment: .leading, spacing: 12) {
+                if !fresh.isEmpty {
+                    SectionHeader(title: "가져올 수 있는 루틴")
+                    Card { rows(fresh, have: false) }
+                }
+                if !have.isEmpty {
+                    SectionHeader(title: "이미 내 루틴에 있어요")
+                    Card { rows(have, have: true) }
                 }
                 Text("가져온 다음에 드릴을 빼거나 더하고, 순서도 바꿀 수 있어요.")
                     .font(.footnote).foregroundStyle(Theme.inkSecondary)
             }
-            .padding(16)
+            .padding(.horizontal, Theme.screenPadding).padding(.vertical, 12)
         }
         .background(Theme.background)
         .navigationTitle("루틴 템플릿")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } } }
     }
+
+    @ViewBuilder private func rows(_ list: [StarterRoutine], have: Bool) -> some View {
+        ForEach(Array(list.enumerated()), id: \.element.name) { i, t in
+            if i > 0 { Divider() }
+            TemplateRow(template: t, have: have, open: open.contains(t.name),
+                        toggle: { withAnimation(.easeInOut(duration: 0.2)) { if open.contains(t.name) { open.remove(t.name) } else { open.insert(t.name) } } },
+                        onImport: { PracticeStore.importTemplate(t, context: context); dismiss() })
+        }
+    }
 }
 
-/// 드릴 블록의 색: 기술 갈래(스케이팅·퍽 컨트롤·슈팅·게임 운영)마다 하나.
+/// 드릴 갈래(스케이팅·퍽 컨트롤·슈팅·게임 운영)의 표시 색. 펼친 목록의 작은 점에만 쓴다(버튼 색과 겹치지 않게 면을 칠하지 않는다).
 enum DrillBlockColor {
-    static let order = ["스케이팅", "퍽 컨트롤", "슈팅", "게임 운영"]
     static func of(_ d: Drill) -> Color { of(category: SkillGuide.entries.first { $0.name == d.skillName }?.category) }
     static func of(category: String?) -> Color {
         switch category {
@@ -495,124 +510,66 @@ enum DrillBlockColor {
         default: return Color(hex: 0x7A869A)
         }
     }
-    static func minutes(_ d: Drill, _ target: Int) -> Int { StarterRoutine.estimatedMinutes([RoutineItem(drillKey: d.key, target: target)]) }
 }
 
-private struct BlockLegend: View {
-    var body: some View {
-        HStack(spacing: 12) {
-            ForEach(DrillBlockColor.order, id: \.self) { c in
-                HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 3).fill(DrillBlockColor.of(category: c)).frame(width: 14, height: 10)
-                    Text(c).font(.caption).foregroundStyle(Theme.inkSecondary)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// 템플릿 한 장: 위에는 시간 비율로 이어 붙인 블록 막대, 아래에는 위에서부터 끼워 쌓은 드릴 블록.
-private struct TemplateAssemblyCard: View {
+/// 템플릿 한 줄: 이름·드릴 수·시간, 오른쪽에 가져오기. 누르면 아래로 드릴 목록.
+private struct TemplateRow: View {
     let template: StarterRoutine
     let have: Bool
+    let open: Bool
+    let toggle: () -> Void
     let onImport: () -> Void
 
     private var drills: [(Drill, Int)] { template.items.compactMap { it in DrillCatalog.drill(it.drillKey).map { ($0, it.target) } } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(template.name).font(.headline).foregroundStyle(Theme.title)
-                Spacer()
-                Text("드릴 \(drills.count)개 · 약 \(StarterRoutine.estimatedMinutes(template.items))분")
-                    .font(.caption.bold()).foregroundStyle(Theme.inkSecondary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Button(action: toggle) {
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(template.name).font(.subheadline.bold()).foregroundStyle(Theme.title)
+                            Text("드릴 \(drills.count)개 · 약 \(StarterRoutine.estimatedMinutes(template.items))분")
+                                .font(.caption).foregroundStyle(Theme.inkSecondary)
+                        }
+                        Spacer(minLength: 4)
+                        AppIcon(open ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(Theme.inkTertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(template.name), 드릴 \(drills.count)개")
+                .accessibilityHint(open ? "드릴 목록 접기" : "드릴 목록 펼치기")
+                if have {
+                    AppIcon("checkmark.circle.fill").foregroundStyle(Theme.inkTertiary)
+                        .accessibilityLabel("내 루틴에 있어요")
+                } else {
+                    Button(action: onImport) {
+                        Label("가져오기", icon: "square.and.arrow.down").font(.footnote.bold())
+                            .padding(.horizontal, 12).frame(minHeight: 36)
+                            .background(Theme.neonPink, in: Capsule()).foregroundStyle(.white)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(template.name) 가져오기")
+                }
             }
-            // 시간 막대: 블록 폭 = 걸리는 시간
-            GeometryReader { geo in
-                let total = max(1, drills.reduce(0) { $0 + DrillBlockColor.minutes($1.0, $1.1) })
-                let gap: CGFloat = 3
-                let usable = geo.size.width - gap * CGFloat(max(0, drills.count - 1))
-                HStack(spacing: gap) {
-                    ForEach(Array(drills.enumerated()), id: \.offset) { _, p in
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(DrillBlockColor.of(p.0))
-                            .frame(width: max(8, usable * CGFloat(DrillBlockColor.minutes(p.0, p.1)) / CGFloat(total)))
+            .frame(minHeight: Theme.touch)
+            if open {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(drills.enumerated()), id: \.offset) { i, p in
+                        HStack(spacing: 8) {
+                            Circle().fill(DrillBlockColor.of(p.0)).frame(width: 8, height: 8)
+                            Text("\(i + 1). \(p.0.title)").font(.subheadline).foregroundStyle(Theme.title)
+                            Text(p.0.skillName + (p.0.offIce ? " · 오프아이스" : "")).font(.caption).foregroundStyle(Theme.inkSecondary)
+                            Spacer(minLength: 4)
+                            Text(p.0.targetText(p.1)).font(.caption.bold()).foregroundStyle(Theme.inkSecondary)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
-            }
-            .frame(height: 12)
-            .accessibilityHidden(true)
-            // 끼워 쌓은 블록
-            VStack(spacing: -4) {
-                ForEach(Array(drills.enumerated()), id: \.offset) { i, p in
-                    DrillBrick(index: i + 1, drill: p.0, target: p.1, last: i == drills.count - 1)
-                        .zIndex(Double(drills.count - i))
-                }
-            }
-            if have {
-                Label("내 루틴에 있어요", icon: "checkmark.circle.fill")
-                    .font(.subheadline.bold()).foregroundStyle(Theme.inkSecondary)
-                    .frame(maxWidth: .infinity, minHeight: Theme.touch)
-            } else {
-                Button(action: onImport) {
-                    Label("내 루틴으로 가져오기", icon: "square.and.arrow.down")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(CobaltButtonStyle())
-                .accessibilityLabel("\(template.name) 가져오기")
+                .padding(.leading, 2).padding(.bottom, 4)
             }
         }
-        .padding(14)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.inkTertiary.opacity(0.2), lineWidth: 1))
-    }
-}
-
-/// 블록 하나: 왼쪽 색 몸통에 순서 번호, 위쪽 돌기(꽂는 자리), 오른쪽에 드릴 이름과 양.
-private struct DrillBrick: View {
-    let index: Int
-    let drill: Drill
-    let target: Int
-    let last: Bool
-
-    var body: some View {
-        let c = DrillBlockColor.of(drill)
-        HStack(spacing: 0) {
-            Text("\(index)")
-                .font(.subheadline.monospacedDigit().weight(.heavy)).foregroundStyle(.white)
-                .frame(width: 34)
-                .frame(maxHeight: .infinity)
-                .background(c)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(drill.title).font(.subheadline.bold()).foregroundStyle(Theme.title)
-                Text(drill.skillName + (drill.offIce ? " · 오프아이스" : "")).font(.caption).foregroundStyle(Theme.inkSecondary)
-            }
-            .padding(.leading, 10)
-            Spacer(minLength: 8)
-            Text(drill.targetText(target))
-                .font(.caption.bold()).foregroundStyle(c)
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(c.opacity(0.12), in: Capsule())
-                .padding(.trailing, 10)
-        }
-        .frame(minHeight: 52)
-        .background(c.opacity(0.06))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(c.opacity(0.55), lineWidth: 1.5))
-        // 블록 위 돌기 두 개: 위 블록에 꽂힌 모양
-        .overlay(alignment: .topLeading) {
-            HStack(spacing: 8) {
-                ForEach(0..<2, id: \.self) { _ in
-                    Capsule().fill(c).frame(width: 14, height: 6)
-                }
-            }
-            .offset(x: 44, y: -4)
-            .opacity(index == 1 ? 0 : 1)
-        }
-        .padding(.top, index == 1 ? 0 : 4)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(index)번 \(drill.title), \(drill.targetText(target))")
     }
 }
 
