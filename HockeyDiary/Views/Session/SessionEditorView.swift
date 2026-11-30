@@ -259,7 +259,8 @@ struct SessionEditorView: View {
         }
         // 점수판 결과 리뷰는 쓸어 내려 닫지 못하게 한다(실수로 쓸면 경기가 통째로 사라졌다).
         .interactiveDismissDisabled(scoreboard != nil)
-        .confirmationDialog("점수판 경기를 기록하지 않고 닫을까요?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+        // 알림창으로 묻는다. iOS 26의 작은 팝업 메뉴는 취소 버튼을 숨겨 "계속 기록하기"가 안 보였다.
+        .alert("점수판 경기를 기록하지 않고 닫을까요?", isPresented: $confirmingDiscard) {
             Button("기록하지 않고 닫기", role: .destructive) { dismiss() }
             Button("계속 기록하기", role: .cancel) {}
         } message: { Text("닫으면 점수와 골·어시스트가 사라져요.") }

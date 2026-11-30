@@ -19,6 +19,14 @@ final class ScoreboardStore {
         }
     }
 
+    /// 앱을 켤 때 부른다. 앱이 꺼진 사이 잠금 화면에 남은 점수 카드를 다시 붙잡는다.
+    /// 이어 갈 점수판이 있으면 첫 카드를 이어 쓰고 나머지는 내린다. 없으면 모두 내린다(옛 점수로 멈춘 카드가 남았다).
+    func reconcileActivities() {
+        var live = Activity<ScoreActivityAttributes>.activities
+        if current != nil, activity == nil, !live.isEmpty { activity = live.removeFirst() }
+        for a in live where a.id != activity?.id { Task { await a.end(nil, dismissalPolicy: .immediate) } }
+    }
+
     func start(_ board: Scoreboard) {
         current = board
         save()

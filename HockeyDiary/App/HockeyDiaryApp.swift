@@ -24,6 +24,8 @@ struct HockeyDiaryApp: App {
         if DemoData.isEnabled { DemoData.seed(container.mainContext) }
         WatchBridge.shared.activate(container: container)
         WorkoutNudgeService.shared.start(container: container)
+        ScoreboardStore.shared.reconcileActivities()
+        RoutineActivity.shared.endOrphans()
     }
 
     /// UI 시험은 `-skipSplash`로 시작 화면을 건너뛴다(시작 화면이 첫 누름을 받아 가므로).

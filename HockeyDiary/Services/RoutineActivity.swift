@@ -19,6 +19,13 @@ final class RoutineActivity {
         Task { await activity.update(.init(state: state, staleDate: nil)) }
     }
 
+    /// 앱을 켤 때 부른다. 켜자마자 진행 중인 루틴은 없으니 앱이 꺼진 사이 남은 카드를 모두 내린다.
+    func endOrphans() {
+        for a in Activity<RoutineActivityAttributes>.activities where a.id != activity?.id {
+            Task { await a.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+
     func end() {
         guard let activity else { return }
         self.activity = nil

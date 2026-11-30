@@ -69,7 +69,9 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(app.alerts["저장하지 못했어요"].waitForExistence(timeout: 3), "저장이 실패했는데 알리지 않는다")
         snap("save-failed-alert")
         app.alerts.buttons["확인"].tap(); sleep(1)
-        XCTAssertNotNil(formField("오늘 하루 어땠어요?"), "저장 실패 뒤 편집 화면이 닫혀 적은 내용이 사라졌다")
+        // 글을 적은 칸은 빈칸 안내 문구로 못 찾는다. 편집 화면 제목과 적은 글이 남았는지 본다.
+        XCTAssertTrue(app.navigationBars["하루 일기"].exists, "저장 실패 뒤 편집 화면이 닫혔다")
+        XCTAssertNotNil(find("저장 실패 시험", swipes: 2), "저장 실패 뒤 적은 내용이 사라졌다")
     }
 
     // MARK: 자유 연습·미니게임·정규게임: 빈 채로도 저장되고 기록 탭에 종류가 남는다
@@ -643,9 +645,10 @@ final class ComponentDriveTests: XCTestCase {
         app.navigationBars.firstMatch.swipeDown(velocity: .fast); sleep(1)
         XCTAssertNotNil(find("점수판으로 채웠어요(1 : 0)", swipes: 0), "리뷰를 쓸어 내리자 점수판 경기가 통째로 사라졌다")
         XCTAssertTrue(tapButton("닫기"))
-        XCTAssertTrue(app.buttons["기록하지 않고 닫기"].waitForExistence(timeout: 3), "닫기를 눌러도 점수가 사라진다고 묻지 않는다")
+        XCTAssertTrue(app.alerts.buttons["기록하지 않고 닫기"].waitForExistence(timeout: 3), "닫기를 눌러도 점수가 사라진다고 묻지 않는다")
         snap("score-review-close-confirm")
-        app.buttons["계속 기록하기"].firstMatch.tap(); sleep(1)
+        let keep = app.alerts.buttons["계속 기록하기"]
+        XCTAssertTrue(keep.exists, "닫기 확인창에 계속 기록하기가 없다"); keep.tap(); sleep(1)
         XCTAssertNotNil(find("점수판으로 채웠어요(1 : 0)", swipes: 0), "계속 기록하기를 눌렀는데 리뷰가 닫혔다")
     }
 
@@ -909,7 +912,7 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 3)); confirm.tap(); sleep(2)
         // 경기 리뷰는 저장하지 않고 닫아도 골은 일정에 남는다.
         tapButton("닫기"); sleep(1)
-        for t in ["나가기", "저장하지 않고 닫기", "버리기"] where app.buttons[t].exists { app.buttons[t].tap(); break }
+        for t in ["기록하지 않고 닫기", "나가기", "저장하지 않고 닫기", "버리기"] where app.buttons[t].exists { app.buttons[t].tap(); break }
         sleep(1)
         XCTAssertNotNil(find("민수 2골"), "일정 화면에 득점자가 안 남았다")
         snap("scorer-3-event")
