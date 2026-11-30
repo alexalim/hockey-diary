@@ -22,6 +22,8 @@ enum NewEntry: Identifiable, Hashable {
     case scoreboard(UUID?)
     /// 점수판을 끝낸 결과로 경기 리뷰 쓰기.
     case scoreResult(Scoreboard)
+    /// 입문: 처음 얼음에 선 날 기록(짧은 질문 몇 개).
+    case firstSkate
 
     var id: String {
         switch self {
@@ -32,6 +34,7 @@ enum NewEntry: Identifiable, Hashable {
         case .event(let id): return "event-\(id)"
         case .scoreboard(let id): return "scoreboard-\(id?.uuidString ?? "")"
         case .scoreResult(let b): return "score-result-\(b.startedAt.timeIntervalSince1970)"
+        case .firstSkate: return "first-skate"
         }
     }
 }
@@ -178,6 +181,8 @@ struct RootView: View {
                 NavigationStack { ScoreboardView(eventID: id) }
             case .scoreResult(let b):
                 NavigationStack { SessionEditorView(newType: b.kind, startsAt: b.startedAt, scoreboard: b) }
+            case .firstSkate:
+                NavigationStack { FirstSkateEditor() }
             case .practice:
                 NavigationStack {
                     PracticeView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("닫기") { newEntry = nil } } }

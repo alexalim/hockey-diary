@@ -48,6 +48,8 @@ final class Session {
     var onIceMinutes: Int?
     var distanceMeters: Double?
     var playedGoalie: Bool = false
+    /// 처음 얼음에 선 날(입문 '처음 탄 날 남기기'로 쓴 기록). 나중에 추가, 기본 false.
+    var isFirstIce: Bool = false
     var saves: Int?
     var goalsAgainst: Int?
 

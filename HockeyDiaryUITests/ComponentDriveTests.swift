@@ -950,6 +950,35 @@ final class ComponentDriveTests: XCTestCase {
 
     // 테스트 계층: E2E — 화면 캡처로 첫인상·흐름을 보는 둘러보기(판정은 사람이 캡처로)
     // 테스트 계층: E2E — '아직 안 타 봤어요' → 홈이 첫 빙판까지로 바뀌고, 단계·장비·뭐할까·락커가 이어진다
+    // 테스트 계층: E2E — 입문: '처음 탄 날 남기기'는 첫날 질문만 있는 기록을 열고, 저장하면 입문 안내가 끝나고 기록에 '처음 탄 날'이 남는다.
+    func test_prestarter_first_skate_record() {
+        guard let pick = find("실력 아직 안 타 봤어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        pick.tap(); sleep(1)
+        guard let row = find("처음 탄 날 남기기, 기록하기", swipes: 4) else { XCTFail("처음 탄 날 단계가 없다"); return }
+        row.tap(); sleep(1)
+        XCTAssertNotNil(find("오늘 해 본 것", swipes: 0), "첫날 기록 화면이 아니다(일반 기록 화면이 열렸다)")
+        XCTAssertNil(find("상대 팀", swipes: 0), "첫날 기록에 경기 칸이 있다")
+        guard let glide = find("앞으로 밀고 가기, 아직", swipes: 2) else { XCTFail("해 본 것 체크가 없다"); return }
+        glide.tap()
+        XCTAssertNotNil(find("앞으로 밀고 가기, 해 봤어요", swipes: 0), "해 본 것 체크가 안 된다")
+        let inc = app.steppers.matching(NSPredicate(format: "label CONTAINS '넘어진'")).firstMatch.buttons.element(boundBy: 1)
+        if !inc.exists { _ = find("넘어진", swipes: 3) }
+        XCTAssertTrue(inc.waitForExistence(timeout: 3), "넘어진 횟수 칸이 없다")
+        inc.tap(); inc.tap()
+        snap("FS1-first-skate-editor")
+        XCTAssertTrue(tapButton("저장"))
+        sleep(2)
+        app.swipeDown(); app.swipeDown()
+        XCTAssertNil(find("첫 빙판까지", swipes: 0), "처음 탄 날을 저장했는데 입문 안내가 그대로다")
+        snap("FS2-home-after")
+        tab("기록")
+        guard let rec = find("넘어진 횟수 2번", swipes: 3) ?? find("처음 탄 날", swipes: 3) else { XCTFail("기록 탭에 처음 탄 날 기록이 없다"); return }
+        rec.tap(); sleep(1)
+        XCTAssertTrue(app.navigationBars["처음 탄 날"].waitForExistence(timeout: 3), "기록 화면 제목이 '처음 탄 날'이 아니다")
+        XCTAssertNotNil(find("넘어졌다 혼자 일어나기", swipes: 3), "다음 목표가 못 해 본 것으로 안 채워졌다")
+        snap("FS3-detail")
+    }
+
     func test_prestarter_first_ice_mode() {
         guard let pick = find("실력 아직 안 타 봤어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)

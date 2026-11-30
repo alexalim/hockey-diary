@@ -125,3 +125,36 @@ public enum StarterGear {
         return all.map(\.key).filter(s.contains).joined(separator: ",")
     }
 }
+
+/// 처음 탄 날 기록: 강습·자유 스케이팅 기록에 '첫 빙판' 표시를 붙이고, 그날 해 본 것을 한 줄로 남긴다.
+public enum FirstSkate {
+    /// 첫날 해 볼 만한 것, 쉬운 순서.
+    public enum Milestone: String, CaseIterable, Sendable {
+        case stand, glide, getUp, stop, stick
+
+        public var title: String {
+            switch self {
+            case .stand: return "혼자 서기"
+            case .glide: return "앞으로 밀고 가기"
+            case .getUp: return "넘어졌다 혼자 일어나기"
+            case .stop: return "멈추기(눈 날리기)"
+            case .stick: return "스틱 들고 타기"
+            }
+        }
+    }
+
+    /// "처음 탄 날 · 해 본 것: 혼자 서기, 앞으로 밀고 가기 · 넘어진 횟수 3번" + 줄바꿈 + 느낌.
+    public static func summary(done: Set<Milestone>, falls: Int, feeling: String) -> String {
+        var parts = ["처음 탄 날"]
+        let did = Milestone.allCases.filter(done.contains).map(\.title)
+        if !did.isEmpty { parts.append("해 본 것: " + did.joined(separator: ", ")) }
+        parts.append(falls == 0 ? "한 번도 안 넘어졌어요" : "넘어진 횟수 \(falls)번")
+        let f = feeling.trimmingCharacters(in: .whitespacesAndNewlines)
+        return parts.joined(separator: " · ") + (f.isEmpty ? "" : "\n" + f)
+    }
+
+    /// 다음 목표: 못 해 본 것 중 맨 앞. 다 했으면 퍽 몰기.
+    public static func nextGoal(done: Set<Milestone>) -> String {
+        Milestone.allCases.first { !done.contains($0) }?.title ?? "다음엔 스틱 들고 퍽 몰기"
+    }
+}

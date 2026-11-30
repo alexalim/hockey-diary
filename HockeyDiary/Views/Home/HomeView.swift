@@ -112,7 +112,7 @@ struct HomeView: View {
             if let d = DrillCatalog.drill("office-ball") { running = RoutineRun(single: d) } else { newEntry = .practice }
         case .rink: homeScreen = .rinks
         case .gear: homeScreen = .starterGear
-        case .firstSkate: newEntry = .session(.lesson)
+        case .firstSkate: newEntry = .firstSkate
         }
     }
 

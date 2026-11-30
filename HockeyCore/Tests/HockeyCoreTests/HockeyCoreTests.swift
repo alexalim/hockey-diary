@@ -1485,6 +1485,19 @@ final class CoachToolsTests: XCTestCase {
 }
 
 
+// 테스트 계층: Unit — 처음 탄 날 기록: 해 본 것·넘어진 횟수·느낌을 한 줄로, 다음 목표는 못 해 본 것 중 맨 앞.
+final class FirstSkateTests: XCTestCase {
+    func testSummaryAndNextGoal() {
+        let done: Set<FirstSkate.Milestone> = [.stand, .glide]
+        XCTAssertEqual(FirstSkate.summary(done: done, falls: 3, feeling: " 생각보다 미끄러웠다 "),
+                       "처음 탄 날 · 해 본 것: 혼자 서기, 앞으로 밀고 가기 · 넘어진 횟수 3번\n생각보다 미끄러웠다")
+        XCTAssertEqual(FirstSkate.nextGoal(done: done), "넘어졌다 혼자 일어나기")
+        XCTAssertEqual(FirstSkate.summary(done: [], falls: 0, feeling: ""), "처음 탄 날 · 한 번도 안 넘어졌어요")
+        XCTAssertEqual(FirstSkate.nextGoal(done: Set(FirstSkate.Milestone.allCases)), "다음엔 스틱 들고 퍽 몰기")
+    }
+}
+
+
 // 테스트 계층: Unit — 입문 전 '첫 빙판까지' 단계·처음 장비·뭐할까 순서
 final class FirstIceTests: XCTestCase {
     func testStepsMarkToggleAndNext() {
