@@ -43,7 +43,7 @@ public struct PersonalBest: Equatable, Sendable {
             compare("한 경기 최다 슛", current.shots, games.map(\.shots))
         }
         let sameType = history.filter { $0.type == current.type }
-        compare("가장 오래 탄 \(current.type.title)", current.minutes, sameType.map { Optional($0.minutes) })
+        compare("가장 긴 \(current.type.title)", current.minutes, sameType.map { Optional($0.minutes) })
         return out
     }
 }

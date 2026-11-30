@@ -22,7 +22,7 @@ struct RuleDetailView: View {
                         RuleArt(id: topic.id)
                             .frame(height: RuleArt.detailHeight(topic.id))
                             .accessibilityHidden(true)
-                        Text("그림은 이해를 돕는 도식이에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                        Text("이해를 돕기 위한 그림이에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                     }
                 }
                 if topic.id == "fouls" {
@@ -176,7 +176,7 @@ struct RuleSceneCard: View {
             if !reduceMotion {
                 Button { play() } label: { Label("다시 보기", icon: "play.circle") }.font(.footnote)
             }
-            Text("그림은 이해를 돕는 도식이에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+            Text("이해를 돕기 위한 그림이에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
         }
         .onAppear(perform: play)
         .onChange(of: index) { _, _ in play() }

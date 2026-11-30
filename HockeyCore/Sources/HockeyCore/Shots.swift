@@ -95,7 +95,7 @@ public struct ShotStats: Equatable, Sendable {
         if let z = bestZone(minimumShots: minimumShots), let line = byZone[z], let r = line.rate {
             return "슛 \(total)번 중 \(goals)골. \(z.title)에서 \(line.shots)번 쏴서 \(line.goals)골(\(Int((r * 100).rounded()))%)로 가장 잘 들어갔어요."
         }
-        return "슛 \(total)번 중 \(goals)골이에요. 골대 안으로 간 건 \(onTarget)번."
+        return "슛 \(total)번 중 \(goals)골이에요. 골문으로 향한 슛은 \(onTarget)번이에요."
     }
 }
 

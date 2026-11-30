@@ -176,13 +176,13 @@ struct SessionDetailView: View {
 
     private var attemptsCard: some View {
         Card {
-            CardHeader(title: "써본 기술", systemImage: "figure.hockey")
+            CardHeader(title: "써 본 기술", systemImage: "figure.hockey")
             ForEach(session.attempts) { a in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(a.skill?.name ?? "알 수 없는 기술").font(.subheadline.bold())
                         Spacer()
-                        Text(a.tried ? (a.outcome?.title ?? "써봤어요") : "못 써봄")
+                        Text(a.tried ? (a.outcome?.title ?? "써 봤어요") : "못 써 봄")
                             .font(.caption.bold())
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .background(a.tried ? Theme.cobaltSoft : Theme.inkTertiary.opacity(0.12), in: Capsule())
@@ -229,7 +229,7 @@ struct SessionDetailView: View {
                 Text("스코어 \(f) : \(a)").font(.headline)
             }
             if session.plusMinus != nil || session.penaltyMinutes != nil || session.shifts != nil {
-                Text([session.plusMinus.map { "+/- \($0 > 0 ? "+" : "")\($0)" }, session.penaltyMinutes.map { "페널티 \($0)분" }, session.shifts.map { "쉬프트 \($0)번" }]
+                Text([session.plusMinus.map { "+/- \($0 > 0 ? "+" : "")\($0)" }, session.penaltyMinutes.map { "페널티 \($0)분" }, session.shifts.map { "시프트 \($0)번" }]
                     .compactMap { $0 }.joined(separator: " · ")).font(.subheadline)
             }
             if session.goals != nil || session.assists != nil {
@@ -316,7 +316,7 @@ struct SessionRow: View {
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
             Spacer()
-            if let after = session.moodAfter { MoodFace(level: after, size: 24, label: "끝나고 기분 \(Mood.label(after))") }
+            if let after = session.moodAfter { MoodFace(level: after, size: 24, label: "운동 후 기분 \(Mood.label(after))") }
         }
         .frame(minHeight: Theme.touch)
         .accessibilityElement(children: .combine)

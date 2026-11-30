@@ -167,7 +167,7 @@ struct HomeView: View {
     private var shortcutRow: some View {
         HStack(spacing: 10) {
             shortcut("팀", "person.3.fill", "일정·참석·라인업", .team)
-            shortcut("뭐할까", "sparkles", "지금 할 것 추천", .whatNow)
+            shortcut("뭐 할까", "sparkles", "지금 할 것 추천", .whatNow)
         }
     }
 
@@ -190,7 +190,7 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(detail)")
-        .accessibilityIdentifier("home-\(title)")
+        .accessibilityIdentifier("home-\(title.filter { $0 != " " })")   // 식별자는 띄어쓰기와 무관하게 고정("home-뭐할까")
         .accessibilityAddTraits(.isButton)
     }
 
@@ -258,7 +258,7 @@ struct HomeView: View {
     private var unloggedWorkoutCard: some View {
         if let w = nudge.pending.first {
             Card(tint: Theme.neonPink.opacity(0.12)) {
-                Label("\(w.activityName) 운동, 기록할까요?", icon: "applewatch.radiowaves.left.and.right")
+                Label("\(w.activityName), 기록할까요?", icon: "applewatch.radiowaves.left.and.right")
                     .font(.headline).foregroundStyle(Theme.title)
                 Text("\(w.summary)\(w.source.isEmpty ? "" : " · \(w.source)")")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
@@ -270,7 +270,7 @@ struct HomeView: View {
                         Text("기록하기").frame(maxWidth: .infinity, minHeight: Theme.touch)
                     }
                     .buttonStyle(PinkButtonStyle())
-                    Button("아니에요") { withAnimation { nudge.skip(w) } }
+                    Button("안 할래요") { withAnimation { nudge.skip(w) } }
                         .buttonStyle(.bordered)
                         .frame(minHeight: Theme.touch)
                 }
@@ -295,7 +295,7 @@ struct HomeView: View {
                 switch p {
                 case .resting:
                     Label("쉬는 중이에요", icon: "moon.zzz.fill").font(.headline).foregroundStyle(Theme.title)
-                    Text("연속 기록과 목표는 멈춰 있어요. 돌아오면 이어서 세요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                    Text("연속 기록과 목표는 멈춰 있어요. 돌아오면 이어서 세어요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
                     Button("다시 탈래요") { restJSON = RestPrefs.toggled(restJSON) }.buttonStyle(.bordered)
                 case .logEvent(let title):
                     Label("\(title) 끝났죠? 바로 남겨요", icon: "pencil.and.list.clipboard").font(.headline).foregroundStyle(Theme.title)
@@ -403,7 +403,7 @@ struct HomeView: View {
                             pill("참석 \(going)명"); pill("미정 \(maybe)명"); pill("답 없음 \(unanswered)명")
                         }
                     }
-                    Text("경기 일정 · 출석 확인 ›").font(.subheadline.bold()).foregroundStyle(Theme.cobalt)
+                    Text("경기 일정 · 참석 확인 ›").font(.subheadline.bold()).foregroundStyle(Theme.cobalt)
                         .frame(maxWidth: .infinity, minHeight: Theme.touch)
                         .background(.white, in: RoundedRectangle(cornerRadius: Theme.buttonCorner, style: .continuous))
                 }
@@ -630,7 +630,7 @@ struct RecordTemplatesView: View {
     var body: some View {
         List {
             if templates.isEmpty {
-                Text("아직 템플릿이 없습니다. 기록을 열고 아래의 '템플릿으로 저장'을 누르면 여기에 생깁니다.")
+                Text("아직 템플릿이 없어요. 기록을 열고 아래의 '템플릿으로 저장'을 누르면 여기에 생겨요.")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
             }
             if !templates.isEmpty {
@@ -707,7 +707,7 @@ struct SettingsView: View {
             }
             Section("연결") {
                 NavigationLink { HealthConnectView() } label: {
-                    fact("heart.text.square.fill", "Apple 건강", "수면·심박·운동을 기록 옆에 보여 줍니다. 가민도 됩니다.")
+                    fact("heart.text.square.fill", "Apple 건강", "수면·심박·운동을 기록 옆에 보여 줍니다. 가민 기록도 건강 앱을 거치면 볼 수 있습니다.")
                 }
             }
             // 스위치 설명은 스위치 바로 아래 한 줄로 둔다(아래 문단으로 떼어 두면 어느 스위치 얘기인지 찾아 읽어야 한다).

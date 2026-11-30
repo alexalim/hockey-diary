@@ -83,15 +83,15 @@ struct WhatNowView: View {
         let list = WhatNow.suggest(facts)
         ScrollView {
             VStack(spacing: 12) {
-                ScreenHeader(eyebrow: "", title: "뭐할까", subtitle: "지금 하면 좋은 것부터 골라 봤어요.")
+                ScreenHeader(eyebrow: "", title: "뭐 할까", subtitle: "지금 하면 좋은 것부터 골라 봤어요.")
                 if list.isEmpty {
                     EmptyHint(text: "오늘 할 건 다 했어요. 푹 쉬어도 돼요.", systemImage: "sparkles")
                 }
                 ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
-                    if i == 0 { SectionHeader(title: "지금 하나") }
-                    // 시간 고르기는 첫 카드 아래에 둔다(맨 위에 두면 '지금 하나'가 밀려 내려간다).
+                    if i == 0 { SectionHeader(title: "지금 할 것") }
+                    // 시간 고르기는 첫 카드 아래에 둔다(맨 위에 두면 '지금 할 것'이 밀려 내려간다).
                     if i == 1 && !RestPrefs.isResting(restJSON) && !introMode { timeCard }
-                    if i == 1 { SectionHeader(title: "그 다음") }
+                    if i == 1 { SectionHeader(title: "그다음") }
                     card(s, first: i == 0)
                 }
                 Text(introMode ? "아직 얼음에 서 보기 전이라 집에서 할 것과 알아 둘 것부터 골랐어요. 첫 기록을 남기면 그날그날 맞춰 드려요."

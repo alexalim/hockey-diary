@@ -115,7 +115,7 @@ struct TeamView: View {
                 Card {
                     CardHeader(title: "다음 일정", systemImage: "calendar", trailing: upcoming.isEmpty ? nil : "\(upcoming.count)개")
                     if upcoming.isEmpty {
-                        EmptyHint(text: "다음 경기나 연습 일정을 넣어 보세요. 일정마다 참석 체크와 라인업을 짤 수 있어요.", systemImage: "calendar.badge.plus")
+                        EmptyHint(text: "다음 경기나 연습 일정을 넣어 보세요. 일정마다 참석을 체크하고 라인업을 짤 수 있어요.", systemImage: "calendar.badge.plus")
                     }
                     ForEach(upcoming) { e in
                         NavigationLink { TeamEventView(event: e, team: team) } label: { eventRow(e, teamName: team.name) }.buttonStyle(.plain)
@@ -298,7 +298,7 @@ struct TeamMemberEditor: View {
                               selection: $position, columns: 4, minHeight: 64)
                 Toggle("용병", isOn: $isGuest)
             } footer: {
-                Text("이름은 이 아이폰에만 저장돼요. 공유 이미지에 들어가니 본인이 괜찮아하는 이름으로 적어 주세요.")
+                Text("이름은 이 아이폰에만 저장되지만 공유 이미지에는 들어가요. 본인이 괜찮다고 한 이름으로 적어 주세요.")
             }
             if let member {
                 Section {
@@ -359,10 +359,10 @@ struct TeamEventEditor: View {
                               options: [ActivityType.regularGame, .miniGame, .freePractice, .lesson].map { ChoiceOption(value: $0, title: $0.title, art: .symbol($0.systemImage)) },
                               selection: $kind, columns: 4, minHeight: 64)
                 DatePicker("언제", selection: $at)
-                Stepper("예정 시간 \(minutesText(minutes))", value: $minutes, in: 30...240, step: 15)
+                Stepper("소요 시간 \(minutesText(minutes))", value: $minutes, in: 30...240, step: 15)
                 if event == nil {
                     // 매주 같은 시간 훈련을 매번 새로 만들지 않게.
-                    Stepper(weeks == 1 ? "반복 안 함" : "매주 \(weeks)주 반복", value: $weeks, in: 1...12)
+                    Stepper(weeks == 1 ? "반복 안 함" : "\(weeks)주 동안 매주 반복", value: $weeks, in: 1...12)
                 }
             } footer: {
                 if event == nil && weeks > 1 {

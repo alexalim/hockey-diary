@@ -105,7 +105,7 @@ struct QuestRow: View {
         }
         .frame(minHeight: compact ? 30 : Theme.touch)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(progress.quest.title), \(progress.done) 중 \(progress.quest.target)\(progress.isDone ? ", 완료" : "")")
+        .accessibilityLabel("\(progress.quest.title), \(progress.quest.target)개 중 \(progress.done)개\(progress.isDone ? ", 완료" : "")")
     }
 }
 
@@ -178,7 +178,7 @@ struct QuestView: View {
                        trailing: targetOverride > 0 ? "직접 정함" : "레벨 기본값")
             Stepper("한 달 \(s.monthTarget)번", value: Binding(get: { s.monthTarget }, set: { targetOverride = $0 }), in: 1...31)
             if targetOverride > 0 {
-                Button("레벨 기본값(\(Quest.monthlyTarget(level: level))회)으로") { targetOverride = 0 }.font(.subheadline)
+                Button("레벨 기본값(\(Quest.monthlyTarget(level: level))회)으로 되돌리기") { targetOverride = 0 }.font(.subheadline)
             } else {
                 Text(level == nil ? "레벨을 정하면 목표도 거기에 맞춰져요. 지금은 한 달 4회예요." : "\(level!.title)은 한 달 \(s.monthTarget)회가 기본이에요. 바꿔도 돼요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)

@@ -41,7 +41,7 @@ public enum DrillCatalog {
               howTo: "앞으로 타다가 레드라인에서 뒤로 돌아서고, 블루라인에서 다시 앞으로. 속도를 잃지 않는 게 목표예요.", offIce: false),
         // 퍽 컨트롤
         Drill(key: "stickhandle-8", title: "8자 드리블", skillName: "퍽 드리블", unit: .minutes, defaultTarget: 2,
-              howTo: "퍽 두 개를 한 스틱 거리로 놓고 그 사이로 8자를 그려요. 고개를 들고 퍽은 손 느낌으로.", offIce: false),
+              howTo: "퍽 두 개를 한 스틱 거리로 놓고 그 사이로 8자를 그려요. 고개를 들고, 퍽은 보지 말고 손으로 느껴요.", offIce: false),
         Drill(key: "stickhandle-wide", title: "넓게·좁게 드리블", skillName: "퍽 드리블", unit: .minutes, defaultTarget: 2,
               howTo: "제자리에서 퍽을 최대한 넓게 10번, 좁고 빠르게 10번. 번갈아 반복해요.", offIce: false),
         Drill(key: "wall-pass-fh", title: "포핸드 벽 패스", skillName: "포핸드 패스", unit: .reps, defaultTarget: 50,
@@ -62,7 +62,7 @@ public enum DrillCatalog {
         Drill(key: "office-ball", title: "스틱핸들링 볼 (집)", skillName: "퍽 드리블", unit: .minutes, defaultTarget: 5,
               howTo: "바닥에서 스틱핸들링 볼로 앞·옆·8자. TV 보면서 해도 돼요. 고개 들기가 핵심이에요.", offIce: true),
         Drill(key: "office-shoot", title: "슈팅 패드 슛 (집)", skillName: "리스트 샷", unit: .reps, defaultTarget: 30,
-              howTo: "슈팅 패드 위에서 리스트 샷. 손목을 감아 올리는 마지막 동작에 집중해요. 이웃을 생각해서 타깃에 담요를.", offIce: true),
+              howTo: "슈팅 패드 위에서 리스트 샷. 손목을 감아 올리는 마지막 동작에 집중해요. 층간 소음이 걱정되면 타깃에 담요를 걸어 두세요.", offIce: true),
         Drill(key: "office-balance", title: "한 발 균형 (집)", skillName: "엣지 턴", unit: .minutes, defaultTarget: 3,
               howTo: "한 발로 서서 무릎을 굽히고 30초. 발 바꿔서 30초. 엣지 턴에 필요한 발목 힘이 늘어요.", offIce: true),
     ]

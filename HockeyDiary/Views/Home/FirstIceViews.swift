@@ -138,7 +138,7 @@ struct FirstSkateEditor: View {
             Section {
                 DatePicker("언제", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                 Picker("어떻게", selection: $withCoach) {
-                    Text("강습에서").tag(true)
+                    Text("강습").tag(true)
                     Text("자유 스케이팅").tag(false)
                 }
                 .pickerStyle(.segmented)
@@ -166,7 +166,7 @@ struct FirstSkateEditor: View {
                 Text("못 해 본 것 중 맨 앞이 다음 목표가 돼요.")
             }
             Section {
-                Stepper(falls == 0 ? "넘어진 횟수: 안 넘어졌어요" : "넘어진 횟수 \(falls)번", value: $falls, in: 0...50)
+                Stepper(falls == 0 ? "넘어진 횟수: 안 넘어졌어요" : "넘어진 횟수 \(falls)", value: $falls, in: 0...50)
                 MoodPicker(title: "타고 나서 기분", value: $mood)
                 TextField("처음 서 본 느낌 한 줄", text: $feeling, axis: .vertical)
             } footer: {

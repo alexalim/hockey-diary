@@ -111,7 +111,7 @@ enum GearKind: String, CaseIterable {
         case .neck: return "목 보호대"
         case .shoulder: return "어깨·가슴 보호대"
         case .elbow: return "팔꿈치 보호대"
-        case .pants: return "하키 바지"
+        case .pants: return "하키 팬츠"
         case .shin: return "정강이 보호대"
         case .gloves: return "장갑"
         case .jersey: return "유니폼"

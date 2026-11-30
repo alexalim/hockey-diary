@@ -115,12 +115,12 @@ struct ConditionView: View {
                     } }
                     .frame(height: 180)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(period.longTitle) \(metric.title) \(points.count)일치")
+                    .accessibilityLabel("\(period.longTitle) \(metric.title) \(points.count)일 기록")
                     Legend(items: [.init(color: Theme.cobalt, title: metric.title),
-                                   .init(color: Theme.neonPink, title: "하키 탄 날", systemImage: "triangle.fill")]
+                                   .init(color: Theme.neonPink, title: "하키 한 날", systemImage: "triangle.fill")]
                            + (cycleOn ? [.init(color: Theme.neonPink.opacity(0.3), title: "생리 기간")] : []))
                     if let avg = average(points) {
-                        Text("\(period.longTitle) 평균 \(metric.text(avg)) · \(points.count)일치").font(.subheadline.bold()).foregroundStyle(Theme.title)
+                        Text("\(period.longTitle) 평균 \(metric.text(avg)) · \(points.count)일 기록").font(.subheadline.bold()).foregroundStyle(Theme.title)
                     }
                 }
             }
@@ -163,7 +163,7 @@ struct ConditionView: View {
             Card(tint: Theme.warningSoft) {
                 CardHeader(title: "평소와 다른 점", systemImage: "exclamationmark.bubble")
                 ForEach(lines, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(Theme.title) }
-                Text("최근 7일을 그 앞 4주와 견준 거예요. 왜 그런지는 내가 제일 잘 알아요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                Text("최근 7일을 그 앞 4주와 비교한 거예요. 이유는 본인이 가장 잘 알 거예요.").font(.caption).foregroundStyle(Theme.inkSecondary)
             }
         }
     }
@@ -239,7 +239,7 @@ struct ConditionView: View {
             }
             if !healthOn {
                 NavigationLink { HealthConnectView() } label: {
-                    Label("Apple 건강 연결하기 (잔 시간·심박용)", icon: "heart.text.square.fill")
+                    Label("Apple 건강 연결하기 (수면·심박)", icon: "heart.text.square.fill")
                 }
             } else {
                 CycleConsentToggle()
@@ -312,7 +312,7 @@ struct ConditionView: View {
 enum BodyWords {
     static let words = ["많이 처짐", "조금 처짐", "보통", "좋음", "아주 좋음"]
     static func text(_ v: Int) -> String { words[max(1, min(v, 5)) - 1] }
-    static func short(_ v: Int) -> String { ["처짐", "약간", "보통", "좋음", "최고"][max(1, min(v, 5)) - 1] }
+    static func short(_ v: Int) -> String { ["처짐", "조금 처짐", "보통", "좋음", "최고"][max(1, min(v, 5)) - 1] }
 }
 
 /// 1~5 버튼 한 줄. 같은 값을 다시 누르면 지운다.

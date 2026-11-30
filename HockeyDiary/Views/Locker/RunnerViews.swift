@@ -64,14 +64,14 @@ struct RunnerListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if runners.isEmpty {
-                    EmptyHint(text: "아직 러너(날)가 없어요. 스케이트 화면에서 추가하면 바로 달려요.", systemImage: "skateblade",
+                    EmptyHint(text: "아직 러너(날)가 없어요. 스케이트 화면에서 추가하면 여기에 바로 보여요.", systemImage: "skateblade",
                               link: EmptyLink("스케이트로") { SkateListView() })
                 }
                 ForEach(Array(active.enumerated()), id: \.element.id) { i, r in
                     runnerCard(r, index: i, badge: r.needsReplacement ? "교체 시기" : r.installedSkate.map { "\($0.name)에 장착" })
                 }
                 if !retired.isEmpty {
-                    PaperTitle(text: "교체한 날", systemImage: "archivebox")
+                    PaperTitle(text: "교체한 러너", systemImage: "archivebox")
                         .padding(.top, 8)
                     ForEach(Array(retired.enumerated()), id: \.element.id) { i, r in
                         runnerCard(r, index: active.count + i, badge: r.retiredAt.map { "\($0.formatted(.dateTime.year().month())) 교체" })
@@ -179,7 +179,7 @@ struct RunnerEditorView: View {
                     PaperTitle(text: "러너(날)", systemImage: "skateblade")
                     TextField("이름 (예: A세트, 스텔스)", text: $name).runnerField()
                     TextField("모델 (예: Step Blacksteel)", text: $model).runnerField()
-                    RunnerNote(text: "러너는 부츠에 끼우는 날이에요. 연마는 이 날을 가는 거예요. 그래서 연마 기록과 알림도 날마다 따로 세요.")
+                    RunnerNote(text: "러너는 부츠에 끼우는 날이에요. 연마는 이 날을 가는 거예요. 그래서 연마 기록과 알림도 러너마다 따로 세요.")
                 }
                 PaperCard(tape: Theme.tapeMint, tapeAngle: 3) {
                     PaperTitle(text: "연마 점검", systemImage: "wrench.and.screwdriver")
@@ -200,7 +200,7 @@ struct RunnerEditorView: View {
                         }
                         .font(.system(.subheadline, design: .rounded)).foregroundStyle(Theme.paperInk)
                     }
-                    RunnerNote(text: "이 날로 정해둔 만큼 타면 홈 화면에 갈 때가 됐다고 띄워 줘요. 휴대폰 알림은 아직 안 보내요. 정해진 주기는 없으니 내 느낌대로 정하면 돼요.")
+                    RunnerNote(text: "이 러너로 정해 둔 만큼 타면 홈 화면에 '연마할 때'라고 알려 줘요. 휴대폰 알림은 아직 안 보내요. 정해진 주기는 없으니 내 느낌대로 정하면 돼요.")
                 }
                 PaperCard(tape: Theme.tapeYellow, tapeAngle: -2) {
                     PaperTitle(text: "날 교체 시기", systemImage: "calendar")
@@ -221,7 +221,7 @@ struct RunnerEditorView: View {
                         }
                         .font(.system(.subheadline, design: .rounded)).foregroundStyle(Theme.paperInk)
                     }
-                    RunnerNote(text: "날은 갈수록 깎여요. 얼마나 쓰면 바꿀지는 사람마다 달라요. 내 기준으로 정해 주세요.")
+                    RunnerNote(text: "날은 갈수록 깎여요. 얼마나 쓰면 바꿀지는 사람마다 달라요. 자기 기준으로 정하면 돼요.")
                 }
                 PaperCard(tape: Theme.tapePink, tapeAngle: 4, dotted: true) {
                     PaperTitle(text: "메모", systemImage: "pencil.line")
@@ -340,11 +340,11 @@ struct RunnerDetailView: View {
                         Text("\(retired.formatted(date: .abbreviated, time: .omitted))에 교체했어요.")
                             .font(.system(.subheadline, design: .rounded)).foregroundStyle(Theme.paperInkSoft)
                     } else {
-                        Button("이 날 교체했어요") { confirmingRetire = true }
+                        Button("이 러너 교체했어요") { confirmingRetire = true }
                             .font(.system(.subheadline, design: .rounded).bold())
                             .buttonStyle(.bordered).tint(Theme.accentText).buttonBorderShape(.capsule)
                     }
-                    RunnerNote(text: "교체했다고 하면 이 러너는 '교체한 날'로 옮겨져요. 지난 기록은 그대로 남아요.")
+                    RunnerNote(text: "교체하면 이 러너는 '교체한 러너'로 옮겨져요. 지난 기록은 그대로 남아요.")
                 }
 
                 PaperCard(tape: Theme.tapeYellow, tapeAngle: -2) { SharpeningGuideCard() }
@@ -369,14 +369,14 @@ struct RunnerDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("고치기") { editing = true } } }
         .sheet(isPresented: $addingSharpening) { NavigationStack { SharpeningEditorView(runner: runner) } }
-        .confirmationDialog("이 날을 교체했어요?", isPresented: $confirmingRetire, titleVisibility: .visible) {
+        .confirmationDialog("이 러너를 교체했나요?", isPresented: $confirmingRetire, titleVisibility: .visible) {
             Button("교체했어요") {
                 DiaryStore.uninstall(runner, context: context)
                 runner.retiredAt = Date()
                 context.saveOrReport()
             }
         } message: {
-            Text("부츠에서 떼서 '교체한 날'로 옮겨요. 새 날은 스케이트 화면에서 추가해 주세요.")
+            Text("부츠에서 떼서 '교체한 러너'로 옮겨요. 새 날은 스케이트 화면에서 추가해 주세요.")
         }
         .sheet(isPresented: $editing) { NavigationStack { RunnerEditorView(runner: runner, installOn: nil) } }
     }

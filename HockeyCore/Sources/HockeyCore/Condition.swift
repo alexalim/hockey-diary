@@ -25,11 +25,11 @@ public enum ConditionMetric: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .sleep: return "잔 시간"
+        case .sleep: return "수면 시간"
         case .restingHR: return "안정 심박"
         case .hrv: return "심박 변이도"
         case .mood: return "기분"
-        case .fatigue: return "힘듦"
+        case .fatigue: return "피로도"
         case .body: return "몸 상태"
         }
     }
@@ -37,9 +37,9 @@ public enum ConditionMetric: String, CaseIterable, Sendable {
     /// 무엇을 재는지 한 줄 풀이.
     public var help: String {
         switch self {
-        case .sleep: return "그날 아침까지 잠든 시간. 낮잠도 더해요."
+        case .sleep: return "그날 아침까지 잔 시간이에요. 낮잠도 합쳐요."
         case .restingHR: return "가만히 있을 때 심박. Apple Watch가 하루 한 번 재요."
-        case .hrv: return "심박 사이 간격이 얼마나 흔들리는지. 보통 쉬면 오르고 지치면 내려가요. 사람마다 크게 달라서 내 평소와만 견줘요."
+        case .hrv: return "심박 사이 간격이 얼마나 흔들리는지. 보통 쉬면 오르고 지치면 내려가요. 사람마다 크게 달라서 평소의 나하고만 비교해요."
         case .mood: return "기록과 일기에 남긴 기분 1~5."
         case .fatigue: return "기록에 남긴 '얼마나 힘들었어요?' 1~5."
         case .body: return "홈에서 남긴 '오늘 몸 상태' 1~5."
@@ -120,7 +120,7 @@ public enum ConditionTrack {
         }
         let rF = values(recent, .fatigue)
         if rF.count >= 3, rF.reduce(0, +) / Double(rF.count) >= 4 {
-            out.append("최근 7일 '힘듦'이 높은 편이에요(평균 \(String(format: "%.1f", rF.reduce(0, +) / Double(rF.count)))).")
+            out.append("최근 7일 피로도가 높은 편이에요(평균 \(String(format: "%.1f", rF.reduce(0, +) / Double(rF.count)))).")
         }
         return out
     }

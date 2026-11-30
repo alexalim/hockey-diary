@@ -39,7 +39,7 @@ struct DrillSection: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.name).font(.subheadline.bold()).foregroundStyle(Theme.title)
-                            Text("\(r.items.count)개 드릴 · 약 \(StarterRoutine.estimatedMinutes(r.items))분\(r.lastUsedAt.map { " · 마지막 \(ElapsedText.since($0))" } ?? "")")
+                            Text("\(r.items.count)개 드릴 · 약 \(StarterRoutine.estimatedMinutes(r.items))분\(r.lastUsedAt.map { " · 마지막 연습 \(ElapsedText.since($0))" } ?? "")")
                                 .font(.caption).foregroundStyle(Theme.inkSecondary)
                         }
                         Spacer()
@@ -116,7 +116,7 @@ struct DrillSection: View {
         let recent = Array(logs.prefix(8))
         Card {
             CardHeader(title: "최근 드릴", systemImage: "clock.arrow.circlepath",
-                       trailing: logs.isEmpty ? nil : "드릴 \(DrillStats.practiceDays(logs.compactMap(\.entry)))일 함")
+                       trailing: logs.isEmpty ? nil : "드릴한 날 \(DrillStats.practiceDays(logs.compactMap(\.entry)))일")
             if recent.isEmpty {
                 EmptyHint(text: "아직 드릴 기록이 없어요. 위에서 루틴을 시작해 보세요.")
             }
@@ -192,7 +192,7 @@ struct RoutineRunView: View {
         .navigationTitle(run.routine?.name ?? "드릴")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("그만") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("그만하기") { dismiss() } }
         }
         .onReceive(timer) { _ in
             guard timerOn, secondsLeft > 0 else { return }
@@ -281,7 +281,7 @@ struct RoutineRunView: View {
             Text(secondsLeft == 0 ? "다 했어요! 다음으로 넘어가요." : "목표 \(item.target)분").font(.subheadline).foregroundStyle(Theme.inkSecondary)
             HStack(spacing: 10) {
                 Button { toggleTimer() } label: {
-                    Label(timerOn ? "잠깐" : (secondsLeft == item.target * 60 ? "시작" : "계속"), icon: timerOn ? "pause.fill" : "play.fill")
+                    Label(timerOn ? "일시정지" : (secondsLeft == item.target * 60 ? "시작" : "계속"), icon: timerOn ? "pause.fill" : "play.fill")
                         .frame(maxWidth: .infinity, minHeight: 56)
                 }
                 .buttonStyle(.borderedProminent).tint(Theme.cobalt).disabled(secondsLeft == 0)
@@ -418,7 +418,7 @@ struct DrillPickerView: View {
         if !off.isEmpty { out.append(("집에서 (오프아이스)", off)) }
         // 초급이면 쉬운 것부터: 목록 맨 위가 크로스오버·엣지 슬라럼이라 막 시작한 사람에겐 어려웠다.
         if search.isEmpty, RecordPrefs.level() == .starter {
-            out.insert(("처음 추천", DrillCatalog.starters), at: 0)
+            out.insert(("입문 추천", DrillCatalog.starters), at: 0)
         }
         return out
     }
@@ -586,7 +586,7 @@ private struct DrillBrick: View {
                 .background(c)
             VStack(alignment: .leading, spacing: 2) {
                 Text(drill.title).font(.subheadline.bold()).foregroundStyle(Theme.title)
-                Text(drill.skillName + (drill.offIce ? " · 땅에서" : "")).font(.caption).foregroundStyle(Theme.inkSecondary)
+                Text(drill.skillName + (drill.offIce ? " · 오프아이스" : "")).font(.caption).foregroundStyle(Theme.inkSecondary)
             }
             .padding(.leading, 10)
             Spacer(minLength: 8)

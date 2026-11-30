@@ -148,7 +148,7 @@ struct SessionShareCard: View {
                 if session.type == .lesson && !session.learnings.isEmpty {
                     stat("\(session.learnings.count)개", "배운 기술")
                 } else if session.type.isGame && !session.attempts.isEmpty {
-                    stat("\(triedCount)/\(session.attempts.count)", "써본 기술")
+                    stat("\(triedCount)/\(session.attempts.count)", "써 본 기술")
                 }
                 if session.playedGoalie, let s = session.saves {
                     stat("\(s)", "세이브")
@@ -178,7 +178,7 @@ struct SessionShareCard: View {
     private func moodStat(_ m: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             MoodFace(level: m, size: 22, label: Mood.label(m))
-            Text("끝나고 기분").font(.caption).foregroundStyle(.white.opacity(0.75))
+            Text("운동 후 기분").font(.caption).foregroundStyle(.white.opacity(0.75))
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)

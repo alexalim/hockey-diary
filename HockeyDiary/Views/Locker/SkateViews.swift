@@ -15,7 +15,7 @@ struct SkateListView: View {
         ScrollView {
             VStack(spacing: 16) {
                 if skates.isEmpty {
-                    EmptyHint(text: "아직 스케이트가 없어요. 사진 없이도 등록돼요. 여러 켤레를 넣고 주력 하나를 정해 보세요.",
+                    EmptyHint(text: "아직 스케이트가 없어요. 사진 없이도 등록돼요. 여러 켤레를 넣고 대표 스케이트 하나를 정해 보세요.",
                               systemImage: "shoeprints.fill",
                               action: EmptyAction(title: "첫 스케이트 등록") { adding = true })
                 }
@@ -29,7 +29,7 @@ struct SkateListView: View {
                                     GearStickerTile(index: i + gi, title: s.name,
                                                     detail: [s.size.isEmpty ? nil : "사이즈 \(s.size)",
                                                              s.currentRunner.map { "러너 \($0.name)" }].compactMap { $0 }.joined(separator: " · "),
-                                                    badge: s.isPrimary ? "주력" : s.status.title,
+                                                    badge: s.isPrimary ? "대표" : s.status.title,
                                                     photo: s.coverPhoto, art: "gear-skate", symbol: "shoeprints.fill")
                                 }
                                 .buttonStyle(.plain)
@@ -86,7 +86,7 @@ struct SkateRow: View {
                     Text(skate.name)
                         .font(.system(.subheadline, design: .rounded).bold())
                         .foregroundStyle(Theme.paperInk)
-                    if skate.isPrimary { Sticker(text: "주력", index: 0, small: true) }
+                    if skate.isPrimary { Sticker(text: "대표", index: 0, small: true) }
                 }
                 Text([skate.size.isEmpty ? nil : "사이즈 \(skate.size)", skate.status.title,
                       skate.currentRunner.map { "러너 \($0.name)\($0.currentHollow.map { " · \($0)\"" } ?? "")" }]
@@ -286,7 +286,7 @@ struct SkateDetailView: View {
                     Text(skate.name)
                         .font(.system(.title3, design: .rounded).bold())
                         .foregroundStyle(Theme.paperInk)
-                    if skate.isPrimary { Sticker(text: "주력", index: 0, small: true) }
+                    if skate.isPrimary { Sticker(text: "대표", index: 0, small: true) }
                 }
                 Text([skate.size.isEmpty ? nil : "사이즈 \(skate.size)", skate.fit.isEmpty ? nil : skate.fit, skate.status.title]
                     .compactMap { $0 }.joined(separator: " · "))
@@ -337,7 +337,7 @@ struct SkateDetailView: View {
                         errorText = message(e)
                     }
                 } label: {
-                    Label("\(Josa.ro(r.name)) 교체\(r.installedSkate.map { " · 지금 \($0.name)에서 떼어 옴" } ?? "")",
+                    Label("\(Josa.ro(r.name)) 교체\(r.installedSkate.map { " · \($0.name)에서 옮겨 달기" } ?? "")",
                           icon: "arrow.triangle.2.circlepath")
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(Theme.accentText)
@@ -409,5 +409,20 @@ enum Josa {
             return word + ([0, 3, 6].contains(d) ? "으로" : "로")
         }
         return word + "로"
+    }
+    /// "수업을"/"스톱을"/"링크를". 끼워 넣는 이름 뒤 조사를 받침에 맞춘다.
+    static func eul(_ word: String) -> String { pick(word, "을", "를") }
+    /// "스톱이"/"링크가"
+    static func ga(_ word: String) -> String { pick(word, "이", "가") }
+    /// "수업이랑"/"자유 연습이랑"/"링크랑"
+    static func rang(_ word: String) -> String { pick(word, "이랑", "랑") }
+
+    /// 받침 있으면 앞, 없으면 뒤. 한글이 아니면 숫자는 읽는 소리 기준, 그 밖은 받침 없는 쪽.
+    private static func pick(_ word: String, _ with: String, _ without: String) -> String {
+        guard let last = word.unicodeScalars.last else { return word + without }
+        let v = last.value
+        if (0xAC00...0xD7A3).contains(v) { return word + ((v - 0xAC00) % 28 == 0 ? without : with) }
+        if let d = Int(String(last)), (0...9).contains(d) { return word + ([0, 1, 3, 6, 7, 8].contains(d) ? with : without) }
+        return word + without
     }
 }

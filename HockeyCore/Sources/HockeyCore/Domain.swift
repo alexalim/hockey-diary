@@ -77,7 +77,7 @@ public enum AttemptOutcome: String, CaseIterable, Codable, Sendable {
         switch self {
         case .success: return "성공"
         case .partial: return "일부 성공"
-        case .difficult: return "어려움"
+        case .difficult: return "아직 어려움"
         }
     }
 }

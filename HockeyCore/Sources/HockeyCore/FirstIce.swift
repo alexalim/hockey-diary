@@ -111,7 +111,7 @@ public enum StarterGear {
         Item(key: "shins", name: "정강이 보호대", plan: .rent, why: "무릎부터 스케이트 위까지 덮는 길이로요."),
         Item(key: "pants", name: "하키 팬츠", plan: .rent, why: "넘어질 때 엉덩이·허벅지를 지켜 줘요."),
         Item(key: "shoulder-elbow", name: "어깨·팔꿈치 보호대", plan: .rent, why: "넘어지며 짚을 때 다치기 쉬운 곳이에요."),
-        Item(key: "neck", name: "목 보호대", plan: .rent, why: "스케이트 날에서 목을 지켜요. 동호회에 따라 꼭 쓰라는 곳도 있어요."),
+        Item(key: "neck", name: "목 보호대", plan: .rent, why: "스케이트 날에 베이지 않게 목을 지켜 줘요. 동호회에 따라 꼭 하라는 곳도 있어요."),
         Item(key: "bag", name: "장비 가방", plan: .later, why: "장비가 하나둘 생기면 그때요."),
     ]
 
@@ -143,12 +143,12 @@ public enum FirstSkate {
         }
     }
 
-    /// "처음 탄 날 · 해 본 것: 혼자 서기, 앞으로 밀고 가기 · 넘어진 횟수 3번" + 줄바꿈 + 느낌.
+    /// "처음 탄 날 · 해 본 것: 혼자 서기, 앞으로 밀고 가기 · 3번 넘어졌어요" + 줄바꿈 + 느낌.
     public static func summary(done: Set<Milestone>, falls: Int, feeling: String) -> String {
         var parts = ["처음 탄 날"]
         let did = Milestone.allCases.filter(done.contains).map(\.title)
         if !did.isEmpty { parts.append("해 본 것: " + did.joined(separator: ", ")) }
-        parts.append(falls == 0 ? "한 번도 안 넘어졌어요" : "넘어진 횟수 \(falls)번")
+        parts.append(falls == 0 ? "한 번도 안 넘어졌어요" : "\(falls)번 넘어졌어요")
         let f = feeling.trimmingCharacters(in: .whitespacesAndNewlines)
         return parts.joined(separator: " · ") + (f.isEmpty ? "" : "\n" + f)
     }

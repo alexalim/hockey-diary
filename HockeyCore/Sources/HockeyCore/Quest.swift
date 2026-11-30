@@ -26,7 +26,7 @@ public struct WeeklyQuest: Equatable, Identifiable, Sendable {
     public var title: String {
         switch kind {
         case .sessions: return "하키 기록 \(target)개 남기기"
-        case .drills: return "드릴 \(target)개 세기"
+        case .drills: return "드릴 \(target)번 하기"
         case .conditions: return "몸 상태 \(target)일 체크하기"
         case .journals: return "일기 \(target)개 쓰기"
         case .minutes: return "총 \(target)분 타기"
@@ -34,7 +34,7 @@ public struct WeeklyQuest: Equatable, Identifiable, Sendable {
     }
 
     /// 진행 표시용 단위.
-    public var unit: String { kind == .minutes ? "분" : (kind == .conditions ? "일" : "개") }
+    public var unit: String { kind == .minutes ? "분" : (kind == .conditions ? "일" : (kind == .drills ? "번" : "개")) }
 }
 
 /// 퀘스트 계산에 쓰는 기록 사실. 날짜만 넘기면 된다.

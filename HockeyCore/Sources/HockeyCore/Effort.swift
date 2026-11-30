@@ -10,7 +10,7 @@ public struct HeartSample: Equatable, Sendable {
 /// 심박 구간(최고 심박 대비 %). 5단계.
 public enum HeartZones {
     public static let bounds: [Double] = [0.5, 0.6, 0.7, 0.8, 0.9]
-    public static let titles = ["가볍게", "편안", "유산소", "힘듦", "전력"]
+    public static let titles = ["가벼움", "편안함", "유산소", "힘듦", "전력"]
 
     /// 표본 사이 시간을 그 표본의 구간에 더한다. 결과는 구간별 초(5칸). 60% 미만은 0번 칸.
     public static func seconds(_ samples: [HeartSample], maxHR: Double) -> [Int] {
@@ -81,7 +81,7 @@ public struct EffortSummary: Equatable, Sendable {
 
     public var lines: [String] {
         var out: [String] = []
-        if let s = shifts, s > 0 { out.append("쉬프트 \(s)번") }
+        if let s = shifts, s > 0 { out.append("시프트 \(s)번") }
         if let m = onIceMinutes, m > 0 { out.append("뛴 시간 \(m)분") }
         if let d = distanceMeters, d >= 100 { out.append(String(format: "%.1fkm", d / 1000)) }
         if let k = kilocalories, k > 0 { out.append("\(Int(k.rounded()))kcal") }

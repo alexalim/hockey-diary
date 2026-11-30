@@ -24,7 +24,7 @@ struct AISummaryView: View {
                     Toggle("수업·경기 메모도 넣기", isOn: $includeNotes)
                 }
             } footer: {
-                Text("켜면 고른 기간의 하키 기록(활동, 배운·써본 기술\(includeNotes ? ", 수업·경기 메모" : ""))만 아이폰 안의 Apple Intelligence로 요약해요. 일기와 건강 데이터는 안 넣어요. 어디에도 안 보내요.")
+                Text("켜면 고른 기간의 하키 기록(활동, 배운·써 본 기술\(includeNotes ? ", 수업·경기 메모" : ""))만 아이폰 안의 Apple Intelligence로 요약해요. 일기와 건강 데이터는 안 넣어요. 어디에도 안 보내요.")
             }
             if enabled {
                 Section {
@@ -97,7 +97,7 @@ struct AISummaryView: View {
                     }
                 case .unavailable(let reason):
                     switch reason {
-                    case .deviceNotEligible: errorText = "이 아이폰은 Apple Intelligence가 안 돼서 AI 요약을 쓸 수 없어요."
+                    case .deviceNotEligible: errorText = "이 아이폰은 Apple Intelligence를 지원하지 않아서 AI 요약을 쓸 수 없어요."
                     case .appleIntelligenceNotEnabled: errorText = "설정 → Apple Intelligence 및 Siri에서 Apple Intelligence를 켜 주세요."
                     case .modelNotReady: errorText = "AI 모델을 준비하는 중이에요. 잠시 뒤 다시 해 주세요."
                     @unknown default: errorText = "지금은 AI 요약을 쓸 수 없어요."
@@ -106,7 +106,7 @@ struct AISummaryView: View {
                 return
             }
             #endif
-            errorText = "AI 요약은 iOS 26 이상이고 Apple Intelligence가 되는 아이폰에서만 돼요."
+            errorText = "AI 요약은 iOS 26 이상에서 Apple Intelligence를 지원하는 아이폰에서만 쓸 수 있어요."
         }
     }
 }

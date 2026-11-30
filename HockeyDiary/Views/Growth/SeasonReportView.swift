@@ -67,7 +67,7 @@ struct SeasonReportView: View {
                     }
                     .buttonStyle(PinkButtonStyle())
                 }
-                Text("리포트에는 횟수, 시간, 기술 이름이 들어가요. 일기는 '리포트 공유'를 켠 것만 한 줄 들어가요. 메모, 잠, 심박, 사진, 위치는 안 넣어요.")
+                Text("리포트에는 횟수, 시간, 기술 이름이 들어가요. 일기는 '리포트 공유'를 켠 것만 한 줄 들어가요. 메모, 수면, 심박, 사진, 위치는 안 넣어요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
             .padding(16)
@@ -116,7 +116,7 @@ struct ReportCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("많이 한 기술").font(.caption.bold()).opacity(0.8)
                         ForEach(Array(report.topSkills.prefix(report.sharedLines.isEmpty ? 3 : 2)), id: \.name) { s in
-                            Text("· \(s.name)  수업 \(s.lessons) · 경기에서 써봄 \(s.tried)").font(.subheadline)
+                            Text("· \(s.name)  수업 \(s.lessons) · 경기에서 써 봄 \(s.tried)").font(.subheadline)
                         }
                     }
                 }
@@ -131,7 +131,7 @@ struct ReportCard: View {
                 Spacer(minLength: 0)
                 HStack {
                     if (report.bySurface[.pond] ?? 0) > 0 { Label("폰드 \(report.bySurface[.pond]!)번", icon: "water.waves").font(.caption) }
-                    if report.bestDays > 0 { Label("기분 최고였던 날 \(report.bestDays)번", icon: "heart.fill").font(.caption) }
+                    if report.bestDays > 0 { Label("기분 최고였던 날 \(report.bestDays)일", icon: "heart.fill").font(.caption) }
                     Spacer()
                     AppIcon("hockey.puck.fill").opacity(0.6)
                 }

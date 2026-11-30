@@ -44,7 +44,7 @@ struct WeekWidget: Widget {
             WeekView(snap: entry.snapshot).containerBackground(for: .widget) { Color(.systemBackground) }
         }
         .configurationDisplayName("이번 주 하키")
-        .description("이번 주 하키 탄 날과 몇 주 연속인지 보여 줘요.")
+        .description("이번 주 하키 한 날과 몇 주째 이어 가는지 보여 줘요.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular])
     }
 }

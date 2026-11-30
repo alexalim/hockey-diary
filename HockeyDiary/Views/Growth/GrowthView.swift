@@ -51,7 +51,7 @@ struct GrowthView: View {
                 NavigationLink { ConditionView() } label: {
                     Card(tint: Theme.iceBlue) {
                         CardHeader(title: "컨디션 흐름", systemImage: "waveform.path.ecg")
-                        Text("잔 시간, 안정 심박, 기분, 힘듦, 몸 상태를 날마다 이어서 봐요. 볼 항목은 내가 골라요.")
+                        Text("수면 시간, 안정 심박, 기분, 피로도, 몸 상태를 날마다 이어서 봐요. 볼 항목은 직접 고를 수 있어요.")
                             .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                     }
                 }
@@ -62,7 +62,7 @@ struct GrowthView: View {
                 NavigationLink { AISummaryView() } label: {
                     Card {
                         Label("AI로 돌아보기", icon: "sparkles").font(.headline).foregroundStyle(Theme.title)
-                        Text("켜야만 동작해요. 아이폰 안에서 하키 기록만 요약해요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                        Text("켜야 작동해요. 아이폰 안에서 하키 기록만 요약해요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -114,7 +114,7 @@ struct GrowthView: View {
                 Text(period.longTitle).font(.subheadline).foregroundStyle(Theme.inkSecondary)
             }
             if t.total == 0 && (t.previousTotal ?? 0) == 0 {
-                EmptyHint(text: metric == .drills ? "이 기간엔 드릴 기록이 없어요. 훈련 탭에서 드릴을 세어 보세요." : "이 기간엔 기록이 없어요.",
+                EmptyHint(text: metric == .drills ? "이 기간엔 드릴 기록이 없어요. 훈련 탭에서 드릴을 해 보세요." : "이 기간엔 기록이 없어요.",
                           action: metric == .drills ? EmptyAction(title: "드릴로 가기") { jumper?.go(.training(.drill)) } : nil)
             } else {
                 Chart {
@@ -122,7 +122,7 @@ struct GrowthView: View {
                         if let p = b.previous {
                             BarMark(x: .value("칸", bucketLabel(b.start)), y: .value("값", p), width: .ratio(0.7))
                                 .foregroundStyle(Theme.inkTertiary.opacity(0.25))
-                                .position(by: .value("기간", "앞선 기간"))
+                                .position(by: .value("기간", "지난 기간"))
                         }
                         BarMark(x: .value("칸", bucketLabel(b.start)), y: .value("값", b.current), width: .ratio(0.7))
                             .foregroundStyle(Theme.barGradient)
@@ -240,7 +240,7 @@ struct GrowthView: View {
                         .frame(minHeight: 30)
                     }
                 }
-                Text("어디서 탔는지만 보여 줘요. 장소로 잘하고 못한 걸 따지지 않아요.")
+                Text("어디서 탔는지만 보여 줘요. 장소별로 실력을 비교하지는 않아요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
             footnote(samples.count)
@@ -344,7 +344,7 @@ struct GrowthView: View {
             CardHeader(title: "연습", systemImage: "figure.hockey",
                        trailing: logs.isEmpty ? nil : "연습한 날 \(DrillStats.practiceDays(logs.compactMap(\.entry)))일")
             if logs.isEmpty {
-                EmptyHint(text: "드릴을 세면서 연습하면 기술마다 얼마나 연습했는지 보여요.", systemImage: "figure.hockey",
+                EmptyHint(text: "드릴 횟수를 세며 연습하면 기술마다 얼마나 연습했는지 보여요.", systemImage: "figure.hockey",
                           action: EmptyAction(title: "드릴 시작") { jumper?.go(.training(.drill)) })
             } else {
                 ForEach(by.keys.sorted { (by[$0]?.sessions ?? 0) > (by[$1]?.sessions ?? 0) }, id: \.self) { name in
@@ -372,7 +372,7 @@ struct GrowthView: View {
         return Card {
             CardHeader(title: "기술 성장", systemImage: "chart.line.uptrend.xyaxis")
             if used.isEmpty {
-                EmptyHint(text: "수업에서 배운 기술을 남겨 두면 경기에서 써봤는지까지 이어서 보여요.",
+                EmptyHint(text: "수업에서 배운 기술을 남겨 두면 경기에서 써 봤는지까지 이어서 보여요.",
                           action: EmptyAction(title: "수업 기록 쓰기") { jumper?.go(.entry(.session(.lesson))) })
             }
             ForEach(used) { skill in
@@ -402,7 +402,7 @@ struct SkillRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(skill.name).font(.subheadline.bold()).foregroundStyle(Theme.title)
-                Text("수업 \(st.lessonCount) · 써봄 \(st.triedEvents) · 못 써봄 \(st.untriedEvents)\(practiceCount > 0 ? " · 연습 \(practiceCount)" : "")")
+                Text("수업 \(st.lessonCount) · 써 봄 \(st.triedEvents) · 못 써 봄 \(st.untriedEvents)\(practiceCount > 0 ? " · 연습 \(practiceCount)" : "")")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
             Spacer()
@@ -482,7 +482,7 @@ struct SkillDetailView: View {
                     }
                 }
                 if !games.isEmpty {
-                    Text("경기는 성공한 날이 앞, 그다음 시도 횟수 순이에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                    Text("경기는 성공한 날을 먼저, 그다음은 시도가 많은 순으로 보여요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                 }
                 if !days.isEmpty {
                     Text("연습 많이 한 날").font(.caption.bold()).foregroundStyle(Theme.inkSecondary).padding(.top, 4)
@@ -521,8 +521,8 @@ struct SkillDetailView: View {
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     StatTile(title: "수업에서 배움", value: "\(st.lessonCount)회")
-                    StatTile(title: "경기에서 써봄", value: "\(st.triedEvents)회")
-                    StatTile(title: "경기에서 못 써봄", value: "\(st.untriedEvents)회")
+                    StatTile(title: "경기에서 써 봄", value: "\(st.triedEvents)회")
+                    StatTile(title: "경기에서 못 써 봄", value: "\(st.untriedEvents)회")
                     StatTile(title: st.evaluated == 0 ? "성공" : "써 본 \(st.evaluated)번 중 성공",
                              value: st.evaluated == 0 ? "아직 없음" : "\(st.successes)번", tint: Theme.success)
                 }
@@ -564,7 +564,7 @@ struct SkillDetailView: View {
             case .attempted(let a, let s):
                 AppIcon("figure.hockey").foregroundStyle(Theme.accent).frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(s.startsAt.dayTitle) \(s.type.title) · \(a.tried ? (a.outcome?.title ?? "써봤어요") : "못 써봄")")
+                    Text("\(s.startsAt.dayTitle) \(s.type.title) · \(a.tried ? (a.outcome?.title ?? "써 봤어요") : "못 써 봄")")
                         .font(.subheadline.bold())
                     if !a.notes.isEmpty { Text(a.notes).font(.caption).foregroundStyle(Theme.inkSecondary) }
                 }

@@ -124,7 +124,7 @@ struct EquipmentArt: View {
     private let items: [(String, CGFloat, Bool, CGFloat, CGFloat)] = [
         ("헬멧", 0.10, true, 0.47, 0.14), ("목 보호대", 0.20, false, 0.53, 0.32),
         ("어깨·가슴", 0.30, true, 0.45, 0.42), ("팔꿈치", 0.40, false, 0.69, 0.44),
-        ("장갑", 0.50, true, 0.27, 0.47), ("하키 바지", 0.58, false, 0.56, 0.60),
+        ("장갑", 0.50, true, 0.27, 0.47), ("하키 팬츠", 0.58, false, 0.56, 0.60),
         ("정강이", 0.74, true, 0.43, 0.76), ("스케이트", 0.92, false, 0.57, 0.86),
     ]
 
@@ -165,7 +165,7 @@ struct PenaltyBarsArt: View {
         ("마이너", 2, "2분 · 한 명 적게", Theme.accent),
         ("메이저", 5, "5분 · 한 명 적게", Theme.danger),
         ("미스컨덕트", 10, "10분 · 인원 유지", Theme.warningFill),
-        ("게임 미스컨덕트", 12, "경기 끝까지 퇴장", Theme.inkTertiary),
+        ("게임 미스컨덕트", 12, "남은 경기 퇴장", Theme.inkTertiary),
     ]
 
     var body: some View {
@@ -220,7 +220,7 @@ struct GameClockArt: View {
                 block("슛아웃", "5명씩", Theme.danger, 3)
             }
             if !compact {
-                Text("비기면 연장, 연장에서 먼저 넣으면 끝. 그래도 안 나면 슛아웃.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                Text("비기면 연장, 연장에서 먼저 넣으면 끝. 그래도 승부가 안 나면 슛아웃.").font(.caption).foregroundStyle(Theme.inkSecondary)
             }
         }
         .padding(compact ? 6 : 12)

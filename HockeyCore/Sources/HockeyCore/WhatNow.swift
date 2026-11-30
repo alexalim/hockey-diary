@@ -77,7 +77,7 @@ public enum WhatNow {
 
     public static func suggest(_ f: Facts, calendar: Calendar = .current) -> [Suggestion] {
         if f.resting {
-            return [Suggestion(kind: .rest, title: "쉬는 중이에요", detail: "연속 기록과 목표는 멈춰 있어요. 돌아오면 이어서 세요.", action: "다시 탈래요")]
+            return [Suggestion(kind: .rest, title: "쉬는 중이에요", detail: "연속 기록과 목표는 멈춰 있어요. 돌아오면 이어서 세어 드려요.", action: "다시 탈래요")]
         }
         // 입문 전이고 기록이 없으면: 집 드릴 → 하키 구경 → 링크장 → 장비. 몸 상태·퀘스트는 아직 뜻이 없다.
         if f.prestarter && f.lastSessionAt == nil {
@@ -127,9 +127,9 @@ public enum WhatNow {
         if f.drills.isEmpty {
             drillDetail = "처음이라 집에서 할 수 있는 걸로 골랐어요. \(drill.targetText())부터요."
         } else if isNight(hour) {
-            drillDetail = "늦은 시간이라 집에서 하는 걸로요. \(drill.targetText())."
+            drillDetail = "늦은 시간이라 집에서 하는 걸로 골랐어요. \(drill.targetText())이면 돼요."
         } else {
-            drillDetail = "최근 \(drillWindowDays)일 \(drill.skillName) 연습이 제일 적었어요. \(drill.targetText())."
+            drillDetail = "최근 \(drillWindowDays)일 \(drill.skillName) 연습이 제일 적었어요. \(drill.targetText())만 해 봐요."
         }
         var drillCard = Suggestion(kind: .drill, title: "드릴 하나: \(drill.title)", detail: drillDetail, action: "지금 시작", key: drill.key)
         if let body = f.bodyToday, body <= lowBody, let light = DrillCatalog.drill(lightDrillKey) {
@@ -143,7 +143,7 @@ public enum WhatNow {
             } else {
                 let fit = fits(drill, in: free) ? drill : (DrillCatalog.all.first { $0.offIce == drill.offIce && fits($0, in: free) } ?? drill)
                 drillCard = Suggestion(kind: .drill, title: "드릴 하나: \(fit.title)",
-                                       detail: "\(free)분 안에 끝나요. \(fit.targetText()).", action: "지금 시작", key: fit.key)
+                                       detail: "\(free)분 안에 끝나요. \(fit.targetText())만 하면 돼요.", action: "지금 시작", key: fit.key)
             }
         }
 
@@ -186,7 +186,7 @@ public enum WhatNow {
         }
         if idle {
             out.append(Suggestion(kind: .firstIce, title: "다음엔 언제 타요?",
-                                  detail: f.hasTeam ? "팀 일정을 넣어 두면 전날 알려 드려요." : "링크장 자유 타기 시간이라도 하나 잡아 봐요.",
+                                  detail: f.hasTeam ? "팀 일정을 넣어 두면 전날 알려 드려요." : "링크장 자유 스케이팅 시간이라도 하나 잡아 봐요.",
                                   action: f.hasTeam ? "팀 일정 넣기" : "링크장 찾기"))
         }
 

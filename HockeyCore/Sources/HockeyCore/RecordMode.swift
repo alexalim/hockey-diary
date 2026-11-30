@@ -17,7 +17,7 @@ public enum PlayerLevel: String, CaseIterable, Codable, Sendable {
         switch self {
         case .starter: return "구력 1년 미만"
         case .growing: return "구력 1~3년"
-        case .seasoned: return "구력 3년 넘게"
+        case .seasoned: return "구력 3년 이상"
         }
     }
 

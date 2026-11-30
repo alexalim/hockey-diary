@@ -541,7 +541,7 @@ final class EffortTests: XCTestCase {
 
     func testEffortLines() {
         XCTAssertEqual(EffortSummary(shifts: 9, onIceMinutes: 14, distanceMeters: 2340, kilocalories: 512.4).lines,
-                       ["쉬프트 9번", "뛴 시간 14분", "2.3km", "512kcal"])
+                       ["시프트 9번", "뛴 시간 14분", "2.3km", "512kcal"])
         XCTAssertEqual(EffortSummary(distanceMeters: 50).lines, [], "100m 미만 거리는 안 보여줌")
     }
 }
@@ -777,7 +777,7 @@ final class PersonalBestTests: XCTestCase {
 
     func testLongestSameTypeOnly() {
         let past = [BestInput(type: .lesson, minutes: 60), BestInput(type: .freePractice, minutes: 120)]
-        XCTAssertEqual(PersonalBest.check(BestInput(type: .lesson, minutes: 90), history: past).map(\.title), ["가장 오래 탄 수업"])
+        XCTAssertEqual(PersonalBest.check(BestInput(type: .lesson, minutes: 90), history: past).map(\.title), ["가장 긴 수업"])
         XCTAssertTrue(PersonalBest.check(BestInput(type: .lesson, minutes: 60), history: past).isEmpty, "같으면 새 기록 아님")
     }
 }
@@ -911,7 +911,7 @@ final class ConditionTests: XCTestCase {
         XCTAssertEqual(lines, ["최근 7일 중 평소보다 1시간 넘게 덜 잔 날이 3번이에요.",
                                "안정 심박이 평소보다 7bpm 높아요.",
                                "심박 변이도가 평소보다 33% 낮아요.",
-                               "최근 7일 '힘듦'이 높은 편이에요(평균 5.0)."])
+                               "최근 7일 피로도가 높은 편이에요(평균 5.0)."])
     }
 
     func testMetricText() {
@@ -1490,7 +1490,7 @@ final class FirstSkateTests: XCTestCase {
     func testSummaryAndNextGoal() {
         let done: Set<FirstSkate.Milestone> = [.stand, .glide]
         XCTAssertEqual(FirstSkate.summary(done: done, falls: 3, feeling: " 생각보다 미끄러웠다 "),
-                       "처음 탄 날 · 해 본 것: 혼자 서기, 앞으로 밀고 가기 · 넘어진 횟수 3번\n생각보다 미끄러웠다")
+                       "처음 탄 날 · 해 본 것: 혼자 서기, 앞으로 밀고 가기 · 3번 넘어졌어요\n생각보다 미끄러웠다")
         XCTAssertEqual(FirstSkate.nextGoal(done: done), "넘어졌다 혼자 일어나기")
         XCTAssertEqual(FirstSkate.summary(done: [], falls: 0, feeling: ""), "처음 탄 날 · 한 번도 안 넘어졌어요")
         XCTAssertEqual(FirstSkate.nextGoal(done: Set(FirstSkate.Milestone.allCases)), "다음엔 스틱 들고 퍽 몰기")

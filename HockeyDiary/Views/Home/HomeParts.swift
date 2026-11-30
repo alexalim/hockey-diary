@@ -99,7 +99,7 @@ struct HomeEditView: View {
                 Text("끌어서 순서를 바꾸고, 끄면 홈에서 사라져요. 맨 위 오늘 카드와 빠른 시작은 그대로예요.")
             }
             Section {
-                Button("처음대로") {
+                Button("기본값으로") {
                     orderRaw = HomeBlock.defaultOrder
                     hiddenRaw = ""
                     order = HomeBlock.order(orderRaw)

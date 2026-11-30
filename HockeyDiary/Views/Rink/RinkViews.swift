@@ -147,8 +147,8 @@ struct RinkFinderView: View {
                     if finding && found.isEmpty {
                         HStack { ProgressView(); Text("찾는 중…").foregroundStyle(Theme.inkSecondary) }
                     } else if found.isEmpty {
-                        Text(search.failed ? "앱에 든 목록에는 없고, 지금은 지도 검색도 안 돼요. 인터넷이 연결돼 있는지 봐 주세요."
-                             : "'\(query)'로는 못 찾았어요. 링크장 이름이나 구·동 이름으로 다시 찾아보거나 직접 추가해 보세요.")
+                        Text(search.failed ? "앱에 있는 목록에는 없고, 지금은 지도 검색도 안 돼요. 인터넷이 연결돼 있는지 확인해 주세요."
+                             : "\(Josa.ro(query))는 못 찾았어요. 링크장 이름이나 구·동 이름으로 다시 찾아보거나 직접 추가해 보세요.")
                             .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                         otherMapLinks(for: query)
                         Button { addManually = true } label: { Label("링크장 직접 추가", icon: "plus.circle") }
@@ -186,7 +186,7 @@ struct RinkFinderView: View {
                     if browsing && browse.isEmpty {
                         HStack { ProgressView(); Text("찾는 중…").foregroundStyle(Theme.inkSecondary) }
                     } else if browse.isEmpty {
-                        Text(search.failed ? "지금은 지도 검색이 안 돼요. 인터넷이 연결돼 있는지 봐 주세요." : "찾은 곳이 없어요. 위 검색창에 이름이나 동네를 적어 보세요.")
+                        Text(search.failed ? "지금은 지도 검색이 안 돼요. 인터넷이 연결돼 있는지 확인해 주세요." : "찾은 곳이 없어요. 위 검색창에 이름이나 동네를 적어 보세요.")
                             .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                         otherMapLinks(for: browseQuery)
                     }
@@ -196,14 +196,14 @@ struct RinkFinderView: View {
                         } label: { placeRow(p.name, p.address, saved: rinks.contains { $0.name == p.name }, needsCheck: p.needsCheck) }
                     }
                 } header: {
-                    Text("'\(browseQuery)' 찾은 곳")
+                    Text("'\(browseQuery)' 검색 결과")
                 } footer: {
-                    Text("누르면 내 링크장에 담기고 자세히 볼 수 있어요.")
+                    Text("누르면 내 링크장에 담고 자세히 볼 수 있어요.")
                 }
             }
 
             Section {
-                Text("앱에 든 전국 링크장 목록에서 먼저 찾고, 없으면 Apple 지도에서도 찾아요. 내 위치는 쓰지 않아요. 운영 시간과 대관은 자주 바뀌니 공식 안내를 한 번 더 봐 주세요.")
+                Text("앱에 있는 전국 링크장 목록에서 먼저 찾고, 없으면 Apple 지도에서도 찾아요. 내 위치는 쓰지 않아요. 운영 시간과 대관은 자주 바뀌니 공식 안내를 한 번 더 확인해 주세요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
         }
@@ -375,7 +375,7 @@ struct RinkDetailView: View {
         .navigationTitle("링크장")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { context.saveOrReport() }
-        .confirmationDialog("'\(rink.name)'을 내 링크장에서 뺄까요?", isPresented: $confirmRemove, titleVisibility: .visible) {
+        .confirmationDialog("\(Josa.eul(rink.name)) 내 링크장에서 뺄까요?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("빼기", role: .destructive) {
                 // 먼저 화면을 닫고, 닫힌 뒤 지운다(지운 객체를 화면이 붙들고 있으면 멈춤).
                 dismiss()
@@ -392,7 +392,7 @@ struct RinkDetailView: View {
 
     private func facility(_ title: String, _ value: Binding<Bool?>) -> some View {
         LabeledChoice(title: title, options: [
-            ChoiceOption(value: Bool?.none, title: "모름", art: .symbol("questionmark")),
+            ChoiceOption(value: Bool?.none, title: "모르겠어요", art: .symbol("questionmark")),
             ChoiceOption(value: Optional(true), title: "있어요", art: .symbol("checkmark")),
             ChoiceOption(value: Optional(false), title: "없어요", art: .symbol("xmark")),
         ], selection: Binding(get: { value.wrappedValue }, set: { value.wrappedValue = $0; rink.verifiedAt = Date() }),

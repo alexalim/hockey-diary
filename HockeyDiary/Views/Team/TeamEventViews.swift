@@ -121,10 +121,10 @@ struct TeamEventView: View {
             }
             if unanswered > 0 {
                 Menu {
-                    Button("답 없는 \(unanswered)명 모두 참석") { fillUnanswered(.going) }
-                    Button("답 없는 \(unanswered)명 모두 불참") { fillUnanswered(.notGoing) }
+                    Button("답 없는 \(unanswered)명 모두 참석으로") { fillUnanswered(.going) }
+                    Button("답 없는 \(unanswered)명 모두 불참으로") { fillUnanswered(.notGoing) }
                 } label: {
-                    Label("답 없는 사람 한꺼번에", icon: "checklist").font(.subheadline)
+                    Label("답 없는 사람 한꺼번에 처리", icon: "checklist").font(.subheadline)
                 }
             }
         }
@@ -431,7 +431,7 @@ struct LineupEditor: View {
                         }
                     }
                 }
-                .navigationTitle("누구?")
+                .navigationTitle("선수 고르기")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("닫기") { picking = nil } } }
             }

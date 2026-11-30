@@ -9,7 +9,7 @@ struct AcademyGrid: View {
     var body: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             Button(action: onPickDrill) { tile("드릴 찾기", "스케이팅·슈팅", "scope") }.buttonStyle(.plain)
-            NavigationLink { SkillGuideListView() } label: { tile("기술 도감", "복습과 시작 자료", "book.pages") }.buttonStyle(.plain)
+            NavigationLink { SkillGuideListView() } label: { tile("기술 도감", "기술 설명·복습", "book.pages") }.buttonStyle(.plain)
             NavigationLink { ExploreView() } label: { tile("규칙·전술", "반칙·경기 구조", "flag.2.crossed") }.buttonStyle(.plain)
             NavigationLink { RinkFinderView() } label: { tile("링크장 찾기", "즐겨찾기·검색", "mappin.and.ellipse") }.buttonStyle(.plain)
         }

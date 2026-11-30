@@ -82,7 +82,7 @@ struct ScoreboardView: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text("점수를 누를 때마다 이 폰에 저장돼요. 화면을 닫거나 전화가 와도 이어져요. 끝내면 경기 리뷰가 채워져요.")
+                Text("점수를 누를 때마다 이 아이폰에 저장돼요. 화면을 닫거나 전화가 와도 이어져요. 끝내면 경기 리뷰가 채워져요.")
             }
             Section {
                 Button {
@@ -177,7 +177,7 @@ struct ScoreboardView: View {
                         AppIcon("rectangle.portrait.rotate").font(.title3).frame(maxWidth: .infinity, minHeight: 36)
                     }
                     .buttonStyle(.bordered)
-                    .accessibilityLabel("세로로")
+                    .accessibilityLabel("세로로 보기")
                 }
                 Picker("피리어드", selection: Binding(get: { b.period }, set: { p in store.change { $0.setPeriod(p) } })) {
                     ForEach(1...Scoreboard.lastPeriod, id: \.self) { Text(Scoreboard.periodTitle($0)).tag($0) }

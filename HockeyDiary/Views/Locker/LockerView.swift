@@ -660,7 +660,7 @@ struct LockerCustomizeView: View {
                 } header: {
                     paperHeader("붙인 스티커 (위가 맨 앞)", "seal", Theme.tapePink)
                 } footer: {
-                    Text("목록에서 고른 뒤 위 버튼으로 순서·크기·각도를 바꿔도 돼요. 왼쪽으로 밀면 떼져요.")
+                    Text("목록에서 고른 뒤 위 버튼으로 순서·크기·각도를 바꿔도 돼요. 왼쪽으로 밀면 뗄 수 있어요.")
                         .foregroundStyle(Theme.paperInkSoft)
                 }
                 .listRowBackground(Theme.paper)

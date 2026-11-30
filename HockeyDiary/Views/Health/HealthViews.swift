@@ -11,7 +11,7 @@ struct HealthConnectView: View {
     @State private var errorText: String?
 
     private let items: [(String, String, String)] = [
-        ("bed.double.fill", "수면", "하키 전날 밤 잠이 그날 기록 옆에 같이 나와요."),
+        ("bed.double.fill", "수면", "하키 전날 밤 수면 시간이 그날 기록 옆에 같이 나와요."),
         ("heart.fill", "심박수", "수업이나 경기 중 평균·최고 심박이 보여요."),
         ("figure.hockey", "운동", "워치나 가민이 잰 운동 시간을 기록에 가져와요."),
     ]
@@ -144,16 +144,16 @@ struct SessionHealthCard: View {
                             w.kilocalories.map { "\(Int($0)) kcal" })
                     }
                     if h.workouts.count > 1 {
-                        Text("같은 활동을 \(h.workouts.count)개 기기가 쟀어요. 시간은 한 번만 세서 \(minutesText(h.mergedWorkoutMinutes))이에요.")
+                        Text("기기 \(h.workouts.count)대가 같은 활동을 쟀어요. 겹치는 시간은 한 번만 쳐서 \(minutesText(h.mergedWorkoutMinutes))이에요.")
                             .font(.caption).foregroundStyle(Theme.inkSecondary)
                     }
                     if h.samples.count >= 6 {
                         HeartZoneBar(seconds: HeartZones.seconds(h.samples, maxHR: Double(maxHR)), maxHR: maxHR)
                         let spans = ShiftDetector.estimate(h.samples)
                         if !spans.isEmpty {
-                            row("arrow.left.arrow.right", "심박으로 짐작한 쉬프트 (실험)",
+                            row("arrow.left.arrow.right", "심박으로 짐작한 시프트 (실험)",
                                 "\(spans.count)번", "뛴 시간 약 \(minutesText(ShiftDetector.onIceSeconds(spans) / 60))")
-                            Text("심박이 계속 높았던 구간을 뛴 시간으로 친 거예요. 워치에서 직접 누른 쉬프트가 더 정확해요.")
+                            Text("심박이 계속 높았던 구간을 뛴 시간으로 친 거예요. 워치에서 직접 누른 시프트가 더 정확해요.")
                                 .font(.caption).foregroundStyle(Theme.inkSecondary)
                         }
                     }
@@ -189,7 +189,7 @@ struct SleepGrowthCard: View {
         Card(tint: Theme.iceBlue) {
             CardHeader(title: "수면·컨디션", systemImage: "bed.double.fill")
             if !enabled {
-                Text("Apple 건강을 연결하면 전날 밤 잠과 운동 후 기분을 같이 볼 수 있어요.")
+                Text("Apple 건강을 연결하면 전날 밤 수면과 운동 후 기분을 같이 볼 수 있어요.")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                 NavigationLink { HealthConnectView() } label: {
                     Label("Apple 건강 연결", icon: "heart.text.square").frame(minHeight: Theme.touch)
@@ -199,19 +199,19 @@ struct SleepGrowthCard: View {
             } else {
                 let comparison = SleepMoodComparison.compute(pairs)
                 if pairs.isEmpty {
-                    EmptyHint(text: "이 기간에는 건강 앱에 잠 기록이 없어요.", systemImage: "bed.double")
+                    EmptyHint(text: "이 기간에는 건강 앱에 수면 기록이 없어요.", systemImage: "bed.double")
                 } else {
                     let avg = pairs.map(\.sleepMinutes).reduce(0, +) / pairs.count
                     Text("하키 전날 평균 수면 \(minutesText(avg))").font(.headline).foregroundStyle(Theme.title)
                     if let s = comparison.sentence {
                         Text(s).font(.subheadline)
                     } else {
-                        Text("7시간 넘게 잔 날과 덜 잔 날이 3번씩 모이면 비교할 수 있어요.")
+                        Text("7시간 넘게 잔 날과 덜 잔 날이 3일씩 모이면 비교할 수 있어요.")
                             .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                     }
-                    Text("기록을 나란히 놓은 거예요. 잠 때문이라고 말하는 건 아니에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                    Text("기록을 나란히 놓은 거예요. 수면 때문이라고 말하는 건 아니에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                 }
-                Text(Insights.footnote(periodTitle: periodTitle, count: pairs.count, source: "잠: Apple 건강 · 기분: 직접 입력"))
+                Text(Insights.footnote(periodTitle: periodTitle, count: pairs.count, source: "수면: Apple 건강 · 기분: 직접 입력"))
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
         }
@@ -273,7 +273,7 @@ struct CycleGrowthCard: View {
                         Text("생리 기간과 다른 날의 피로도 기록이 3번씩 모이면 비교할 수 있어요.")
                             .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                     }
-                    Text("피로도는 내가 직접 고른 값이에요. 운동 강도를 정해 주지는 않아요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                    Text("피로도는 직접 고른 값이에요. 운동 강도를 정해 주지는 않아요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                     Text(Insights.footnote(periodTitle: periodTitle, count: c.periodCount + c.otherCount, source: "생리: Apple 건강 · 피로도: 직접 입력"))
                         .font(.caption).foregroundStyle(Theme.inkSecondary)
                 } else {

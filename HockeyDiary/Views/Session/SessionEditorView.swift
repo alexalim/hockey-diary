@@ -204,7 +204,7 @@ struct SessionEditorView: View {
 
     private var saveHint: String? {
         if type.isGame && attempts.contains(where: { $0.tried == nil }) {
-            return "기술마다 '못 써봄'이나 '써봤어요'를 골라 주세요. 못 써본 건 실패로 치지 않아요."
+            return "기술마다 '못 써 봄'이나 '써 봤어요'를 골라 주세요. 못 써 본 건 실패로 치지 않아요."
         }
         if type == .lesson && !canSave {
             return "기술을 하나 고르거나 메모를 한 줄 남겨 주세요."
@@ -352,9 +352,9 @@ struct SessionEditorView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("더 적기")
         } footer: {
-            Text(type.isGame ? "슛 차트, 골리, 경기 정보, 장소, 장비, 사진도 적을 수 있어요. 안 열어도 저장돼요."
-                             : (type == .lesson ? "코치 메모, 다음 목표, 장소, 장비, 사진도 적을 수 있어요. 안 열어도 저장돼요."
-                                                : "장소, 장비, 사진도 적을 수 있어요. 안 열어도 저장돼요."))
+            Text(type.isGame ? "슛 차트, 골리, 경기 정보, 장소, 장비, 사진도 남길 수 있어요. 안 열어도 저장돼요."
+                             : (type == .lesson ? "코치 메모, 다음 목표, 장소, 장비, 사진도 남길 수 있어요. 안 열어도 저장돼요."
+                                                : "장소, 장비, 사진도 남길 수 있어요. 안 열어도 저장돼요."))
         }
     }
 
@@ -415,10 +415,10 @@ struct SessionEditorView: View {
                             .buttonStyle(.borderless)
                             .accessibilityLabel("\(draft.name) 빼기")
                     }
-                    Text("시합에서 실제 써봤어요?").font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                    Text("경기에서 실제로 써 봤어요?").font(.subheadline).foregroundStyle(Theme.inkSecondary)
                     ChoiceCards(options: [
-                        ChoiceOption(value: Optional(false), title: "못 써봄", subtitle: "기회가 없었어요", art: .symbol("moon.zzz")),
-                        ChoiceOption(value: Optional(true), title: "써봤어요", subtitle: "시도했어요", art: .symbol("figure.hockey")),
+                        ChoiceOption(value: Optional(false), title: "못 써 봄", subtitle: "기회가 없었어요", art: .symbol("moon.zzz")),
+                        ChoiceOption(value: Optional(true), title: "써 봤어요", subtitle: "시도했어요", art: .symbol("figure.hockey")),
                     ], selection: Binding(
                         get: { draft.tried },
                         set: { draft.tried = $0; if $0 != true { draft.outcome = nil; draft.count = nil } }
@@ -445,9 +445,9 @@ struct SessionEditorView: View {
                 Label("기술 추가", icon: "plus")
             }
         } header: {
-            Text("배운 기술, 써봤어요?")
+            Text("배운 기술, 써 봤어요?")
         } footer: {
-            Text(attempts.isEmpty ? "최근 수업에서 배운 기술이 없어요. 써본 기술을 직접 추가해 주세요." : "최근 수업에서 배운 기술이 미리 들어가 있어요. 빼거나 더해도 돼요.")
+            Text(attempts.isEmpty ? "최근 수업에서 배운 기술이 없어요. 써 본 기술을 직접 추가해 주세요." : "최근 수업에서 배운 기술이 미리 들어가 있어요. 빼거나 더해도 돼요.")
         }
     }
 
@@ -478,10 +478,10 @@ struct SessionEditorView: View {
                         if !playedGoalie {
                             OptionalNumberField(title: "골", value: $goals)
                             OptionalNumberField(title: "어시스트", value: $assists)
-                            OptionalNumberField(title: "+/- (내가 있을 때 득점−실점)", value: $plusMinus)
+                            OptionalNumberField(title: "+/- (내가 뛸 때 우리 득점 − 실점)", value: $plusMinus)
                         }
                         OptionalNumberField(title: "페널티 (분)", value: $penaltyMinutes)
-                        OptionalNumberField(title: "쉬프트 수", value: $shifts)
+                        OptionalNumberField(title: "시프트 수", value: $shifts)
                     }
                     TextField("경기 회고", text: $review, axis: .vertical)
                     TextField("다음 목표", text: $nextGoal, axis: .vertical)
@@ -680,7 +680,7 @@ struct SessionEditorView: View {
         scoreFor = b.us; scoreAgainst = b.them
         goals = b.myGoals; assists = b.myAssists
         userTouchedTime = true
-        prefillNote = "점수판으로 채웠어요(\(b.us) : \(b.them)). 맞는지만 봐 주세요."
+        prefillNote = "점수판으로 채웠어요(\(b.us) : \(b.them)). 맞는지 확인해 주세요."
     }
 
     /// 고른 날의 건강 앱 운동을 종류 상관없이 모두 불러온다(직접 고르기용). 권한 창은 띄우지 않는다.
@@ -709,12 +709,12 @@ struct SessionEditorView: View {
                 if surface == .unknown { surface = .indoorRink }
             }
             if !e.opponent.isEmpty { opponent = e.opponent }
-            prefillNote = "팀 일정(\(e.at.formatted(date: .omitted, time: .shortened)))으로 채웠어요. 맞는지만 봐 주세요."
+            prefillNote = "팀 일정(\(e.at.formatted(date: .omitted, time: .shortened)))으로 채웠어요. 맞는지 확인해 주세요."
         case .workout:
             linkedEventID = nil
-            prefillNote = "Apple 건강 운동 기록으로 시간을 채웠어요. 맞는지만 봐 주세요."
+            prefillNote = "Apple 건강 운동 기록으로 시간을 채웠어요. 맞는지 확인해 주세요."
         case .lastSession:
-            prefillNote = "지난 \(type.title) 시간(\(minutesText(plan.minutes)))만큼 지금부터 거슬러 채웠어요."
+            prefillNote = "지난 \(type.title)처럼 \(minutesText(plan.minutes)) 탄 것으로, 지금 끝난 시각에 맞춰 채웠어요."
         case .none:
             prefillNote = nil
         }

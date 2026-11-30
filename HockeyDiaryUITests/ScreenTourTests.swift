@@ -108,7 +108,7 @@ final class ScreenTourTests: XCTestCase {
         branch("드릴")
         do {
             snap("04d-practice")
-            if tapText("드릴 고르기") { snap("04e-drill-picker"); if tapText("라인 스톱") { sleep(1); snap("04f-drill-run"); tapButton("그만") } else { tapButton("닫기") } }
+            if tapText("드릴 고르기") { snap("04e-drill-picker"); if tapText("라인 스톱") { sleep(1); snap("04f-drill-run"); tapButton("그만하기") } else { tapButton("닫기") } }
             if app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "고치기")).firstMatch.exists {
                 app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "고치기")).firstMatch.tap(); sleep(1); snap("04m-routine-editor"); tapButton("닫기")
             }
