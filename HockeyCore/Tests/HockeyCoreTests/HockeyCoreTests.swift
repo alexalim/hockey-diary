@@ -1414,6 +1414,32 @@ final class CoachToolsTests: XCTestCase {
         XCTAssertNil(out[.c1], "불참이면 비운다")
         XCTAssertNil(out[.g1], "명단에서 빠졌으면 비운다")
     }
+
+    // 출석률: 지난 일정만, 들어온 뒤 일정만(들어오기 전이라도 답이 있으면 센다). 답 없음은 따로 센다.
+    func testAttendanceRate() {
+        let day: TimeInterval = 86400
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let me = UUID(), other = UUID()
+        func sheet(_ a: Attendance?) -> AttendanceSheet { var s = AttendanceSheet(); if let a { s[me] = a }; s[other] = .going; return s }
+        let events: [(at: Date, sheet: AttendanceSheet)] = [
+            (now - 30 * day, sheet(.going)),     // 들어오기 전이지만 답이 있다 → 센다
+            (now - 25 * day, sheet(nil)),        // 들어오기 전, 답 없음 → 안 센다
+            (now - 14 * day, sheet(.going)),
+            (now - 7 * day, sheet(.notGoing)),
+            (now - 3 * day, sheet(nil)),         // 답 없음 → 분모에는 들어가고 따로 센다
+            (now - 1 * day, sheet(.maybe)),      // 미정으로 남은 지난 일정 → 참석 아님
+            (now + 3 * day, sheet(.going)),      // 앞으로 할 일정 → 안 센다
+        ]
+        let r = CoachTools.attendance(of: me, joinedAt: now - 20 * day, events: events, now: now)
+        XCTAssertEqual(r.going, 2)
+        XCTAssertEqual(r.counted, 5)
+        XCTAssertEqual(r.unanswered, 1)
+        XCTAssertEqual(r.text, "출석 2/5")
+
+        let fresh = CoachTools.attendance(of: UUID(), joinedAt: now, events: events, now: now)
+        XCTAssertEqual(fresh.counted, 0, "막 들어온 사람은 0/9 가 아니라 아직 셀 일정이 없다")
+        XCTAssertNil(fresh.text)
+    }
 }
 
 

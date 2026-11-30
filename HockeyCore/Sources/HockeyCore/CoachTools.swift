@@ -67,4 +67,28 @@ public enum CoachTools {
         }
         return out
     }
+
+    /// 한 사람의 출석. `counted`가 분모(센 일정 수), `unanswered`는 그중 끝까지 답이 없던 일정.
+    public struct AttendanceRecord: Equatable, Sendable {
+        public var going = 0
+        public var counted = 0
+        public var unanswered = 0
+        /// "출석 7/9". 셀 일정이 없으면 nil(막 들어온 사람을 0/0으로 보이지 않게).
+        public var text: String? { counted == 0 ? nil : "출석 \(going)/\(counted)" }
+    }
+
+    /// 지난 일정만 센다. 들어오기 전 일정은 빼되, 그 일정에 답이 있으면(이미 같이 뛰던 사람) 센다.
+    /// 참석은 '참석'으로 남은 것만. 미정·불참·답 없음은 참석이 아니다.
+    public static func attendance(of member: UUID, joinedAt: Date,
+                                  events: [(at: Date, sheet: AttendanceSheet)], now: Date) -> AttendanceRecord {
+        var r = AttendanceRecord()
+        for e in events where e.at < now {
+            let a = e.sheet[member]
+            guard e.at >= joinedAt || a != .unknown else { continue }
+            r.counted += 1
+            if a == .going { r.going += 1 }
+            if a == .unknown { r.unanswered += 1 }
+        }
+        return r
+    }
 }

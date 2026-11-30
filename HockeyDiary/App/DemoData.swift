@@ -103,6 +103,16 @@ enum DemoData {
         var lu = Lineup(); lu.assign(ids[0], to: .lw1); lu.assign(ids[1], to: .c1); lu.assign(ids[2], to: .rw1)
         lu.assign(ids[3], to: .ld1); lu.assign(ids[4], to: .rd1); lu.assign(ids[5], to: .g1); ev.lineup = lu
         context.insert(ev)
+        // 지난 경기 셋: 팀원 화면의 출석률(민수 3/3, 도윤 1/3)이 보이게.
+        for (i, ago) in [21, 14, 7].enumerated() {
+            let p = TeamEvent(teamID: team.id, at: daysAgo(ago, hour: 21))
+            p.rinkName = "목동 아이스링크"; p.opponent = ["노원 이글스", "분당 샥스", "강남 베어스"][i]
+            var a = AttendanceSheet()
+            for j in 0..<6 { a[ids[j]] = .going }
+            if i > 0 { a[ids[4]] = .notGoing }
+            p.attendance = a
+            context.insert(p)
+        }
         context.saveOrReport()
         if let d1 = DrillCatalog.drill("stickhandle-8"), let d2 = DrillCatalog.drill("stop-lines"), let d3 = DrillCatalog.drill("office-ball") {
             context.insert(DrillLog(drill: d1, amount: 3, at: daysAgo(2, hour: 19)))

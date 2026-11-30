@@ -797,6 +797,19 @@ final class ComponentDriveTests: XCTestCase {
 
     // MARK: 코치·감독: 명단 붙여 넣기 → 매주 반복 일정 → 지난 경기 라인업 가져오기
 
+    // 테스트 계층: E2E — 코치: 명단에서 팀원마다 지난 일정 출석이 보인다(예시 데이터: 지난 경기 3번, 도윤은 2번 불참).
+    func test_coach_attendance_rate() {
+        relaunch(with: "-ui-demo")
+        openTeam()
+        XCTAssertNotNil(find("출석 3/3"), "명단에 출석률이 안 보인다")
+        let minsu = app.buttons.matching(NSPredicate(format: "label CONTAINS '민수' AND label CONTAINS '출석 3/3'")).firstMatch
+        XCTAssertTrue(minsu.exists, "민수 줄에 출석 3/3 이 없다")
+        let doyun = app.buttons.matching(NSPredicate(format: "label CONTAINS '도윤' AND label CONTAINS '출석 1/3'")).firstMatch
+        if !doyun.exists { _ = find("도윤") }
+        XCTAssertTrue(doyun.exists, "도윤 줄에 출석 1/3 이 없다")
+        snap("coach-attendance")
+    }
+
     func test_coach_roster_repeat_lineup() {
         openTeam()
         guard let name = formField("팀 이름 (예: 목동 펭귄스)") else { XCTFail("팀 이름 칸이 없다"); return }
