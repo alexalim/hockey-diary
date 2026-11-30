@@ -11,6 +11,7 @@ struct ConditionView: View {
     @Query(sort: \DailyJournal.entryDate, order: .reverse) private var journals: [DailyJournal]
     @Query(sort: \BodyCheck.day, order: .reverse) private var checks: [BodyCheck]
     @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     @AppStorage(HealthPrefs.cycleKey) private var cycleOn = false
 
     @State private var period: Period = .month
@@ -180,7 +181,7 @@ struct ConditionView: View {
                 BodyCheckRow(value: todayCheck?.value) { v in
                     BodyCheckStore.set(v, context: context)
                 }
-                Text("하키 안 탄 날도 남겨 보세요. 1은 많이 처짐, 5는 아주 좋음.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                Text(useMode.shows(.hockeyEntries) ? "하키 안 탄 날도 남겨 보세요. 1은 많이 처짐, 5는 아주 좋음." : "매일 남기면 흐름이 보여요. 1은 많이 처짐, 5는 아주 좋음.").font(.caption).foregroundStyle(Theme.inkSecondary)
             }
         }
     }

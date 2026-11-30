@@ -307,7 +307,7 @@ struct HomeView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 52)
                 }
-                .buttonStyle(.bordered).tint(Theme.accent)
+                .buttonStyle(.bordered).tint(Theme.mintText)
                 .accessibilityLabel("일기·컨디션으로 쓸래요")
             }
         }
