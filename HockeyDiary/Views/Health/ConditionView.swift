@@ -190,7 +190,7 @@ struct ConditionView: View {
     private var listCard: some View {
         let recent = Array(shown.sorted { $0.day > $1.day }.prefix(14))
         return Card {
-            CardHeader(title: "날마다", systemImage: "list.bullet.rectangle")
+            CardHeader(title: "날짜별 컨디션", systemImage: "list.bullet.rectangle")
             if recent.isEmpty {
                 EmptyHint(text: "아직 보여 줄 날이 없어요.")
             }
@@ -228,7 +228,7 @@ struct ConditionView: View {
 
     private var settingsCard: some View {
         Card {
-            CardHeader(title: "항목 고르기", systemImage: "slider.horizontal.3")
+            CardHeader(title: "볼 컨디션 항목 고르기", systemImage: "slider.horizontal.3")
             ForEach(ConditionMetric.allCases, id: \.self) { m in
                 Toggle(isOn: Binding(get: { ConditionPrefs.isOn(m) }, set: { on in toggle(m, on) })) {
                     VStack(alignment: .leading, spacing: 2) {

@@ -62,17 +62,31 @@ struct WeekView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
+            if snap.isDaily {
+                // 하루 기록: 이번 주 일기 쓴 날 / 7
+                Gauge(value: Double(snap.weekCount), in: 0...7) {
+                    AppIcon("book.fill")
+                } currentValueLabel: {
+                    Text("\(snap.weekCount)")
+                }
+                .gaugeStyle(.accessoryCircular)
+            } else {
             Gauge(value: Double(min(snap.monthDone, snap.monthTarget)), in: 0...Double(max(snap.monthTarget, 1))) {
                 AppIcon("figure.hockey")
             } currentValueLabel: {
                 Text("\(snap.monthDone)")
             }
             .gaugeStyle(.accessoryCircular)
+            }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
-                Text(snap.resting ? "쉬는 중" : "이번 주 \(snap.weekCount)회 · \(snap.streakWeeks)주 연속").font(.headline)
+                Text(snap.resting ? "쉬는 중" : "이번 주 \(snap.weekCount)\(snap.isDaily ? "일" : "회") · \(snap.streakWeeks)주 연속").font(.headline)
                 dayRow(size: 14)
-                Text(snap.monthLeft == 0 ? "이달 목표 달성!" : "이달 \(snap.monthLeft)번 남았어요").font(.caption2)
+                if snap.isDaily {
+                    Text(snap.dailyHeadline ?? "").font(.caption2)
+                } else {
+                    Text(snap.monthLeft == 0 ? "이달 목표 달성!" : "이달 \(snap.monthLeft)번 남았어요").font(.caption2)
+                }
             }
         case .systemMedium:
             HStack(spacing: 14) {
@@ -81,6 +95,8 @@ struct WeekView: View {
                     dayRow(size: 24)
                     Text(line).font(.caption).foregroundStyle(WColor.inkSecondary)
                 }
+                // 이달 퀘스트·다음 경기는 하키 숫자라 하루 기록 위젯엔 두지 않는다.
+                if !snap.isDaily {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
                     Text("이달 퀘스트").font(.caption.bold()).foregroundStyle(WColor.inkSecondary)
@@ -96,6 +112,7 @@ struct WeekView: View {
                         Text("\(snap.points)점 모았어요").font(.caption2).foregroundStyle(WColor.inkSecondary)
                     }
                 }
+                }
             }
         default:
             VStack(alignment: .leading, spacing: 6) {
@@ -110,13 +127,16 @@ struct WeekView: View {
     private var header: some View {
         HStack(spacing: 4) {
             AppIcon("flame.fill").foregroundStyle(snap.streakWeeks > 0 ? WColor.pink : WColor.inkSecondary)
-            Text(snap.streakWeeks > 0 ? "\(snap.streakWeeks)주 연속" : "이번 주 하키").font(.headline).foregroundStyle(WColor.deepNavy)
+            Text(snap.streakWeeks > 0 ? "\(snap.streakWeeks)주 연속" : (snap.dailyHeadline ?? "이번 주 하키")).font(.headline).foregroundStyle(WColor.deepNavy)
             Spacer(minLength: 0)
         }
     }
 
     private var line: String {
         if snap.resting { return "쉬는 중이에요. 돌아오면 이어서 해요." }
+        if snap.isDaily {
+            return snap.weekCount == 0 ? "오늘 하루를 한 줄 남겨 봐요." : "이번 주 일기 쓴 날 \(snap.weekCount)일"
+        }
         if snap.weekCount == 0 { return "이번 주는 언제 타요?" }
         return "이번 주 \(snap.weekCount)회 · 이달 \(snap.monthLeft == 0 ? "목표 달성" : "\(snap.monthLeft)번 남음")"
     }

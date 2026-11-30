@@ -77,7 +77,7 @@ public enum WhatNow {
 
     public static func suggest(_ f: Facts, calendar: Calendar = .current) -> [Suggestion] {
         if f.resting {
-            return [Suggestion(kind: .rest, title: "쉬는 중이에요", detail: "연속 기록과 목표는 멈춰 있어요. 돌아오면 이어서 세어 드려요.", action: "다시 탈래요")]
+            return [Suggestion(kind: .rest, title: "쉬는 중이에요", detail: "연속 기록과 목표는 멈춰 있어요. 돌아오면 이어서 세어 드려요.", action: "쉬는 중 끝내기")]
         }
         // 입문 전이고 기록이 없으면: 집 드릴 → 하키 구경 → 링크장 → 장비. 몸 상태·퀘스트는 아직 뜻이 없다.
         if f.prestarter && f.lastSessionAt == nil {

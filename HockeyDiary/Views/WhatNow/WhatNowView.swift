@@ -24,11 +24,11 @@ struct WhatNowView: View {
     @State private var showingRinks = false
     @State private var showingExplore = false
     @State private var showingGear = false
-    @AppStorage(FirstIce.prestarterKey) private var prestarter = false
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     /// 지금 쓸 수 있는 시간(분). 고르면 그 안에 끝나는 드릴·루틴을 권한다. 다시 누르면 해제.
     @State private var minutesFree: Int?
 
-    private var introMode: Bool { FirstIce.isActive(prestarter: prestarter, hasSessions: !sessions.isEmpty) }
+    private var introMode: Bool { FirstIce.isActive(prestarter: useMode.shows(.firstIce), hasSessions: !sessions.isEmpty) }
     private var todayCheck: BodyCheck? { checks.first { Calendar.current.isDateInToday($0.day) } }
 
     private var facts: WhatNow.Facts {
@@ -52,7 +52,7 @@ struct WhatNowView: View {
             hasTeam: !teams.isEmpty)
         f.bodyToday = todayCheck?.value
         f.minutesFree = minutesFree
-        f.prestarter = prestarter
+        f.prestarter = useMode.shows(.firstIce)
         f.routines = routines.filter { !$0.items.isEmpty }
             .map { WhatNow.RoutineFact(name: $0.name, minutes: StarterRoutine.estimatedMinutes($0.items)) }
         return f
@@ -91,7 +91,7 @@ struct WhatNowView: View {
                     if i == 0 { SectionHeader(title: "지금 할 것") }
                     // 시간 고르기는 첫 카드 아래에 둔다(맨 위에 두면 '지금 할 것'이 밀려 내려간다).
                     if i == 1 && !RestPrefs.isResting(restJSON) && !introMode { timeCard }
-                    if i == 1 { SectionHeader(title: "그다음") }
+                    if i == 1 { SectionHeader(title: "다른 추천") }
                     card(s, first: i == 0)
                 }
                 Text(introMode ? "아직 얼음에 서 보기 전이라 집에서 할 것과 알아 둘 것부터 골랐어요. 첫 기록을 남기면 그날그날 맞춰 드려요."
@@ -130,11 +130,13 @@ struct WhatNowView: View {
         if first {
             Button { act(s) } label: { label }
                 .buttonStyle(PinkButtonStyle())
+                .accessibilityLabel("\(s.title), \(s.action)")   // 동작만 읽히면 무엇을 시작하는지 모른다(카드 제목을 붙인다).
                 .accessibilityIdentifier("whatnow-\(s.kind.rawValue)")
         } else {
             // 연한 테두리 버튼은 눌리지 않는 것처럼 보였다. 진한 파랑으로(첫 카드는 분홍).
             Button { act(s) } label: { label }
                 .buttonStyle(CobaltButtonStyle())
+                .accessibilityLabel("\(s.title), \(s.action)")   // 동작만 읽히면 무엇을 시작하는지 모른다(카드 제목을 붙인다).
                 .accessibilityIdentifier("whatnow-\(s.kind.rawValue)")
         }
     }

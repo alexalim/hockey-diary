@@ -174,7 +174,7 @@ struct RuleSceneCard: View {
                 Text(scene.caption).font(.subheadline)
             }
             if !reduceMotion {
-                Button { play() } label: { Label("다시 보기", icon: "play.circle") }.font(.footnote)
+                Button { play() } label: { Label("장면 다시 보기", icon: "play.circle") }.font(.footnote)
             }
             Text("이해를 돕기 위한 그림이에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
         }

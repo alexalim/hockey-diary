@@ -192,7 +192,7 @@ struct JournalEditorView: View {
     private var shareCard: some View {
         PaperCard {
             Toggle(isOn: Binding(get: { !isPrivate }, set: { isPrivate = !$0 })) {
-                PaperTitle(text: "리포트 공유", systemImage: "square.and.arrow.up")
+                PaperTitle(text: "시즌 리포트에 이 일기 싣기", systemImage: "square.and.arrow.up")
             }
             .tint(Theme.neonPink)
             Text(isPrivate

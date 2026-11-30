@@ -316,7 +316,7 @@ struct SessionEditorView: View {
             LabeledChoice(title: "종류",
                           options: ActivityType.allCases.map { ChoiceOption(value: $0, title: $0.title, art: .symbol($0.systemImage)) },
                           selection: $type, columns: 4, minHeight: 68)
-            DatePicker("시작", selection: Binding(get: { startsAt }, set: { startsAt = $0; userTouchedTime = true }))
+            DatePicker("시작 시각", selection: Binding(get: { startsAt }, set: { startsAt = $0; userTouchedTime = true }))
             Stepper("활동 시간 \(minutesText(minutes))", value: Binding(get: { minutes }, set: { minutes = $0; userTouchedTime = true }), in: 1...360, step: 5)
             if !dayWorkouts.isEmpty {
                 Menu {
@@ -341,7 +341,7 @@ struct SessionEditorView: View {
                 if isNew, let note = RecordPrefs.editorNote() {
                     Text(note)
                     // 기록 화면을 닫고 홈 설정으로 가면 쓰던 기록이 묻지 않고 사라진다. 이 위에 설정을 띄운다.
-                    Button("설정 열기") { showingSettings = true }.font(.footnote.bold()).tint(Theme.accentText)
+                    Button("입력 방식 설정 열기") { showingSettings = true }.font(.footnote.bold()).tint(Theme.accentText)
                 }
             }
         }
@@ -624,7 +624,7 @@ struct SessionEditorView: View {
                 ShotLegend()
                 Spacer()
                 if !shots.isEmpty {
-                    Button { withAnimation { _ = shots.popLast() } } label: { Label("되돌리기", icon: "arrow.uturn.backward") }
+                    Button { withAnimation { _ = shots.popLast() } } label: { Label("마지막 슛 지우기", icon: "arrow.uturn.backward") }
                         .buttonStyle(.borderless).font(.footnote)
                 }
             }

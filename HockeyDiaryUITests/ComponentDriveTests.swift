@@ -96,8 +96,8 @@ final class ComponentDriveTests: XCTestCase {
         tab("훈련"); branch("드릴")
         XCTAssertTrue(tapText("드릴 고르기"))
         XCTAssertTrue(tapText("라인 스톱"), "드릴 목록에 라인 스톱이 없다")
-        let plus = app.buttons["+1"].firstMatch
-        XCTAssertTrue(plus.waitForExistence(timeout: 5), "+1 버튼이 없다")
+        let plus = app.buttons["횟수 하나 더하기"].firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 5), "횟수 하나 더하기(+1) 버튼이 없다")
         for _ in 0..<3 { plus.tap() }
         XCTAssertTrue(tapText("끝내고 저장"), "끝내고 저장 버튼이 없다")
         XCTAssertTrue(app.staticTexts["오늘 훈련 끝!"].waitForExistence(timeout: 5), "훈련 끝 화면이 안 나왔다")
@@ -429,13 +429,13 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(tapButton("저장"), "일정 저장 버튼이 없다")
         sleep(1)
         XCTAssertTrue(tapText("정규게임"), "만든 일정이 목록에 없다")
-        XCTAssertTrue(app.buttons["보기 답 없음 2"].waitForExistence(timeout: 5), "답 없음 2명이 안 보인다")
+        XCTAssertTrue(app.buttons["답 없음 2명 보기"].waitForExistence(timeout: 5), "답 없음 2명이 안 보인다")
         XCTAssertTrue(tapText("답 없는 사람 한꺼번에 처리"), "한꺼번에 메뉴가 없다")
         let all = app.buttons["답 없는 2명 모두 참석으로"].firstMatch
         XCTAssertTrue(all.waitForExistence(timeout: 3), "모두 참석 항목이 없다"); all.tap(); sleep(1)
         snap("attendance-1-filled")
-        XCTAssertTrue(app.buttons["보기 참석 2"].exists, "두 명이 참석으로 안 바뀌었다")
-        XCTAssertTrue(tapButton("보기 불참 0"), "불참 보기 버튼이 없다")
+        XCTAssertTrue(app.buttons["참석 2명 보기"].exists, "두 명이 참석으로 안 바뀌었다")
+        XCTAssertTrue(tapButton("불참 0명 보기"), "불참 보기 버튼이 없다")
         XCTAssertNil(find("김하키", swipes: 0), "불참만 보는데 참석한 사람이 보인다")
     }
 
@@ -489,7 +489,7 @@ final class ComponentDriveTests: XCTestCase {
     func test_unlogged_workout_skip_hides_card() {
         relaunch(with: "-demoUnloggedWorkout")
         XCTAssertNotNil(find("하키, 기록할까요?", swipes: 0), "카드가 없다")
-        XCTAssertTrue(tapButton("안 할래요"), "안 할래요 버튼이 없다")
+        XCTAssertTrue(tapButton("이 운동은 넘기기"), "이 운동은 넘기기 버튼이 없다")
         sleep(1)
         XCTAssertNil(find("하키, 기록할까요?", swipes: 0), "넘겼는데 카드가 남아 있다")
     }
@@ -501,7 +501,7 @@ final class ComponentDriveTests: XCTestCase {
         relaunch(with: "-record.mode", "simple")
         XCTAssertTrue(newRecord("수업 기록"))
         XCTAssertTrue(app.navigationBars["수업 기록"].waitForExistence(timeout: 5), "수업 기록 화면이 안 열렸다")
-        XCTAssertTrue(tapButton("설정 열기"), "기록 화면에 설정 열기가 없다")
+        XCTAssertTrue(tapButton("입력 방식 설정 열기"), "기록 화면에 입력 방식 설정 열기가 없다")
         XCTAssertTrue(app.navigationBars["설정"].waitForExistence(timeout: 5), "설정 열기를 눌러도 설정이 안 열린다")
         snap("editor-open-settings")
         // 설정을 닫으면 쓰던 기록 화면으로 돌아온다(예전엔 기록 화면이 닫혀 쓴 게 사라졌다).
@@ -714,7 +714,7 @@ final class ComponentDriveTests: XCTestCase {
 
     func test_beginner_first_day_walkthrough() {
         snap("B01-first-launch-home")
-        XCTAssertNotNil(find("내 하키 실력은 어느 정도예요?", swipes: 0), "처음 온 사람에게 실력 질문이 첫 화면에 없다")
+        XCTAssertNotNil(find("마하다를 어떻게 쓸까요?", swipes: 0), "처음 온 사람에게 쓰는 방식·실력 질문이 첫 화면에 없다")
         app.swipeUp(); snap("B02-home-scrolled"); app.swipeDown(); app.swipeDown()
 
         // 실력 질문: 초급
@@ -1022,10 +1022,10 @@ final class ComponentDriveTests: XCTestCase {
     // MARK: 입문 전(하린이) 따라가기: 아직 얼음에 서 본 적 없는 사람이 처음 깔고 둘러본다
 
     // 테스트 계층: E2E — 화면 캡처로 첫인상·흐름을 보는 둘러보기(판정은 사람이 캡처로)
-    // 테스트 계층: E2E — '아직 안 타 봤어요' → 홈이 첫 빙판까지로 바뀌고, 단계·장비·뭐할까·락커가 이어진다
+    // 테스트 계층: E2E — '하키 배워 보고 싶어요' → 홈이 첫 빙판까지로 바뀌고, 단계·장비·뭐할까·락커가 이어진다
     // 테스트 계층: E2E — 입문: '처음 탄 날 남기기'는 첫날 질문만 있는 기록을 열고, 저장하면 입문 안내가 끝나고 기록에 '처음 탄 날'이 남는다.
     func test_prestarter_first_skate_record() {
-        guard let pick = find("실력 아직 안 타 봤어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)
         guard let row = find("처음 탄 날 남기기, 기록하기", swipes: 4) else { XCTFail("처음 탄 날 단계가 없다"); return }
         row.tap(); sleep(1)
@@ -1054,12 +1054,12 @@ final class ComponentDriveTests: XCTestCase {
 
     // 테스트 계층: E2E — 기록이 하나도 없을 때 성장 탭: 빈 카드 대신 '예시' 표가 달린 미리보기, 입문 전이면 처음 탄 날로 바로 간다.
     func test_growth_empty_preview() {
-        guard let pick = find("실력 아직 안 타 봤어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)
         tab("성장")
         XCTAssertNotNil(find("기록이 쌓이면 이렇게 보여요", swipes: 0), "빈 성장 탭에 미리보기가 없다")
         XCTAssertNotNil(find("예시", swipes: 0), "미리보기에 '예시' 표가 없다")
-        XCTAssertNil(find("늘고 있어요?", swipes: 0), "기록이 없는데 빈 추세 카드가 보인다")
+        XCTAssertNil(find("하키 활동, 늘고 있어요?", swipes: 0), "기록이 없는데 빈 추세 카드가 보인다")
         snap("G1-growth-preview")
         guard let go = find("처음 탄 날 남기러 가기", swipes: 2) else { XCTFail("입문 전 미리보기에 처음 탄 날 버튼이 없다"); return }
         go.tap(); sleep(1)
@@ -1067,7 +1067,7 @@ final class ComponentDriveTests: XCTestCase {
     }
 
     func test_prestarter_first_ice_mode() {
-        guard let pick = find("실력 아직 안 타 봤어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)
         app.swipeDown(); app.swipeDown()
         XCTAssertNotNil(find("첫 빙판까지", swipes: 1), "홈에 첫 빙판까지 카드가 없다")
@@ -1075,7 +1075,7 @@ final class ComponentDriveTests: XCTestCase {
         snap("F01-home-intro")
         XCTAssertNil(find("이번 주 하키", swipes: 4), "입문 전인데 이번 주 하키 0회 카드가 보인다")
         XCTAssertNil(find("이달의 퀘스트", swipes: 0), "입문 전인데 퀘스트가 보인다")
-        XCTAssertNil(find("빠른 시작", swipes: 0), "입문 전인데 빠른 시작(경기 리뷰 등)이 보인다")
+        XCTAssertNil(find("바로 기록하기", swipes: 0), "입문 전인데 바로 기록하기(경기 리뷰 등)가 보인다")
         app.swipeDown(); app.swipeDown(); app.swipeDown(); app.swipeDown()
         // 장비 알아보기 → 처음 장비
         guard let gearRow = find("장비 알아보기, 처음 장비 보기", swipes: 2) else { XCTFail("장비 단계가 없다"); return }
@@ -1103,7 +1103,7 @@ final class ComponentDriveTests: XCTestCase {
     }
 
     func test_prestarter_walkthrough() {
-        if let pick = find("실력 아직 안 타 봤어요", swipes: 2) { pick.tap(); sleep(1); app.swipeDown(); app.swipeDown() }
+        if let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) { pick.tap(); sleep(1); app.swipeDown(); app.swipeDown() }
         snap("P01-home")
         app.swipeUp(); snap("P02-home-2"); app.swipeUp(); snap("P03-home-3")
         app.swipeDown(); app.swipeDown(); app.swipeDown()
@@ -1120,6 +1120,40 @@ final class ComponentDriveTests: XCTestCase {
         tab("기록"); snap("P18-diary")
         tab("홈")
         if app.buttons["새 기록"].exists { app.buttons["새 기록"].tap(); sleep(1); snap("P19-plus-menu") }
+    }
+
+    // MARK: 데일리 기록 모드: 하키 없이 일기·컨디션으로 쓰다가 언제든 하키 일기로 돌아온다
+
+    // 테스트 계층: E2E — 빈 앱에서 홈 첫 질문의 '일기·컨디션으로 쓸래요'를 고르면 하단 탭이 컨디션·나로 바뀌고(훈련·락커 없음),
+    // (+) 메뉴엔 하루 일기만 있고 경기 점수판은 없다. 나 탭에서 '하키 일기'로 되돌리면 훈련 탭이 돌아온다.
+    func test_daily_mode_switch() {
+        guard let pick = find("일기·컨디션으로 쓸래요", swipes: 2) else { XCTFail("홈 첫 질문에 데일리 기록 선택지가 없다"); return }
+        pick.tap(); sleep(1)
+        XCTAssertTrue(app.buttons["tab-컨디션"].waitForExistence(timeout: 5), "데일리 기록인데 컨디션 탭이 없다")
+        XCTAssertTrue(app.buttons["tab-나"].waitForExistence(timeout: 5), "데일리 기록인데 나 탭이 없다")
+        XCTAssertFalse(app.buttons["tab-훈련"].exists, "데일리 기록인데 훈련 탭이 남아 있다")
+        XCTAssertFalse(app.buttons["tab-락커"].exists, "데일리 기록인데 락커 탭이 남아 있다")
+        XCTAssertNil(find("마하다를 어떻게 쓸까요?", swipes: 0), "데일리 기록을 골랐는데 첫 질문이 또 나온다")
+        XCTAssertNotNil(find("오늘 하루 어땠어요?", swipes: 0), "데일리 기록 인사말이 아니다")
+        snap("D01-daily-home")
+
+        XCTAssertTrue(tapVisible("새 기록"), "새 기록 버튼이 없다"); sleep(1)
+        XCTAssertTrue(app.buttons["하루 일기"].waitForExistence(timeout: 3), "(+) 메뉴에 하루 일기가 없다")
+        XCTAssertFalse(app.buttons["경기 점수판"].exists, "데일리 기록인데 (+) 메뉴에 경기 점수판이 있다")
+        XCTAssertFalse(app.buttons["수업 기록"].exists, "데일리 기록인데 (+) 메뉴에 수업 기록이 있다")
+        snap("D02-daily-plus-menu")
+        if !tapButton("취소") { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() }
+        sleep(1)
+
+        tab("나")
+        guard let hockey = find("하키 일기", swipes: 3) else { XCTFail("나 탭에 쓰는 방식 고르기가 없다"); return }
+        snap("D03-me-tab")
+        hockey.tap(); sleep(1)
+        XCTAssertTrue(app.buttons["tab-훈련"].waitForExistence(timeout: 5), "하키 일기로 돌렸는데 훈련 탭이 안 돌아왔다")
+        XCTAssertTrue(app.buttons["tab-락커"].exists, "하키 일기로 돌렸는데 락커 탭이 안 돌아왔다")
+        XCTAssertFalse(app.buttons["tab-나"].exists, "하키 일기로 돌렸는데 나 탭이 남아 있다")
+        tab("훈련")
+        snap("D04-back-to-hockey")
     }
 
     private func relaunch(with args: String...) {

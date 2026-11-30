@@ -60,11 +60,11 @@ struct StartView: View {
                     Text("야외·폰드는 GPS로 총거리만 재요. 경로는 안 남겨요.").font(.system(size: 10)).foregroundStyle(.secondary)
                 }
                 Text("시작 전 기분").font(.caption).foregroundStyle(.secondary).padding(.top, 4)
-                WatchMoodRow(value: $model.moodBefore)
+                WatchMoodRow(value: $model.moodBefore, title: "시작 전 기분")
                 Button {
                     Task { await model.start() }
                 } label: {
-                    Label("시작", icon: "play.fill").frame(maxWidth: .infinity, minHeight: 44)
+                    Label("운동 시작", icon: "play.fill").frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .tint(cobalt)
             }
@@ -101,7 +101,9 @@ struct RunningView: View {
                 model.toggleShift()
             } label: {
                 VStack(spacing: 2) {
-                    Text(model.onIce ? "벤치로" : "얼음으로").font(.headline)
+                    // 좁은 화면이라 보이는 글은 짧게, 무엇을 재는지는 아래 접근성 라벨에 다 적는다.
+                    Text(model.onIce ? "벤치로 · 시프트 끝" : "얼음으로 · 시프트 시작").font(.headline)
+                        .minimumScaleFactor(0.7).lineLimit(1)
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         Text("시프트 \(model.shiftCount) · 뛴 시간 \(model.onIceSeconds(at: ctx.date) / 60)분")
                             .font(.caption2).monospacedDigit()
@@ -110,10 +112,12 @@ struct RunningView: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
             }
             .tint(model.onIce ? cobalt : .gray)
+            .accessibilityLabel(model.onIce ? "벤치로 왔어요, 시프트 끝내기" : "얼음 위로 나가요, 시프트 시작")
+            .accessibilityValue("시프트 \(model.shiftCount)번")
             Button {
                 Task { await model.stop() }
             } label: {
-                Label("끝내기", icon: "stop.fill").frame(maxWidth: .infinity, minHeight: 40)
+                Label("운동 끝내기", icon: "stop.fill").frame(maxWidth: .infinity, minHeight: 40)
             }
             .tint(pink)
         }
@@ -133,7 +137,7 @@ struct FinishView: View {
         ScrollView {
             VStack(spacing: 8) {
                 Text("끝나고 기분은?").font(.headline)
-                WatchMoodRow(value: $model.moodAfter)
+                WatchMoodRow(value: $model.moodAfter, title: "끝나고 기분")
                 Button {
                     model.send()
                 } label: {
@@ -154,7 +158,7 @@ struct SentView: View {
             AppIcon("checkmark.circle.fill").font(.largeTitle).foregroundStyle(pink)
             Text("아이폰으로 보냈어요").font(.headline)
             Text("아이폰 앱을 열면 기록에서 볼 수 있어요.").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button("처음으로") { model.reset() }
+            Button("새 운동 준비") { model.reset() }
         }
     }
 }
@@ -162,6 +166,8 @@ struct SentView: View {
 /// 기분 5단계(다시 누르면 해제).
 struct WatchMoodRow: View {
     @Binding var value: Int?
+    /// VoiceOver가 얼굴 하나만 읽을 때 무슨 기분인지 붙인다(예: '시작 전 기분 좋아요').
+    var title: String = "기분"
 
     var body: some View {
         HStack(spacing: 2) {
@@ -174,7 +180,7 @@ struct WatchMoodRow: View {
                         .background(value == v ? pink.opacity(0.35) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Mood.label(v))
+                .accessibilityLabel("\(title) \(Mood.label(v))")
             }
         }
     }

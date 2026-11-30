@@ -40,20 +40,39 @@ enum NewEntry: Identifiable, Hashable {
 }
 
 /// 하단 탭 5개: 기록 · 훈련 · 홈(가운데 큰 버튼) · 성장 · 락커. 시작 화면은 홈.
+/// 데일리 기록 모드(UseMode.daily)에서는 훈련 자리에 컨디션, 락커 자리에 나(설정)가 온다. 어느 탭을 둘지는 UseMode 표가 정한다.
 /// 팀과 뭐할까는 홈에서 들어간다(홈의 바로가기, 다음 경기 카드, 훈련 > 경기의 팀 일정).
 /// 훈련은 연습·경기·드릴 세 갈래. 규칙·전술·링크장은 드릴 갈래의 '하키 아카데미'에 있다. 어디서나 상단 (+)로 새 기록을 시작한다.
 struct RootView: View {
     enum Tab: Hashable, CaseIterable {
-        case record, practice, home, growth, locker
+        case record, practice, condition, home, growth, locker, me
 
         var title: String {
             switch self {
             case .home: return "홈"
             case .record: return "기록"
             case .practice: return "훈련"
+            case .condition: return "컨디션"
             case .growth: return "성장"
             case .locker: return "락커"
+            case .me: return "나"
             }
+        }
+
+        /// 이 탭을 둘지 정하는 기능. nil이면 모든 모드에 있다.
+        var feature: UseMode.Feature? {
+            switch self {
+            case .practice: return .trainingTab
+            case .condition: return .conditionTab
+            case .locker: return .lockerTab
+            case .me: return .meTab
+            case .record, .home, .growth: return nil
+            }
+        }
+
+        /// 이 모드의 하단 탭(왼쪽부터). 홈은 늘 가운데.
+        static func tabs(for mode: UseMode) -> [Tab] {
+            allCases.filter { t in t.feature.map { mode.shows($0) } ?? true }
         }
 
         var symbol: String {
@@ -63,11 +82,17 @@ struct RootView: View {
             case .practice: return "figure.hockey"
             case .growth: return "chart.bar.xaxis"
             case .locker: return "door.left.hand.closed"
+            case .condition: return "waveform.path.ecg"
+            case .me: return "person.crop.circle"
             }
         }
     }
 
     @State private var tab: Tab = .home
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
+    private var tabs: [Tab] { Tab.tabs(for: useMode) }
+    /// 지금 모드에 없는 탭으로 가라고 하면 홈으로 간다(예: 데일리 기록에서 '락커로 가기').
+    private func available(_ t: Tab) -> Tab { tabs.contains(t) ? t : .home }
     /// 지금 탭을 한 번 더 누르면 그 탭을 첫 화면으로 되돌린다(iOS 기본 탭 동작). 스택을 새로 만들어 비운다.
     @State private var resets: [Tab: Int] = [:]
 
@@ -84,10 +109,12 @@ struct RootView: View {
         }
         switch jump {
         // 바로 가기는 그 탭의 첫 화면으로 간다. 전에 밀어 들어간 화면이 남아 있으면 요청한 화면이 그 밑에 가려졌다.
-        case .tab(let t):
+        case .tab(let want):
+            let t = available(want)
             resets[t, default: 0] += 1
             tab = t
         case .training(let b):
+            guard tabs.contains(.practice) else { tab = .home; return }
             resets[.practice, default: 0] += 1
             tab = .practice
             // 스택을 새로 만든 다음에 갈래를 건넨다. 같이 넣으면 사라지는 옛 훈련 화면이 먼저 받아 지워 버려,
@@ -99,6 +126,8 @@ struct RootView: View {
             tab = .home
             jumper.pendingHome = d
         case .settings:
+            // 데일리 기록은 설정이 '나' 탭에 있다.
+            if tabs.contains(.me) { resets[.me, default: 0] += 1; tab = .me; return }
             tab = .home
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { jumper.pendingSettings = true }
         }
@@ -120,15 +149,24 @@ struct RootView: View {
         // 마지막 줄이 하단 바에 가려졌다. 그래서 TabView 대신 탭마다 스택을 겹쳐 두고 고른 것만 보여준다.
         // 숨은 스택도 살아 있어 각 탭의 스크롤 위치·밀어 들어간 화면이 유지된다(TabView와 같은 동작).
         ZStack {
+            // 모드에 없는 탭은 만들지 않는다(숨은 스택도 살아 있어 컨디션 화면이 건강 값을 읽는 등 일을 한다).
             stack(.record) { DiaryView(newEntry: $newEntry) }
-            stack(.practice) { TrainingView(newEntry: $newEntry) }
+            if tabs.contains(.practice) { stack(.practice) { TrainingView(newEntry: $newEntry) } }
+            if tabs.contains(.condition) { stack(.condition) { ConditionView() } }
             stack(.home) { HomeView(newEntry: $newEntry) }
             stack(.growth) { GrowthView() }
-            stack(.locker) { LockerView() }
+            if tabs.contains(.locker) { stack(.locker) { LockerView() } }
+            if tabs.contains(.me) { stack(.me) { SettingsView(inTab: true) } }
         }
         // 바는 안전영역 삽입으로 놓되, 스크롤 내용의 아래 여백은 contentMargins로 따로 준다.
         // (iOS 26 시뮬레이터 측정: 안전영역 삽입만으로는 NavigationStack 안의 ScrollView·List 내용 여백이 늘지 않았다.)
-        .safeAreaInset(edge: .bottom, spacing: 0) { MahadaTabBar(selection: $tab) { resets[$0, default: 0] += 1 } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { MahadaTabBar(selection: $tab, tabs: tabs) { resets[$0, default: 0] += 1 } }
+        // 모드를 바꿔 지금 탭이 사라지면 홈으로. 기록은 그대로고 보이는 것만 바뀐다.
+        .onChange(of: useMode) { _, _ in
+            if !tabs.contains(tab) { tab = .home }
+            nudge.recheck()   // 데일리 기록은 그날 일기가 있으면 묻지 않으므로 다시 맞춘다
+            WidgetBridge.refresh(context)   // 위젯 제목·주간 칸이 모드를 따른다
+        }
         .contentMargins(.bottom, MahadaTabBar.height, for: .scrollContent)
         .contentMargins(.bottom, MahadaTabBar.height, for: .scrollIndicators)
         .environment(jumper)
@@ -141,7 +179,8 @@ struct RootView: View {
         .onChange(of: nudge.opened) { _, w in
             guard let w else { return }
             nudge.opened = nil
-            jumper.request = .entry(.workout(w))
+            // 데일리 기록은 운동을 하키 기록 대신 그날 일기로 남긴다.
+            jumper.request = .entry(useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start))
         }
         .task { await nudge.refresh() }
         // 잠금 화면·다이내믹 아일랜드의 점수판을 누르면 점수판으로 바로 연다.
@@ -150,14 +189,24 @@ struct RootView: View {
             if url.host == "scoreboard" { jumper.request = .entry(.scoreboard(nil)) }   // handle()이 전체 화면으로 연다
         }
         .confirmationDialog("무엇을 기록할까요?", isPresented: $showingQuickMenu, titleVisibility: .visible) {
-            Button("수업 기록") { newEntry = .session(.lesson) }
-            Button("자유 연습") { newEntry = .session(.freePractice) }
-            Button("정규게임 리뷰") { newEntry = .session(.regularGame) }
-            Button("미니게임 리뷰") { newEntry = .session(.miniGame) }
-            // 진행 중인 경기가 있으면 이어서 연다(점수는 기기에 저장돼 있다).
-            Button(ScoreboardStore.shared.current == nil ? "경기 점수판" : "경기 점수판 (진행 중)") { jumper.request = .entry(.scoreboard(nil)) }
-            Button("드릴 시작") { newEntry = .practice }
+            if useMode.shows(.hockeyEntries) {
+                Button("수업 기록") { newEntry = .session(.lesson) }
+                Button("자유 연습") { newEntry = .session(.freePractice) }
+                Button("정규게임 리뷰") { newEntry = .session(.regularGame) }
+                Button("미니게임 리뷰") { newEntry = .session(.miniGame) }
+            }
+            if useMode.shows(.scoreboard) {
+                // 진행 중인 경기가 있으면 이어서 연다(점수는 기기에 저장돼 있다).
+                Button(ScoreboardStore.shared.current == nil ? "경기 점수판" : "경기 점수판 (진행 중)") { jumper.request = .entry(.scoreboard(nil)) }
+            }
+            if useMode.shows(.hockeyEntries) {
+                Button("드릴 시작") { newEntry = .practice }
+            }
             Button("하루 일기") { newEntry = .journal(Date()) }
+            if tabs.contains(.condition) {
+                // 몸 상태는 컨디션 탭의 '오늘 몸 상태'에서 고른다.
+                Button("오늘 몸 상태 남기기") { resets[.condition, default: 0] += 1; tab = .condition }
+            }
         }
         .fullScreenCover(item: $scoreCover) { c in
             NavigationStack { ScoreboardView(eventID: c.eventID) }
@@ -173,7 +222,11 @@ struct RootView: View {
             case .journal(let date):
                 NavigationStack { JournalEditorView(newDate: date) }
             case .workout(let w):
-                NavigationStack { SessionEditorView(newType: lastType, startsAt: w.start, workout: w) }
+                if useMode.shows(.workoutAsHockey) {
+                    NavigationStack { SessionEditorView(newType: lastType, startsAt: w.start, workout: w) }
+                } else {
+                    NavigationStack { JournalEditorView(newDate: w.start) }
+                }
             case .event(let id):
                 NavigationStack { SessionEditorView(newType: .regularGame, eventID: id) }
             case .scoreboard(let id):
@@ -219,6 +272,8 @@ struct RootView: View {
 /// 직접 그린 하단 바. 가운데 홈은 크고 솟은 원형 버튼.
 struct MahadaTabBar: View {
     @Binding var selection: RootView.Tab
+    /// 지금 모드의 탭(RootView.Tab.tabs(for:)). 홈은 그 안에서 솟은 가운데 칸으로 그린다.
+    let tabs: [RootView.Tab]
     /// 이미 고른 탭을 다시 눌렀을 때.
     var onReselect: (RootView.Tab) -> Void = { _ in }
 
@@ -243,7 +298,7 @@ struct MahadaTabBar: View {
         VStack(spacing: 0) {
             Color.clear.frame(height: Self.overhang)
             HStack(alignment: .bottom, spacing: 0) {
-                ForEach(RootView.Tab.allCases, id: \.self) { t in
+                ForEach(tabs, id: \.self) { t in
                     if t == .home { homeButton } else { item(t) }
                 }
             }

@@ -213,7 +213,7 @@ struct JournalNote: View {
                         }
                         if !journal.isPrivate {
                             AppIcon("square.and.arrow.up").font(.caption).foregroundStyle(Theme.paperInkSoft)
-                                .accessibilityLabel("리포트 공유")
+                                .accessibilityLabel("시즌 리포트에 싣는 일기")
                         }
                     }
                     if !journal.body.isEmpty {

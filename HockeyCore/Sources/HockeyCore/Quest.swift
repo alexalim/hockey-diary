@@ -65,6 +65,11 @@ public struct QuestProgress: Equatable, Identifiable, Sendable {
 public enum Quest {
     public static let pointsPerQuest = 10
     private static let pool: [QuestKind] = [.sessions, .drills, .conditions, .journals, .minutes]
+    /// 하키 퀘스트를 안 보는 모드(데일리 기록)는 일기·몸 상태만.
+    private static let dailyPool: [QuestKind] = [.journals, .conditions]
+
+    /// 이 모드에서 고를 수 있는 퀘스트 종류.
+    public static func kinds(for mode: UseMode) -> [QuestKind] { mode.shows(.hockeyQuests) ? pool : dailyPool }
 
     /// 월요일 시작 달력.
     public static func mondayCalendar(_ calendar: Calendar = .current) -> Calendar {
@@ -91,11 +96,13 @@ public enum Quest {
     }
 
     /// 이번 주 퀘스트 3개. 주차마다 돌아가며 고르되 같은 주엔 늘 같은 셋.
-    public static func weekly(weekStart: Date, level: PlayerLevel?) -> [WeeklyQuest] {
+    /// 종류가 셋보다 적으면(데일리 기록) 있는 만큼만, 겹치지 않게.
+    public static func weekly(weekStart: Date, level: PlayerLevel?, mode: UseMode = .hockey) -> [WeeklyQuest] {
+        let kinds = kinds(for: mode)
         let index = Int(weekStart.timeIntervalSince1970 / (7 * 86400))
-        let base = (index * 3) % pool.count
-        return (0..<3).map { i in
-            let kind = pool[(base + i) % pool.count]
+        let base = (index * 3) % kinds.count
+        return (0..<min(3, kinds.count)).map { i in
+            let kind = kinds[(base + i) % kinds.count]
             return WeeklyQuest(kind: kind, target: target(for: kind, level: level))
         }
     }
@@ -123,9 +130,9 @@ public enum Quest {
         }
     }
 
-    public static func weeklyProgress(now: Date, facts: QuestFacts, level: PlayerLevel?, calendar: Calendar = .current) -> [QuestProgress] {
+    public static func weeklyProgress(now: Date, facts: QuestFacts, level: PlayerLevel?, mode: UseMode = .hockey, calendar: Calendar = .current) -> [QuestProgress] {
         let w = week(containing: now, calendar: calendar)
-        return weekly(weekStart: w.start, level: level).map { QuestProgress(quest: $0, done: done($0, facts: facts, week: w, calendar: calendar)) }
+        return weekly(weekStart: w.start, level: level, mode: mode).map { QuestProgress(quest: $0, done: done($0, facts: facts, week: w, calendar: calendar)) }
     }
 
     /// 이달 빙판 횟수.
@@ -134,13 +141,13 @@ public enum Quest {
     }
 
     /// 이달 퀘스트 포인트. 주는 시작 요일이 속한 달에 넣는다. 아직 안 온 주는 세지 않는다.
-    public static func monthPoints(now: Date, facts: QuestFacts, level: PlayerLevel?, calendar: Calendar = .current) -> Int {
+    public static func monthPoints(now: Date, facts: QuestFacts, level: PlayerLevel?, mode: UseMode = .hockey, calendar: Calendar = .current) -> Int {
         let m = month(containing: now, calendar: calendar)
         var w = week(containing: m.start, calendar: calendar)
         var points = 0
         while w.start < m.end && w.start <= now {
             if w.start >= m.start {
-                let completed = weekly(weekStart: w.start, level: level).filter { done($0, facts: facts, week: w, calendar: calendar) >= $0.target }.count
+                let completed = weekly(weekStart: w.start, level: level, mode: mode).filter { done($0, facts: facts, week: w, calendar: calendar) >= $0.target }.count
                 points += completed * pointsPerQuest
             }
             w = DateInterval(start: w.end, duration: w.duration)

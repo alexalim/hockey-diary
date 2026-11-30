@@ -67,7 +67,7 @@ struct SeasonReportView: View {
                     }
                     .buttonStyle(PinkButtonStyle())
                 }
-                Text("리포트에는 횟수, 시간, 기술 이름이 들어가요. 일기는 '리포트 공유'를 켠 것만 한 줄 들어가요. 메모, 수면, 심박, 사진, 위치는 안 넣어요.")
+                Text("리포트에는 횟수, 시간, 기술 이름이 들어가요. 일기는 '시즌 리포트에 이 일기 싣기'를 켠 것만 한 줄 들어가요. 메모, 수면, 심박, 사진, 위치는 안 넣어요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
             .padding(16)

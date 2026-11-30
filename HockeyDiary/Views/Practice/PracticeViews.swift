@@ -53,6 +53,7 @@ struct DrillSection: View {
                                 .background(Theme.neonPink, in: Capsule()).foregroundStyle(.white)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("\(r.name) 시작")
                         .disabled(r.items.isEmpty)
                     }
                     .frame(minHeight: Theme.touch)
@@ -293,7 +294,7 @@ struct RoutineRunView: View {
                 Button { setTimer(seconds: item.target * 60) } label: {
                     AppIcon("arrow.counterclockwise").frame(width: 56, height: 56)
                 }
-                .buttonStyle(.bordered).accessibilityLabel("처음부터")
+                .buttonStyle(.bordered).accessibilityLabel("타이머 처음부터")
             }
         }
         .frame(maxWidth: .infinity)
@@ -314,7 +315,7 @@ struct RoutineRunView: View {
             Text(count >= item.target ? "목표 \(item.target)번 다 했어요!" : "남은 횟수예요 · 지금까지 \(count)번").font(.subheadline).foregroundStyle(Theme.inkSecondary)
             HStack(spacing: 10) {
                 Button { if count > 0 { count -= 1 } } label: { AppIcon("minus").frame(width: 64, height: 64) }
-                    .buttonStyle(.bordered).accessibilityLabel("하나 빼기")
+                    .buttonStyle(.bordered).accessibilityLabel("횟수 하나 빼기")
                 Button {
                     withAnimation(.snappy) { count += 1 }
                     repTick += 1
@@ -323,6 +324,7 @@ struct RoutineRunView: View {
                 } label: {
                     Text("+1").font(.title.bold()).frame(maxWidth: .infinity, minHeight: 64)
                 }
+                .accessibilityLabel("횟수 하나 더하기")
                 .buttonStyle(.borderedProminent).tint(Theme.cobalt)
                 Button {
                     let before = count
@@ -332,6 +334,7 @@ struct RoutineRunView: View {
                     if voiceOn { Speaker.shared.say(count >= item.target && before < item.target ? "\(count)번. 목표 다 했어요" : "\(count)번") }
                 } label: { Text("+5").font(.headline).frame(width: 64, height: 64) }
                     .buttonStyle(.bordered)
+                    .accessibilityLabel("횟수 다섯 더하기")
             }
         }
         .frame(maxWidth: .infinity)

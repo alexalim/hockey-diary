@@ -16,10 +16,11 @@ struct HomeView: View {
     @Query(sort: \BodyCheck.day, order: .reverse) private var checks: [BodyCheck]
 
     @State private var showingSettings = false
-    /// 아직 얼음에 서 본 적 없다고 한 사람. 첫 기록을 남기기 전까지 홈이 '첫 빙판까지'로 바뀐다.
-    @AppStorage(FirstIce.prestarterKey) private var prestarter = false
+    /// 쓰는 방식. 하키 시작 준비(입문 전)면 첫 기록을 남기기 전까지 홈이 '첫 빙판까지'로 바뀐다.
+    /// 데일리 기록이면 하키 카드 대신 일기·몸 상태가 앞에 온다. 무엇을 보일지는 useMode.shows(_:)에 묻는다.
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     @State private var running: RoutineRun?
-    private var intro: Bool { FirstIce.isActive(prestarter: prestarter, hasSessions: !sessions.isEmpty) }
+    private var intro: Bool { FirstIce.isActive(prestarter: useMode.shows(.firstIce), hasSessions: !sessions.isEmpty) }
     @State private var editingNickname = false
     @State private var nicknameDraft = ""
     /// 홈에서 밀어 여는 화면(팀·뭐할까).
@@ -59,25 +60,27 @@ struct HomeView: View {
                 // 매일 여는 화면이라 '다음 경기 → 오늘 할 일 → 바로 기록'을 먼저 둔다. 한 번만 묻는 실력 질문은 아래로.
                 // 팀·뭐할까는 하단 탭에서 빠져 여기로 왔다. 다른 카드(다음 경기·운동·오늘 할 일)에 밀려 첫 화면 밖으로
                 // 내려가면 '없어졌다'고 느낀다(빌드 80 실기기). 그래서 인사말 바로 아래 맨 위에 둔다.
-                shortcutRow
+                if useMode.shows(.teams) { shortcutRow }
                 // 처음 온 사람(기록 없음)에겐 실력 질문을 먼저. 아래에 두면 퀘스트·몸 상태에 밀려 안 보였다.
                 if sessions.isEmpty { levelCard }
                 // 입문 전: 0회·60분 퀘스트·연마 같은 '이미 타는 사람' 카드 대신 첫 빙판까지 할 일.
                 if intro { FirstIceCard { openFirstIce($0) } }
                 // 워치·가민이 잰 하키가 아직 기록에 없으면 묻는다(알림을 놓친 경우에도 보이게).
                 unloggedWorkoutCard
-                nextGameHero
-                promptCard
-                if !intro {
-                    SectionHeader(title: "빠른 시작")
+                if useMode.shows(.nextGame) { nextGameHero }
+                // 데일리 기록: 하키 안내(경기·목표) 대신 오늘 일기 카드.
+                if useMode.shows(.hockeyEntries) { promptCard } else { journalCard }
+                if !intro && useMode.shows(.hockeyQuickStart) {
+                    SectionHeader(title: "바로 기록하기")
                     quickButtons
                 }
                 if !intro {
                     bodyCard
-                    weekCard
+                    // '이번 주 하키'는 빙판 횟수라 데일리 기록에선 일기·몸 상태 주간 목표로 바꾼다.
+                    if useMode.shows(.hockeyQuests) { weekCard } else { dailyQuestCard }
                 }
                 if !sessions.isEmpty { levelCard }
-                ForEach(visibleBlocks.filter { !intro || ($0 != .quest && $0 != .sharpening) }) { b in block(b) }
+                ForEach(visibleBlocks.filter(showsBlock)) { b in block(b) }
                 Button { showingEdit = true } label: {
                     Label("홈 꾸미기", icon: "slider.horizontal.3").font(.footnote.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: Theme.touch)
@@ -102,6 +105,57 @@ struct HomeView: View {
         .onChange(of: jumper?.pendingHome) { _, d in if let d { homeScreen = d; jumper?.pendingHome = nil } }
         .sheet(isPresented: $showingEdit) { NavigationStack { HomeEditView() } }
         .fullScreenCover(item: $running) { run in NavigationStack { RoutineRunView(run: run) } }
+        // 빠른 시작·오늘 일기 카드 둘 다 쓴다(데일리 기록에선 빠른 시작이 없다).
+        .sheet(item: $editingJournal) { j in NavigationStack { JournalEditorView(journal: j) } }
+    }
+
+    /// 홈 꾸미기 블록 중 지금 보일 것. 입문 전엔 '이미 타는 사람' 카드(퀘스트·연마)를, 데일리 기록엔 하키 카드를 뺀다.
+    private func showsBlock(_ b: HomeBlock) -> Bool {
+        switch b {
+        case .quest: return !intro && useMode.shows(.hockeyQuests)
+        case .sharpening: return !intro && useMode.shows(.sharpening)
+        case .team: return useMode.shows(.teams)
+        case .goal, .feedback, .recent: return useMode.shows(.hockeyEntries)
+        }
+    }
+
+    // MARK: - 데일리 기록: 오늘 일기 · 이번 주 기록 목표
+
+    /// 오늘 일기가 있으면 그 내용과 이어 쓰기, 없으면 쓰기 버튼.
+    private var journalCard: some View {
+        Card {
+            Label("오늘 일기", icon: "book.fill").font(.headline).foregroundStyle(Theme.title)
+            if let j = todayJournal {
+                Text(j.body.isEmpty ? "오늘 기분을 남겼어요." : j.body)
+                    .font(.subheadline).foregroundStyle(Theme.title).lineLimit(3)
+                Button { editingJournal = j } label: {
+                    Text("오늘 일기 이어 쓰기").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                }
+                .buttonStyle(.bordered).tint(Theme.accent)
+            } else {
+                Text("한 줄이면 돼요. 있었던 일과 기분을 남겨요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                Button { newEntry = .journal(Date()) } label: {
+                    Text("오늘 일기 쓰기").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                }
+                .buttonStyle(PinkButtonStyle())
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home-journal")
+    }
+
+    /// 이번 주 일기·몸 상태 목표(데일리 기록의 퀘스트). 쉬는 중이면 숨긴다.
+    @ViewBuilder
+    private var dailyQuestCard: some View {
+        if !resting {
+            let weekly = Quest.weeklyProgress(now: Date(),
+                                              facts: QuestStore.facts(sessions: [], drills: [], checks: checks, journals: journals),
+                                              level: nil, mode: useMode)
+            Card {
+                CardHeader(title: "이번 주 기록 목표", systemImage: "flag.checkered")
+                ForEach(weekly) { p in QuestRow(progress: p, compact: true) }
+            }
+        }
     }
 
     /// '첫 빙판까지' 한 단계로 간다.
@@ -149,8 +203,8 @@ struct HomeView: View {
                 if !nickname.isEmpty { Text("님,").foregroundStyle(Theme.title).padding(.leading, 16) }
             }
             .font(.system(size: 30, weight: .bold))
-            Text(intro ? "하키, 같이 시작해요." : "오늘도 즐겁게 타요.").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.title)
-            Text(intro ? "얼음 위에 서기 전에 해 볼 것부터 골라 뒀어요." : "한 줄씩 적다 보면 실력이 늘어요.")
+            Text(greetingTitle).font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.title)
+            Text(greetingDetail)
                 .font(.system(size: 14)).foregroundStyle(Theme.inkSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,6 +216,17 @@ struct HomeView: View {
         } message: {
             Text("홈 인사말에 나와요. \(MyPrefs.maxLength)자까지.")
         }
+    }
+
+    /// 인사말 둘째 줄. 데일리 기록은 하키 말 대신 하루 안부.
+    private var greetingTitle: String {
+        if !useMode.shows(.hockeyEntries) { return "오늘 하루 어땠어요?" }
+        return intro ? "하키, 같이 시작해요." : "오늘도 즐겁게 타요."
+    }
+
+    private var greetingDetail: String {
+        if !useMode.shows(.hockeyEntries) { return "한 줄 일기와 몸 상태를 남기면 흐름이 보여요." }
+        return intro ? "얼음 위에 서기 전에 해 볼 것부터 골라 뒀어요." : "한 줄씩 적다 보면 실력이 늘어요."
     }
 
     private var shortcutRow: some View {
@@ -194,13 +259,15 @@ struct HomeView: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    /// 실력 레벨을 아직 안 정했을 때 한 번 묻는다. 고르면 기록 입력 방식이 거기에 맞춰진다.
+    /// 처음 한 번 묻는다: 하키 실력(초급·중급·고급) · 하키 배워 보고 싶어요 · 일기·컨디션으로 쓸래요.
+    /// 실력을 고르면 기록 입력 방식이 거기에 맞춰지고, 나머지 둘은 쓰는 방식(UseMode)을 바꾼다. 설정에서 언제든 바꾼다.
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
     @ViewBuilder
     private var levelCard: some View {
-        if levelRaw.isEmpty {
+        if levelRaw.isEmpty && useMode.shows(.levelQuestion) {
             Card {
-                CardHeader(title: "내 하키 실력은 어느 정도예요?", systemImage: "person.crop.circle.badge.questionmark")
+                CardHeader(title: "마하다를 어떻게 쓸까요?", systemImage: "person.crop.circle.badge.questionmark")
+                Text("하키를 하고 있다면 실력을 골라 주세요").font(.subheadline.bold()).foregroundStyle(Theme.title)
                 Text("레벨에 따라 입력 칸이 간단해지거나 자세해져요. 구력은 참고만 하세요. 나중에 설정에서 바꿀 수 있어요.")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                 HStack(spacing: 8) {
@@ -219,16 +286,28 @@ struct HomeView: View {
                 // 아직 시작 전인 사람도 고를 자리가 있어야 한다(초급은 '1년 미만'이라 이미 타는 사람 말).
                 Button {
                     levelRaw = PlayerLevel.starter.rawValue
-                    prestarter = true
+                    useMode = .prestarter
                 } label: {
                     VStack(spacing: 2) {
-                        Text("아직 안 타 봤어요").font(.subheadline.bold())
-                        Text("입문 준비 중").font(.caption)
+                        Text("하키 배워 보고 싶어요").font(.subheadline.bold())
+                        Text("아직 얼음에 서 본 적 없어요").font(.caption)
                     }
                     .frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(.bordered).tint(Theme.neonPink)
-                .accessibilityLabel("실력 아직 안 타 봤어요")
+                .accessibilityLabel("실력 하키 배워 보고 싶어요")
+                // 하키 없이 하루 일기·몸 상태만 쓰는 사람. 실력은 정하지 않는다(가짜 레벨이 남지 않게).
+                Button {
+                    useMode = .daily
+                } label: {
+                    VStack(spacing: 2) {
+                        Text("일기·컨디션으로 쓸래요").font(.subheadline.bold())
+                        Text("하루 기록과 몸 상태 관리").font(.caption)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .buttonStyle(.bordered).tint(Theme.accent)
+                .accessibilityLabel("일기·컨디션으로 쓸래요")
             }
         }
     }
@@ -257,8 +336,10 @@ struct HomeView: View {
     @ViewBuilder
     private var unloggedWorkoutCard: some View {
         if let w = nudge.pending.first {
+            // 데일리 기록은 운동을 하키 기록 대신 그날 일기로 남긴다.
+            let asHockey = useMode.shows(.workoutAsHockey)
             Card(tint: Theme.neonPink.opacity(0.12)) {
-                Label("\(w.activityName), 기록할까요?", icon: "applewatch.radiowaves.left.and.right")
+                Label(asHockey ? "\(w.activityName), 기록할까요?" : "\(w.dayWord) 운동, 일기에 남길까요?", icon: "applewatch.radiowaves.left.and.right")
                     .font(.headline).foregroundStyle(Theme.title)
                 Text("\(w.summary)\(w.source.isEmpty ? "" : " · \(w.source)")")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
@@ -266,11 +347,11 @@ struct HomeView: View {
                     Text("기록 안 한 운동이 \(nudge.pending.count - 1)개 더 있어요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                 }
                 HStack(spacing: 8) {
-                    Button { newEntry = .workout(w) } label: {
-                        Text("기록하기").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                    Button { newEntry = asHockey ? .workout(w) : .journal(w.start) } label: {
+                        Text(asHockey ? "기록하기" : "일기 쓰기").frame(maxWidth: .infinity, minHeight: Theme.touch)
                     }
                     .buttonStyle(PinkButtonStyle())
-                    Button("안 할래요") { withAnimation { nudge.skip(w) } }
+                    Button("이 운동은 넘기기") { withAnimation { nudge.skip(w) } }
                         .buttonStyle(.bordered)
                         .frame(minHeight: Theme.touch)
                 }
@@ -296,7 +377,7 @@ struct HomeView: View {
                 case .resting:
                     Label("쉬는 중이에요", icon: "moon.zzz.fill").font(.headline).foregroundStyle(Theme.title)
                     Text("연속 기록과 목표는 멈춰 있어요. 돌아오면 이어서 세어요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
-                    Button("다시 탈래요") { restJSON = RestPrefs.toggled(restJSON) }.buttonStyle(.bordered)
+                    Button("쉬는 중 끝내기") { restJSON = RestPrefs.toggled(restJSON) }.buttonStyle(.bordered)
                 case .logEvent(let title):
                     Label("\(title) 끝났죠? 바로 남겨요", icon: "pencil.and.list.clipboard").font(.headline).foregroundStyle(Theme.title)
                     Text("시간과 장소는 팀 일정에서 가져와 미리 채워 둘게요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
@@ -358,7 +439,7 @@ struct HomeView: View {
     private var rings: some View {
         HStack(spacing: 4) {
             HomeRing(value: todaySessions.isEmpty ? 0 : 1, center: "\(todaySessions.count)", label: "오늘 기록", color: Theme.neonPink)
-            HomeRing(value: Double(weekCount) / 2, center: "\(weekCount)/2", label: "이번 주", color: Theme.success)
+            HomeRing(value: Double(weekCount) / 2, center: "\(weekCount)/2", label: "이번 주 하키", color: Theme.success)
             HomeRing(value: Double(todayMood ?? 0) / 5, center: todayMood.map(Mood.label) ?? "–", label: "컨디션", color: Theme.warningFill, face: todayMood)
         }
         .padding(.top, 4)
@@ -490,7 +571,7 @@ struct HomeView: View {
     private var quickButtons: some View {
         HStack(spacing: 8) {
             // 수업·자유 연습·게임 모두 여기서 적는다(기록 화면에서 종류를 고른다). 처음 종류는 가장 최근에 적은 것.
-            QuickAction(title: "기록", systemImage: "square.and.pencil", bubble: Theme.stickers[3]) { newEntry = .session(sessions.first?.type ?? .lesson) }
+            QuickAction(title: "하키 기록", systemImage: "square.and.pencil", bubble: Theme.stickers[3]) { newEntry = .session(sessions.first?.type ?? .lesson) }
             QuickAction(title: "경기 리뷰", systemImage: "trophy.fill", bubble: Theme.stickers[1]) { newEntry = .session(.regularGame) }
             QuickAction(title: "하루 일기", systemImage: "book.fill", bubble: Theme.stickers[0]) {
                 if let todayJournal {
@@ -501,7 +582,6 @@ struct HomeView: View {
             }
             QuickAction(title: "드릴 시작", systemImage: "bolt.fill", bubble: Theme.stickers[2]) { newEntry = .practice }
         }
-        .sheet(item: $editingJournal) { j in NavigationStack { JournalEditorView(journal: j) } }
     }
 
     @State private var editingJournal: DailyJournal?
@@ -531,7 +611,7 @@ struct HomeView: View {
                 CardHeader(title: "다음 목표", systemImage: "target", trailing: s.startsAt.dayTitle)
                 Text(s.nextGoal).font(.body).foregroundStyle(Theme.title)
                 Button { restJSON = RestPrefs.toggled(restJSON) } label: {
-                    Label("한동안 쉬어요 (비시즌·부상)", icon: "moon.zzz").font(.caption)
+                    Label("쉬는 중으로 바꾸기 (비시즌·부상)", icon: "moon.zzz").font(.caption)
                 }
                 .buttonStyle(.borderless).foregroundStyle(Theme.inkSecondary)
             }
@@ -666,6 +746,11 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @State private var showingStorageDetail = false
     @AppStorage(MyPrefs.nicknameKey) private var nickname = ""
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
+    /// 데일리 기록의 '나' 탭에 그대로 띄울 때. 탭 첫 화면이라 '닫기'가 없다.
+    private let inTab: Bool
+
+    init(inTab: Bool = false) { self.inTab = inTab }
 
     /// 안내 한 줄: 아이콘 + 굵은 한마디 + 짧은 설명.
     private func fact(_ icon: String, _ title: String, _ detail: String) -> some View {
@@ -681,6 +766,24 @@ struct SettingsView: View {
 
     var body: some View {
         List {
+            // 언제든 바꿀 수 있게 맨 위에. 바꿔도 보이는 것만 달라지고 기록은 그대로다.
+            Section {
+                Picker("마하다 쓰는 방식", selection: $useMode) {
+                    ForEach(UseMode.allCases, id: \.self) { m in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(m.title).font(.subheadline.bold()).foregroundStyle(Theme.title)
+                            Text(m.detail).font(.caption).foregroundStyle(Theme.inkSecondary)
+                        }
+                        .tag(m)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("마하다 쓰는 방식")
+            } footer: {
+                Text("모드를 바꿔도 기록은 지워지지 않아요.")
+            }
             Section {
                 TextField("닉네임 (예: 하키왕)", text: Binding(get: { nickname }, set: { nickname = MyPrefs.clean($0) }))
                     .accessibilityIdentifier("닉네임")
@@ -692,6 +795,7 @@ struct SettingsView: View {
             } footer: {
                 Text("홈 인사말에 나옵니다. 이 아이폰에만 저장됩니다.")
             }
+            if useMode.shows(.hockeyEntries) {
             Section {
                 Picker("실력 레벨", selection: $levelRaw) {
                     Text("정하지 않음").tag("")
@@ -704,6 +808,7 @@ struct SettingsView: View {
                 Text("기록 방식")
             } footer: {
                 Text(RecordPrefs.settingsSummary())
+            }
             }
             Section("연결") {
                 NavigationLink { HealthConnectView() } label: {
@@ -734,7 +839,7 @@ struct SettingsView: View {
                         Text("• 링크장 검색어만 Apple 지도로 전달됩니다.")
                         Text("• AI 요약은 아이폰 안에서 하키 기록만 사용합니다.")
                         Text("• Apple Watch로 잰 운동은 건강 앱에도 저장됩니다.")
-                        Text("• 일기는 '리포트 공유'를 켠 것만 시즌 리포트에 한 줄 들어갑니다. 내용을 따로 분석하지 않습니다.")
+                        Text("• 일기는 '시즌 리포트에 이 일기 싣기'를 켠 것만 시즌 리포트에 한 줄 들어갑니다. 내용을 따로 분석하지 않습니다.")
                         Text("• 분석은 내 기록의 흐름만 보여 줍니다. 의료 조언이나 실력 예측은 하지 않습니다.")
                     }
                     .font(.footnote).foregroundStyle(Theme.inkSecondary)
@@ -754,6 +859,6 @@ struct SettingsView: View {
         }
         .navigationTitle("설정")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } } }
+        .toolbar { if !inTab { ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } } } }
     }
 }

@@ -264,7 +264,7 @@ struct OptionalNumberField: View {
         HStack {
             Text(title)
             Spacer()
-            TextField("선택", text: Binding(
+            TextField("안 적어도 돼요", text: Binding(
                 get: { value.map(String.init) ?? "" },
                 set: { value = Int($0.filter(\.isNumber)) }
             ))

@@ -16,8 +16,13 @@ struct WidgetSnapshot: Codable, Equatable {
     var nextEventTitle: String?
     var nextEventAt: Date?
     var updatedAt: Date
+    /// 데일리 기록 모드일 때만 채운다("이번 주 기록"). 그때 weekDays는 일기 쓴 날, streakWeeks는 일기 연속 주.
+    /// 옵셔널이라 예전에 저장된 스냅샷(이 칸 없음)도 그대로 읽힌다. 위젯은 HockeyCore를 모르므로 글자로 넘긴다.
+    var dailyHeadline: String? = nil
 
     var weekCount: Int { weekDays.filter { $0 }.count }
+    /// 하키 대신 하루 기록(일기)을 세는 위젯인지.
+    var isDaily: Bool { dailyHeadline != nil }
 
     /// 위젯이 그리는 시각 기준으로 맞춘 값. 앱이 저장한 뒤 주가 바뀌면 지난주 체크를 비우고,
     /// 오늘 칸을 옮기고, 지난 일정은 '다음 경기'에서 뺀다(예전엔 앱을 열 때까지 지난주 그대로였다).

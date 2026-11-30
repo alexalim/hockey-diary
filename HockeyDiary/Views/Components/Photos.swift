@@ -19,11 +19,12 @@ struct PhotoPickerRow: View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(existing.filter { !removedIDs.contains($0.id) }) { photo in
-                        thumb(photo.imageData) { removedIDs.insert(photo.id) }
+                    let kept = existing.filter { !removedIDs.contains($0.id) }
+                    ForEach(Array(kept.enumerated()), id: \.element.id) { n, photo in
+                        thumb(photo.imageData, number: n + 1) { removedIDs.insert(photo.id) }
                     }
                     ForEach(Array(added.enumerated()), id: \.offset) { index, data in
-                        thumb(data) { added.remove(at: index) }
+                        thumb(data, number: kept.count + index + 1) { added.remove(at: index) }
                     }
                     PhotosPicker(selection: $items, maxSelectionCount: 6, matching: .images) {
                         VStack(spacing: 4) {
@@ -56,7 +57,8 @@ struct PhotoPickerRow: View {
         }
     }
 
-    private func thumb(_ data: Data, remove: @escaping () -> Void) -> some View {
+    /// number: VoiceOver가 어느 사진을 빼는지 말하게 몇 번째 사진인지 넘긴다.
+    private func thumb(_ data: Data, number: Int, remove: @escaping () -> Void) -> some View {
         ZStack(alignment: .topTrailing) {
             PhotoThumb(data: data, size: 72)
             Button(action: remove) {
@@ -66,7 +68,7 @@ struct PhotoPickerRow: View {
             }
             .buttonStyle(.borderless)
             .padding(2)
-            .accessibilityLabel("사진 빼기")
+            .accessibilityLabel("\(number)번째 사진 빼기")
         }
     }
 }

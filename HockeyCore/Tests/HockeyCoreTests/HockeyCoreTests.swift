@@ -1541,3 +1541,82 @@ final class FirstIceTests: XCTestCase {
         XCTAssertTrue(WhatNow.suggest(f).contains { $0.kind == .bodyCheck })
     }
 }
+
+// 테스트 계층: Unit — 쓰는 방식(UseMode): 모드 × 기능 표, 예전 '입문 전' 표시 이어받기, 데일리 기록의 퀘스트·운동 알림 거르기.
+final class UseModeTests: XCTestCase {
+    typealias F = UseMode.Feature
+
+    /// 기대 표. 여기 적힌 것만 켜지고 나머지는 꺼진다.
+    let expectedOn: [UseMode: Set<F>] = [
+        .hockey: [.trainingTab, .lockerTab, .hockeyEntries, .scoreboard, .teams, .nextGame, .hockeyQuickStart,
+                  .hockeyQuests, .sharpening, .hockeySkillCharts, .workoutAsHockey, .levelQuestion],
+        .prestarter: [.trainingTab, .lockerTab, .hockeyEntries, .scoreboard, .teams, .nextGame, .hockeyQuickStart,
+                      .hockeyQuests, .sharpening, .hockeySkillCharts, .workoutAsHockey, .levelQuestion, .firstIce],
+        .daily: [.conditionTab, .meTab],
+    ]
+
+    func testFeatureTable() {
+        for m in UseMode.allCases {
+            for f in F.allCases {
+                XCTAssertEqual(m.shows(f), expectedOn[m]!.contains(f), "\(m).shows(\(f))")
+            }
+        }
+    }
+
+    // 탭은 늘 다섯 칸: 훈련 자리엔 훈련 또는 컨디션, 락커 자리엔 락커 또는 나 중 하나만.
+    func testTabSlotsAreExclusive() {
+        for m in UseMode.allCases {
+            XCTAssertNotEqual(m.shows(.trainingTab), m.shows(.conditionTab), "\(m) 둘째 칸")
+            XCTAssertNotEqual(m.shows(.lockerTab), m.shows(.meTab), "\(m) 다섯째 칸")
+        }
+    }
+
+    func testResolveMigratesLegacyPrestarter() {
+        XCTAssertEqual(UseMode.resolve(raw: "", legacyPrestarter: true), .prestarter)
+        XCTAssertEqual(UseMode.resolve(raw: "", legacyPrestarter: false), .hockey)
+        // 이미 고른 모드가 있으면 예전 표시보다 앞선다.
+        XCTAssertEqual(UseMode.resolve(raw: "daily", legacyPrestarter: true), .daily)
+        XCTAssertEqual(UseMode.resolve(raw: "hockey", legacyPrestarter: true), .hockey)
+        XCTAssertEqual(UseMode.resolve(raw: "prestarter", legacyPrestarter: false), .prestarter)
+        // 모르는 값은 하키 일기(예전 표시는 빈 값일 때만 이어받는다).
+        XCTAssertEqual(UseMode.resolve(raw: "garbage", legacyPrestarter: true), .hockey)
+        XCTAssertEqual(UseMode.resolve(raw: "garbage", legacyPrestarter: false), .hockey)
+    }
+
+    func testStorageNameAndTitles() {
+        XCTAssertEqual(UseMode.key, "useMode")
+        XCTAssertEqual(UseMode.allCases.map(\.title), ["하키 일기", "하키 시작 준비", "데일리 기록"])
+        // 설명 줄이 다른 모드 제목을 품으면 화면 시험(글자 포함 찾기)이 엉뚱한 줄을 누른다.
+        for m in UseMode.allCases {
+            for other in UseMode.allCases { XCTAssertFalse(m.detail.contains(other.title), "\(m) 설명에 \(other.title)") }
+        }
+    }
+
+    // 데일리 기록: 주간 퀘스트는 일기·몸 상태만, 겹치지 않게. 하키 모드는 예전과 똑같다.
+    func testDailyQuestsOnlyJournalAndBody() {
+        let cal = Quest.mondayCalendar(Calendar(identifier: .gregorian))
+        var start = Quest.week(containing: Date(timeIntervalSince1970: 1_800_000_000), calendar: cal).start
+        for _ in 0..<10 {
+            let d = Quest.weekly(weekStart: start, level: nil, mode: .daily)
+            XCTAssertEqual(Set(d.map(\.kind)), [.journals, .conditions])
+            XCTAssertEqual(d.count, 2)
+            XCTAssertEqual(Quest.weekly(weekStart: start, level: nil, mode: .hockey), Quest.weekly(weekStart: start, level: nil))
+            XCTAssertEqual(Quest.weekly(weekStart: start, level: nil, mode: .prestarter).count, 3)
+            start = start.addingTimeInterval(7 * 86400)
+        }
+        XCTAssertEqual(Quest.kinds(for: .daily), [.journals, .conditions])
+    }
+
+    // 데일리 기록: 운동한 날 일기를 쓰면 그 운동은 다시 묻지 않는다. 일기 없는 날 운동은 그대로 묻는다.
+    func testJournalDaySilencesWorkout() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let start = now.addingTimeInterval(-20 * 3600)
+        let w = WorkoutNudge.Workout(id: "g", span: TimeSpan(start: start, end: start.addingTimeInterval(80 * 60)), isHockey: true)
+        XCTAssertEqual(WorkoutNudge.unlogged([w], sessions: [], skipped: [], now: now, calendar: cal).map(\.id), ["g"])
+        let sameDayEvening = cal.date(bySettingHour: 23, minute: 0, second: 0, of: start)!
+        XCTAssertTrue(WorkoutNudge.unlogged([w], sessions: [], skipped: [], now: now, journalDays: [sameDayEvening], calendar: cal).isEmpty)
+        let otherDay = start.addingTimeInterval(-3 * 86400)
+        XCTAssertEqual(WorkoutNudge.unlogged([w], sessions: [], skipped: [], now: now, journalDays: [otherDay], calendar: cal).map(\.id), ["g"])
+    }
+}

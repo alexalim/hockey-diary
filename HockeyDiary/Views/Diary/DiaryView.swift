@@ -7,8 +7,13 @@ import HockeyCore
 struct DiaryView: View {
     @Binding var newEntry: NewEntry?
 
-    @Query(sort: \Session.startsAt, order: .reverse) private var sessions: [Session]
+    @Query(sort: \Session.startsAt, order: .reverse) private var allSessions: [Session]
     @Query(sort: \DailyJournal.entryDate, order: .reverse) private var journals: [DailyJournal]
+    /// 데일리 기록 모드면 하키 기록을 이 화면(달력·타임라인·검색·연속 기록)에서 안 보여 준다. 지우지는 않는다.
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
+    private var sessions: [Session] { useMode.shows(.hockeyEntries) ? allSessions : [] }
+    /// 하키 필터는 하키 기록을 보여 주는 모드에서만.
+    private var filters: [Filter] { useMode.shows(.hockeyEntries) ? Filter.allCases : [.all, .journal] }
 
     @State private var month = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
     @State private var selectedDay = Calendar.current.startOfDay(for: Date())
@@ -28,7 +33,7 @@ struct DiaryView: View {
                     streakCard
                     // 필터는 달력과 '이날' 카드 둘 다에 건다. 예전엔 아래 카드에만 걸려서(하루 기록 0~2개) 눌러도 바뀌는 게 안 보였다.
                     Picker("보기", selection: $filter) {
-                        ForEach(Filter.allCases, id: \.self) { f in Text(filterTitle(f)).tag(f) }
+                        ForEach(filters, id: \.self) { f in Text(filterTitle(f)).tag(f) }
                     }
                     .pickerStyle(.segmented)
                     calendarCard
@@ -37,6 +42,7 @@ struct DiaryView: View {
                                 sessions: filter == .journal ? [] : sessionsOn(selectedDay),
                                 journals: filter == .hockey ? [] : journalsOn(selectedDay),
                                 filter: filter.rawValue,
+                                hockeyEntries: useMode.shows(.hockeyEntries),
                                 newEntry: $newEntry)
                     SectionHeader(title: "기록 도구")
                     HStack(spacing: 10) {
@@ -52,6 +58,8 @@ struct DiaryView: View {
         .screenBackground()
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "일기·메모·기술 찾기")
+        // 데일리 기록으로 바꾸면 '하키' 필터가 사라진다. 골라 둔 채면 전체로.
+        .onChange(of: useMode) { _, _ in if !filters.contains(filter) { filter = .all } }
     }
 
     /// "하키 5": 보고 있는 달의 개수. 전체는 글자만.
@@ -232,6 +240,8 @@ struct DayTimeline: View {
     let journals: [DailyJournal]
     /// "전체" · "하키" · "일기"
     var filter: String = "전체"
+    /// 하키 기록 만들기를 권할지(데일리 기록 모드면 일기만).
+    var hockeyEntries: Bool = true
     @Binding var newEntry: NewEntry?
 
     var body: some View {
@@ -245,9 +255,13 @@ struct DayTimeline: View {
                 case "일기":
                     EmptyHint(text: "이날은 일기가 없어요.")
                 default:
+                    if !hockeyEntries {
+                        EmptyHint(text: "이날은 비어 있어요. 아래에서 한 줄 일기를 남겨 보세요.")
+                    } else {
                     // 훈련 탭으로 보내면 고른 날짜를 잃어 오늘로 기록됐다. 이날 날짜로 바로 기록을 연다.
                     EmptyHint(text: "이날은 비어 있어요. 하키 기록이나 한 줄 일기를 남겨 보세요.",
                               action: EmptyAction(title: "하키 기록하기") { newEntry = .session(.lesson, DayTimeline.sameTime(on: day)) })
+                    }
                 }
             }
             ForEach(journals) { j in JournalRow(journal: j) }

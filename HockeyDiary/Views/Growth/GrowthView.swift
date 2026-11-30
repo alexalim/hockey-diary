@@ -13,7 +13,11 @@ struct GrowthView: View {
 
     @State private var period: Period = .month
     @State private var metric: TrendMetric = .sessions
-    @AppStorage(FirstIce.prestarterKey) private var prestarter = false
+    /// 데일리 기록이면 하키 그래프 대신 일기·기분·몸 상태 흐름을 보여 준다(useMode.shows(.hockeySkillCharts)).
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
+    @Query(sort: \DailyJournal.entryDate, order: .reverse) private var journals: [DailyJournal]
+    @Query(sort: \BodyCheck.day, order: .reverse) private var checks: [BodyCheck]
+    private var hockeyCharts: Bool { useMode.shows(.hockeySkillCharts) }
     /// 아직 아무것도 없으면 빈 카드 열 장 대신 '쌓이면 이렇게 보여요' 예시 한 장.
     private var nothingYet: Bool { sessions.isEmpty && allDrills.isEmpty }
 
@@ -29,15 +33,18 @@ struct GrowthView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                ScreenHeader(eyebrow: "", title: "성장", subtitle: "얼마나 탔는지, 뭐가 늘었는지 봐요.")
-                    .toolbar { BarLink(icon: "square.and.arrow.up", label: "시즌 리포트") { SeasonReportView() } }
+                ScreenHeader(eyebrow: "", title: "성장", subtitle: hockeyCharts ? "얼마나 탔는지, 뭐가 늘었는지 봐요." : "기분·수면·몸 상태가 어떻게 흘렀는지 봐요.")
+                    .toolbar { if hockeyCharts { BarLink(icon: "square.and.arrow.up", label: "시즌 리포트") { SeasonReportView() } } }
                 Picker("기간", selection: $period) {
                     ForEach(Period.allCases, id: \.self) { p in Text(p.title).tag(p) }
                 }
                 .pickerStyle(.segmented)
-                if nothingYet {
-                    GrowthPreviewCard(prestarter: prestarter) {
-                        jumper?.go(.entry(prestarter ? .firstSkate : .session(.lesson)))
+                if !hockeyCharts {
+                    DailyGrowthCard(journals: journals, checks: checks, period: period)
+                } else if nothingYet {
+                    let firstIce = useMode.shows(.firstIce)
+                    GrowthPreviewCard(prestarter: firstIce) {
+                        jumper?.go(.entry(firstIce ? .firstSkate : .session(.lesson)))
                     }
                 } else {
                 trendCard
@@ -56,6 +63,8 @@ struct GrowthView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                // 아래는 하키 기록(활동)을 바탕으로 한 카드라 데일리 기록에선 뺀다. 잠·심박은 위 '컨디션 흐름'에서 본다.
+                if hockeyCharts {
                 SleepGrowthCard(samples: samples, periodTitle: period.longTitle)
                 CycleGrowthCard(sessions: periodSessions.map { (at: $0.startsAt, fatigue: $0.fatigue) }, periodTitle: period.longTitle)
                 practiceCard
@@ -73,6 +82,7 @@ struct GrowthView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                }
             }
             .padding(.horizontal, Theme.screenPadding).padding(.vertical, 12)
         }
@@ -103,7 +113,7 @@ struct GrowthView: View {
     private var trendCard: some View {
         let t = trend
         return Card {
-            CardHeader(title: "늘고 있어요?", systemImage: "chart.line.uptrend.xyaxis")
+            CardHeader(title: "하키 활동, 늘고 있어요?", systemImage: "chart.line.uptrend.xyaxis")
             Picker("무엇을 볼까요", selection: $metric) {
                 ForEach(TrendMetric.allCases, id: \.self) { Text($0.title).tag($0) }
             }
@@ -120,11 +130,11 @@ struct GrowthView: View {
                 Chart {
                     ForEach(Array(t.buckets.enumerated()), id: \.offset) { i, b in
                         if let p = b.previous {
-                            BarMark(x: .value("칸", bucketLabel(b.start)), y: .value("값", p), width: .ratio(0.7))
+                            BarMark(x: .value("날짜", bucketLabel(b.start)), y: .value(metric.title, p), width: .ratio(0.7))
                                 .foregroundStyle(Theme.inkTertiary.opacity(0.25))
                                 .position(by: .value("기간", "지난 기간"))
                         }
-                        BarMark(x: .value("칸", bucketLabel(b.start)), y: .value("값", b.current), width: .ratio(0.7))
+                        BarMark(x: .value("날짜", bucketLabel(b.start)), y: .value(metric.title, b.current), width: .ratio(0.7))
                             .foregroundStyle(Theme.barGradient)
                             .position(by: .value("기간", "이번 기간"))
                     }
@@ -572,6 +582,47 @@ struct SkillDetailView: View {
             Spacer()
         }
         .frame(minHeight: Theme.touch)
+    }
+}
+
+/// 데일리 기록 모드의 성장 탭 맨 위: 기간 안에 일기·몸 상태를 남긴 날과 평균 기분·몸 상태.
+/// 하키 기록은 지우지 않고 여기서만 안 보여 준다(모드를 되돌리면 하키 그래프가 다시 보인다).
+struct DailyGrowthCard: View {
+    let journals: [DailyJournal]
+    let checks: [BodyCheck]
+    let period: Period
+
+    private var from: Date? { period.start(from: Date()) }
+    private var periodJournals: [DailyJournal] { journals.filter { from == nil || $0.entryDate >= from! } }
+    private var periodChecks: [BodyCheck] { checks.filter { from == nil || $0.day >= Calendar.current.startOfDay(for: from!) } }
+
+    private func days(_ dates: [Date]) -> Int { Set(dates.map { Calendar.current.startOfDay(for: $0) }).count }
+    private func average(_ values: [Int]) -> Int? {
+        values.isEmpty ? nil : Int((Double(values.reduce(0, +)) / Double(values.count)).rounded())
+    }
+
+    var body: some View {
+        let js = periodJournals, cs = periodChecks
+        let mood = average(js.compactMap(\.mood)), bodyAvg = average(cs.map(\.value))
+        Card {
+            CardHeader(title: "하루 기록 흐름", systemImage: "book.fill")
+            if js.isEmpty && cs.isEmpty {
+                EmptyHint(text: "일기나 몸 상태를 남기면 \(period.longTitle) 흐름이 여기에 보여요.", systemImage: "book.fill")
+            } else {
+                HStack(spacing: 8) {
+                    StatTile(title: "일기 쓴 날", value: "\(days(js.map(\.entryDate)))일")
+                    StatTile(title: "몸 상태 남긴 날", value: "\(days(cs.map(\.day)))일")
+                }
+                HStack(spacing: 8) {
+                    StatTile(title: "평균 기분", value: mood.map(Mood.label) ?? "아직 없음", tint: Theme.success)
+                    StatTile(title: "평균 몸 상태", value: bodyAvg.map(BodyWords.short) ?? "아직 없음", tint: Theme.accent)
+                }
+                Text("내가 고른 값의 평균이에요. 진단이나 조언은 아니에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+            }
+            Text(Insights.footnote(periodTitle: period.longTitle, count: js.count + cs.count))
+                .font(.caption).foregroundStyle(Theme.inkSecondary)
+        }
+        .accessibilityIdentifier("growth-daily")
     }
 }
 

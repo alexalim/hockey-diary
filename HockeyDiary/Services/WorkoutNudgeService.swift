@@ -15,12 +15,15 @@ struct UnloggedWorkout: Identifiable, Hashable {
     var source: String
 
     var minutes: Int { max(1, Int((end.timeIntervalSince(start) / 60).rounded())) }
-    /// "어제 20:10 · 하키 80분"
-    var summary: String {
-        let day = Calendar.current.isDateInToday(start) ? "오늘"
+    /// "오늘" · "어제" · "11월 28일 (금)"
+    var dayWord: String {
+        Calendar.current.isDateInToday(start) ? "오늘"
             : Calendar.current.isDateInYesterday(start) ? "어제"
             : start.formatted(.dateTime.month().day().weekday(.abbreviated))
-        return "\(day) \(start.formatted(date: .omitted, time: .shortened)) · \(activityName) \(minutesText(minutes))"
+    }
+    /// "어제 20:10 · 하키 80분"
+    var summary: String {
+        "\(dayWord) \(start.formatted(date: .omitted, time: .shortened)) · \(activityName) \(minutesText(minutes))"
     }
 }
 
@@ -47,6 +50,10 @@ final class WorkoutNudgeService {
     private let store = HKHealthStore()
 
     static var notifyEnabled: Bool { UserDefaults.standard.bool(forKey: notifyKey) }
+    /// 데일리 기록 모드면 운동을 하키 기록 대신 그날 일기로 남긴다(UseMode 표의 workoutAsHockey).
+    private static var asHockey: Bool {
+        UseMode.resolve(raw: UserDefaults.standard.string(forKey: UseMode.key) ?? "", legacyPrestarter: false).shows(.workoutAsHockey)
+    }
     private var healthOn: Bool { UserDefaults.standard.bool(forKey: HealthPrefs.enabledKey) && HealthService.shared.isAvailable }
 
     /// 앱이 켜질 때(백그라운드로 깨워진 때 포함) 한 번 부른다.
@@ -107,7 +114,9 @@ final class WorkoutNudgeService {
         let sessions = ((try? context.fetch(FetchDescriptor<Session>(predicate: #Predicate { $0.endsAt >= from })))  ?? [])
             .map { TimeSpan(start: $0.startsAt, end: $0.endsAt) }
         let input = list.map { WorkoutNudge.Workout(id: $0.id, span: TimeSpan(start: $0.start, end: $0.end), isHockey: isHockey($0.activityName)) }
-        let keep = WorkoutNudge.unlogged(input, sessions: sessions, skipped: ids(skippedKey), now: now).map(\.id)
+        // 데일리 기록은 그날 일기를 쓰면 남긴 것으로 본다.
+        let journalDays: [Date] = asHockey ? [] : ((try? context.fetch(FetchDescriptor<DailyJournal>(predicate: #Predicate { $0.entryDate >= from }))) ?? []).map(\.entryDate)
+        let keep = WorkoutNudge.unlogged(input, sessions: sessions, skipped: ids(skippedKey), now: now, journalDays: journalDays).map(\.id)
         return keep.compactMap { id in list.first { $0.id == id } }
     }
 
@@ -126,8 +135,13 @@ final class WorkoutNudgeService {
         let center = UNUserNotificationCenter.current()
         for w in pending where !notified.contains(w.id) {
             let c = UNMutableNotificationContent()
-            c.title = "\(w.activityName), 기록할까요?"
-            c.body = "\(w.summary) (\(w.source)). 누르면 시간까지 채워서 바로 기록할 수 있어요."
+            if Self.asHockey {
+                c.title = "\(w.activityName), 기록할까요?"
+                c.body = "\(w.summary) (\(w.source)). 누르면 시간까지 채워서 바로 기록할 수 있어요."
+            } else {
+                c.title = "\(w.dayWord) 운동, 일기에 남길까요?"
+                c.body = "\(w.summary) (\(w.source)). 누르면 그날 일기를 바로 쓸 수 있어요."
+            }
             c.sound = .default
             c.userInfo = ["id": w.id, "start": w.start.timeIntervalSince1970, "end": w.end.timeIntervalSince1970,
                           "name": w.activityName, "source": w.source]

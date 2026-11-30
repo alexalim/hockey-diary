@@ -21,7 +21,7 @@ struct LockerView: View {
 
     @Query private var skates: [Skate]
     @Query private var gear: [GearItem]
-    @AppStorage(FirstIce.prestarterKey) private var prestarter = false
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     @Query private var profiles: [LockerProfile]
     @Query(sort: \StickerPlacement.zIndex) private var placements: [StickerPlacement]
 
@@ -29,10 +29,10 @@ struct LockerView: View {
         ScrollView {
             VStack(spacing: 16) {
                 ScreenHeader(eyebrow: "", title: "내 락커", subtitle: "장비도 추억도 여기 다 있어요.")
-                    .toolbar { BarAction(icon: "pencil", label: "꾸미기") { editingProfile = LockerStore.profile(context) } }
+                    .toolbar { BarAction(icon: "pencil", label: "락커 꾸미기") { editingProfile = LockerStore.profile(context) } }
                 if !newStickers.isEmpty { earnedBanner }
                 // 입문 전이고 장비가 아직 없으면: 무엇부터 준비할지(락커 칸마다 '등록'만 보이면 할 게 없다).
-                if prestarter && gear.isEmpty && skates.isEmpty {
+                if useMode.shows(.firstIce) && gear.isEmpty && skates.isEmpty {
                     NavigationLink { StarterGearView() } label: {
                         HStack(spacing: 12) {
                             AppIcon("tshirt.fill", size: 22).foregroundStyle(Theme.neonPink)

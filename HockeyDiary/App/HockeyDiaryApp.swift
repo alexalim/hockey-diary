@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import HockeyCore
 
 @main
 struct HockeyDiaryApp: App {
@@ -13,6 +14,13 @@ struct HockeyDiaryApp: App {
         // 테스트로 띄울 때는 설정도 처음 상태로 돌린다. 시뮬레이터에서만 한다(실기기 설정은 절대 지우지 않는다).
         if inMemory, let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
         #endif
+        // 쓰는 방식(하키 일기·하키 시작 준비·데일리 기록)을 처음 한 번 정한다. 예전 '입문 전' 표시가 있으면 이어받는다.
+        // 이후 화면은 UseMode만 읽는다. 예전 표시는 지우지 않는다(되돌려도 잃는 것이 없게).
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: UseMode.key) == nil {
+            let mode = UseMode.resolve(raw: "", legacyPrestarter: defaults.bool(forKey: FirstIce.prestarterKey))
+            defaults.set(mode.rawValue, forKey: UseMode.key)
+        }
         do {
             container = try AppSchema.container(inMemory: inMemory)
         } catch {

@@ -85,7 +85,7 @@ public enum StarterGear {
             case .buyFirst: return "먼저 사면 좋아요"
             case .tryOn: return "신어 보고 사요"
             case .rent: return "처음엔 빌려도 돼요"
-            case .later: return "나중에"
+            case .later: return "나중에 사도 돼요"
             }
         }
     }

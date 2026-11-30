@@ -140,7 +140,7 @@ struct TeamEventView: View {
                 .background(on ? Theme.cobalt : Theme.cobaltSoft, in: Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("보기 \(text)")
+        .accessibilityLabel("\(text)명 보기")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -200,7 +200,7 @@ struct TeamEventView: View {
             HStack(spacing: 10) {
                 if let image = renderImage() {
                     ShareLink(item: image, preview: SharePreview("\(team.name) \(event.title)", image: image)) {
-                        Label("이미지로", icon: "photo").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                        Label("이미지로 올리기", icon: "photo").frame(maxWidth: .infinity, minHeight: Theme.touch)
                     }
                     .buttonStyle(.borderedProminent).tint(Theme.cobalt)
                 }
@@ -413,7 +413,7 @@ struct LineupEditor: View {
             NavigationStack {
                 List {
                     Section {
-                        Button("비우기") { lineup.assign(nil, to: slot); picking = nil }
+                        Button("이 자리 비우기") { lineup.assign(nil, to: slot); picking = nil }
                     }
                     Section("\(slot.groupTitle) \(slot.short)") {
                         ForEach(sortedForPick(slot)) { m in
