@@ -302,10 +302,18 @@ struct DayTimeline: View {
 /// 일기 한 줄. 누르면 고치기.
 struct JournalRow: View {
     let journal: DailyJournal
+    @Environment(\.modelContext) private var context
     @State private var editing = false
 
+    /// 이어 둔 하키 기록 이름. 그 기록을 지웠으면 nil.
+    private var linkedTitle: String? {
+        // #Predicate 대신 가져와서 거른다(Models.swift 규칙).
+        guard let sid = journal.linkedSessionID else { return nil }
+        return ((try? context.fetch(FetchDescriptor<Session>())) ?? []).first { $0.id == sid }?.title
+    }
+
     var body: some View {
-        Button { editing = true } label: { JournalNote(journal: journal) }
+        Button { editing = true } label: { JournalNote(journal: journal, linkedTitle: linkedTitle) }
         .buttonStyle(.plain)
         .accessibilityHint("누르면 고치기")
         .sheet(isPresented: $editing) { NavigationStack { JournalEditorView(journal: journal) } }

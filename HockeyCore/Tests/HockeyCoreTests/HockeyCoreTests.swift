@@ -1620,3 +1620,78 @@ final class UseModeTests: XCTestCase {
         XCTAssertEqual(WorkoutNudge.unlogged([w], sessions: [], skipped: [], now: now, journalDays: [otherDay], calendar: cal).map(\.id), ["g"])
     }
 }
+
+final class QuickPrefillEventKindTests: XCTestCase {
+    var cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Seoul")!; return c }()
+    func d(_ h: Int, _ m: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: 11, day: 10, hour: h, minute: m))! }
+
+    func testQuickLessonSkipsNearbyGameEvent() {
+        // 테스트 계층: Unit — 수업을 바로 기록할 때 가까운 팀 경기 일정의 시간·상대를 가져오지 않고, 맞는 종류 일정만 고른다.
+        let lesson = QuickPrefill.plan(now: d(21, 40), defaultMinutes: 60, lastMinutes: nil,
+                                       events: [.init(start: d(21, 0), minutes: 90, kind: .regularGame)],
+                                       workouts: [], type: .lesson, calendar: cal)
+        XCTAssertEqual(lesson.source, .none, "수업 기록이 경기 일정과 이어지면 안 된다")
+        // 인덱스는 넘겨준 배열 그대로(호출한 쪽이 events[i]로 읽는다).
+        let game = QuickPrefill.plan(now: d(21, 40), defaultMinutes: 60, lastMinutes: nil,
+                                     events: [.init(start: d(21, 0), minutes: 60, kind: .lesson), .init(start: d(20, 0), minutes: 90, kind: .miniGame)],
+                                     workouts: [], type: .regularGame, calendar: cal)
+        XCTAssertEqual(game.source, .teamEvent(index: 1))
+        // 종류를 안 넘기면 예전처럼 시간만 본다.
+        let any = QuickPrefill.plan(now: d(21, 40), defaultMinutes: 60, lastMinutes: nil,
+                                    events: [.init(start: d(21, 0), minutes: 90, kind: .regularGame)], workouts: [], calendar: cal)
+        XCTAssertEqual(any.source, .teamEvent(index: 0))
+    }
+
+    func testEventLinkKeptOnlyForSameKindAndNearStart() {
+        // 테스트 계층: Unit — 저장할 때 종류를 바꿨거나 시작 시각을 1시간 넘게 옮겼으면 일정과 잇지 않는다.
+        let at = d(20, 0)
+        XCTAssertTrue(QuickPrefill.keepsEventLink(type: .miniGame, start: at, eventKind: .miniGame, eventStart: at))
+        XCTAssertTrue(QuickPrefill.keepsEventLink(type: .miniGame, start: d(20, 50), eventKind: .miniGame, eventStart: at))
+        XCTAssertFalse(QuickPrefill.keepsEventLink(type: .lesson, start: at, eventKind: .miniGame, eventStart: at), "종류를 바꾸면 끊는다")
+        XCTAssertFalse(QuickPrefill.keepsEventLink(type: .regularGame, start: at, eventKind: .miniGame, eventStart: at), "경기끼리라도 종류가 다르면 끊는다")
+        XCTAssertFalse(QuickPrefill.keepsEventLink(type: .miniGame, start: d(21, 30), eventKind: .miniGame, eventStart: at), "시작을 1시간 넘게 옮기면 끊는다")
+        XCTAssertFalse(QuickPrefill.keepsEventLink(type: .miniGame, start: d(18, 30), eventKind: .miniGame, eventStart: at))
+    }
+}
+
+final class WatchDuplicateTests: XCTestCase {
+    func testHealthSavedWatchWorkoutMatchesEarlierRecord() {
+        // 테스트 계층: Unit — 건강 앱에 저장된 워치 운동이 늦게 오면, 그 운동으로 먼저 남긴 기록(30% 넘게 겹침)을 같은 운동으로 본다.
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let earlier = UUID(), other = UUID()
+        let sessions: [(id: UUID, span: TimeSpan)] = [
+            (other, TimeSpan(start: t.addingTimeInterval(-86_400), end: t.addingTimeInterval(-82_800))),
+            (earlier, TimeSpan(start: t.addingTimeInterval(120), end: t.addingTimeInterval(5_400))),
+        ]
+        let health = WatchWorkoutPayload(type: .regularGame, start: t, end: t.addingTimeInterval(5_400), savedToHealth: true)
+        XCTAssertEqual(health.sameWorkout(in: sessions), earlier)
+        // 타이머만 쓴 기록은 건강 앱 알림이 생기지 않으니 겹쳐도 따로 둔다.
+        let timer = WatchWorkoutPayload(type: .regularGame, start: t, end: t.addingTimeInterval(5_400), savedToHealth: false)
+        XCTAssertNil(timer.sameWorkout(in: sessions))
+        // 조금만 겹치면(30% 미만) 다른 운동.
+        let later = WatchWorkoutPayload(type: .freePractice, start: t.addingTimeInterval(5_000), end: t.addingTimeInterval(9_000), savedToHealth: true)
+        XCTAssertNil(later.sameWorkout(in: sessions))
+    }
+}
+
+final class QuestBadgeTests: XCTestCase {
+    private let cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        return c
+    }()
+    private func d(_ y: Int, _ m: Int, _ day: Int) -> Date { cal.date(from: DateComponents(year: y, month: m, day: day, hour: 10))! }
+
+    func testLastMonthJudgedByItsOwnTarget() {
+        // 테스트 계층: Unit — 지난달 배지는 지난달에 정해 둔 목표로 본다. 이달에 목표를 올려도 지난달 배지를 빼앗지 않는다.
+        let now = d(2026, 12, 3)
+        let facts = QuestFacts(sessions: (1...5).map { .init(date: d(2026, 11, $0), minutes: 60) } + [.init(date: d(2026, 12, 1), minutes: 60)])
+        let nov = Quest.badgeKey(month: d(2026, 11, 1), calendar: cal), dec = Quest.badgeKey(month: now, calendar: cal)
+        XCTAssertEqual(Quest.badgesToAward(now: now, facts: facts, currentTarget: 8, monthTargets: [nov: 4], earned: [], calendar: cal), [nov])
+        // 반대로 지난달 목표가 더 높았으면 지금 목표를 낮춰도 주지 않는다.
+        XCTAssertEqual(Quest.badgesToAward(now: now, facts: facts, currentTarget: 1, monthTargets: [nov: 8], earned: [], calendar: cal), [dec])
+        // 기록해 둔 목표가 없으면 지금 목표, 이미 받은 배지는 다시 주지 않는다.
+        XCTAssertEqual(Quest.badgesToAward(now: now, facts: facts, currentTarget: 5, monthTargets: [:], earned: [], calendar: cal), [nov])
+        XCTAssertEqual(Quest.badgesToAward(now: now, facts: facts, currentTarget: 1, monthTargets: [:], earned: [nov], calendar: cal), [dec])
+    }
+}

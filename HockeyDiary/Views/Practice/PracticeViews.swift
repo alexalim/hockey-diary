@@ -193,7 +193,7 @@ struct RoutineRunView: View {
         .navigationTitle(run.routine?.name ?? "드릴")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("그만하기") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("그만하기") { stop() } }
         }
         .onReceive(timer) { _ in
             guard timerOn, secondsLeft > 0 else { return }
@@ -390,10 +390,25 @@ struct RoutineRunView: View {
         timerOn = countdown.isRunning
     }
 
+    /// 그만하기: 지금 드릴에서 한 만큼(0보다 크면) 남기고, 앞서 끝낸 드릴까지 저장한 뒤 닫는다.
+    /// 예전엔 그냥 닫혀 지금 드릴의 횟수가 사라지고, 앞 드릴은 자동 저장에만 기대고 있었다.
+    private func stop() {
+        var recorded = !done.isEmpty
+        if let (drill, item) = run.current {
+            let amount = drill.unit == .minutes ? doneMinutes(item) : count
+            if amount > 0 { context.insert(DrillLog(drill: drill, amount: amount)); recorded = true }
+        }
+        if recorded { run.routine?.lastUsedAt = Date() }
+        context.saveOrReport()
+        dismiss()
+    }
+
     private func saveAndNext(_ drill: Drill, amount: Int, skipped: Bool) {
         if amount > 0 {
             context.insert(DrillLog(drill: drill, amount: amount))
             done.append("\(drill.title) \(amount)\(drill.unit.title)")
+            // 드릴마다 바로 저장한다. 루틴 중간에 앱이 꺼지면 앞서 끝낸 드릴이 자동 저장에만 기대고 있었다.
+            context.saveOrReport()
         }
         if run.index + 1 >= run.items.count {
             run.routine?.lastUsedAt = Date()

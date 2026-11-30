@@ -53,4 +53,13 @@ public struct WatchWorkoutPayload: Equatable, Sendable {
                   distanceMeters: (d["distance"] as? Double).flatMap { $0 >= 0 ? $0 : nil },
                   surface: (d["surface"] as? String).flatMap(SurfaceType.init(rawValue:)))
     }
+
+    /// 같은 운동으로 이미 남은 기록(건강 앱 알림으로 먼저 기록한 것). 없으면 nil.
+    /// 건강 앱에 저장된 운동만 본다: 그래야 아이폰이 건강 앱에서 먼저 알아채 "기록할까요?"로 남겼을 수 있다.
+    /// 30% 넘게 겹치면 같은 운동(알림이 이미 기록했다고 보는 기준과 같다).
+    public func sameWorkout(in sessions: [(id: UUID, span: TimeSpan)]) -> UUID? {
+        guard savedToHealth else { return nil }
+        let mine = TimeSpan(start: start, end: end)
+        return sessions.first { $0.id != id && TimeMerge.isMergeCandidate($0.span, mine, ratio: 0.3) }?.id
+    }
 }

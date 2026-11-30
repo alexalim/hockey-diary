@@ -71,7 +71,9 @@ final class WorkoutNudgeService {
         let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
             guard error == nil else { completion(); return }
             Task { @MainActor in
-                await WorkoutNudgeService.shared.refresh(notify: true)
+                // 잠긴 채 깨워지면 건강 데이터를 못 읽는다(보호된 데이터). 그땐 잠금이 풀릴 때 한 번 더 본다.
+                // completion은 그래도 부른다: 안 부르면 HealthKit이 다시 깨우다 몇 번 뒤엔 백그라운드 전달을 멈춘다.
+                if !(await WorkoutNudgeService.shared.refresh(notify: true)) { WorkoutNudgeService.shared.retryWhenUnlocked() }
                 completion()
             }
         }
@@ -80,16 +82,40 @@ final class WorkoutNudgeService {
     }
 
     /// 다시 판정한다. notify면 아직 안 알린 운동을 기기 알림으로 띄운다(앱을 보고 있으면 카드로 충분해 띄우지 않는다).
-    func refresh(notify: Bool = false) async {
-        guard let container else { return }
-        if Self.demo { pending = demoFiltered(container); return }
-        guard healthOn else { pending = []; return }
+    /// 건강 앱을 못 읽었으면 false. 그땐 '운동 없음'으로 덮지 않고 지금 카드를 그대로 둔다(알린 것으로도 적지 않는다).
+    @discardableResult
+    func refresh(notify: Bool = false) async -> Bool {
+        guard let container else { return true }
+        if Self.demo { pending = demoFiltered(container); return true }
+        guard healthOn else { pending = []; return true }
         let now = Date()
-        let raw = (try? await HealthService.shared.workouts(from: now.addingTimeInterval(-WorkoutNudge.lookback - 6 * 3600), to: now)) ?? []
+        let raw: [HealthWorkout]
+        do {
+            raw = try await HealthService.shared.workouts(from: now.addingTimeInterval(-WorkoutNudge.lookback - 6 * 3600), to: now)
+        } catch {
+            return false
+        }
         pending = Self.judge(raw.map {
             UnloggedWorkout(id: $0.id.uuidString, start: $0.start, end: $0.end, activityName: $0.activityName, source: $0.source)
         }, context: container.mainContext, now: now)
         if notify, Self.notifyEnabled, UIApplication.shared.applicationState != .active { await post() }
+        return true
+    }
+
+    private var unlockObserver: NSObjectProtocol?
+
+    /// 잠금이 풀리면 한 번 더 읽어 알린다. 앱이 그 사이 멈춰 있으면 못 받을 수 있고, 그래도 앱을 열면 홈 카드로 보인다.
+    func retryWhenUnlocked() {
+        guard unlockObserver == nil else { return }
+        unlockObserver = NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                                                                object: nil, queue: .main) { _ in
+            Task { @MainActor in
+                let me = WorkoutNudgeService.shared
+                if let o = me.unlockObserver { NotificationCenter.default.removeObserver(o) }
+                me.unlockObserver = nil
+                await me.refresh(notify: true)
+            }
+        }
     }
 
     /// '아니에요': 다시 묻지 않는다.
@@ -145,8 +171,11 @@ final class WorkoutNudgeService {
             c.sound = .default
             c.userInfo = ["id": w.id, "start": w.start.timeIntervalSince1970, "end": w.end.timeIntervalSince1970,
                           "name": w.activityName, "source": w.source]
-            try? await center.add(UNNotificationRequest(identifier: Self.idPrefix + w.id, content: c, trigger: nil))
-            notified.insert(w.id)
+            // 못 띄웠으면(알림 꺼짐 등) 알린 것으로 적지 않는다. 다시 켜면 그때 알린다.
+            do {
+                try await center.add(UNNotificationRequest(identifier: Self.idPrefix + w.id, content: c, trigger: nil))
+                notified.insert(w.id)
+            } catch {}
         }
         Self.save(notified, Self.notifiedKey)
     }
@@ -173,6 +202,21 @@ final class WorkoutNudgeService {
         let demo = UnloggedWorkout(id: "demo-garmin", start: start, end: start.addingTimeInterval(80 * 60),
                                    activityName: "하키", source: "Garmin Connect")
         return Self.judge([demo], context: container.mainContext, now: Date())
+    }
+}
+
+/// 아이폰 설정에서 알림을 꺼 두었는지. 앱 안 스위치는 켜진 채로 남으므로 화면이 보일 때·앞으로 올 때 다시 본다.
+enum NotificationAuth {
+    static func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
+
+    /// 안내 한 줄을 띄울지. 스위치가 켜져 있는데 거절돼 있으면 띄우고, 다시 허용됐으면 내린다.
+    /// 앱 안 권한 창에서 거절해 스위치가 꺼진 경우(이미 떠 있는 안내)는 그대로 둔다.
+    static func deniedNote(current: Bool, toggleOn: Bool) async -> Bool {
+        let denied = await isDenied()
+        if !denied { return false }
+        return current || toggleOn
     }
 }
 

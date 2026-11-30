@@ -169,6 +169,18 @@ public enum Quest {
         return (y, m)
     }
 
+    /// 줄 달 배지 키. 이달과 지난달을 그 달에 정해 둔 목표로 본다(없으면 지금 목표).
+    public static func badgesToAward(now: Date, facts: QuestFacts, currentTarget: Int, monthTargets: [String: Int],
+                                     earned: Set<String>, calendar: Calendar = .current) -> [String] {
+        (0...1).compactMap { back -> String? in
+            guard let anchor = calendar.date(byAdding: .month, value: -back, to: now) else { return nil }
+            let m = month(containing: anchor, calendar: calendar)
+            let key = badgeKey(month: m.start, calendar: calendar)
+            let target = monthTargets[key] ?? currentTarget
+            return !earned.contains(key) && monthDone(facts: facts, month: m) >= target ? key : nil
+        }
+    }
+
     public static func badgeTitle(_ key: String) -> String? {
         badgeMonth(key).map { "\($0.month)월 배지" }
     }

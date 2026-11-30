@@ -38,24 +38,35 @@ enum QuestStore {
                        weekly: Quest.weeklyProgress(now: now, facts: facts, level: level))
     }
 
+    /// 달마다 그 달에 정해 둔 목표(배지 키 → 목표). 지난달을 이달 목표로 다시 재지 않으려고 남긴다.
+    static let monthTargetsKey = "quest.monthTargets"
+    /// 받았지만 아직 사물함에서 축하를 못 본 배지. 앱을 켤 때 배지를 주므로, 사물함을 열 때 여기서 꺼내 보여 준다.
+    static let unseenKey = "quest.unseenBadges"
+
     /// 이달과 지난달의 목표 달성을 보고 배지를 준다. 이미 받은 건 건너뛴다.
+    /// 앱을 켤 때·앞으로 올 때와 퀘스트·사물함 화면에서 부른다. 이달 목표는 부를 때마다 이달 몫으로 적어 둔다.
     @discardableResult
-    static func awardBadges(_ context: ModelContext, now: Date = Date()) -> [String] {
+    static func awardBadges(_ context: ModelContext, now: Date = Date(), defaults: UserDefaults = .standard) -> [String] {
         let sessions = (try? context.fetch(FetchDescriptor<Session>())) ?? []
         let facts = QuestFacts(sessions: sessions.map { .init(date: $0.startsAt, minutes: $0.minutes) })
-        let target = monthlyTarget(level: RecordPrefs.level(), override: UserDefaults.standard.integer(forKey: targetKey))
+        let target = monthlyTarget(level: RecordPrefs.level(defaults), override: defaults.integer(forKey: targetKey))
+        var targets = (defaults.dictionary(forKey: monthTargetsKey) as? [String: Int]) ?? [:]
+        targets[Quest.badgeKey(month: now)] = target
+        defaults.set(targets, forKey: monthTargetsKey)
         let earned = Set(((try? context.fetch(FetchDescriptor<EarnedSticker>())) ?? []).map(\.stickerKey))
-        var fresh: [String] = []
-        let cal = Calendar.current
-        for back in 0...1 {
-            guard let anchor = cal.date(byAdding: .month, value: -back, to: now) else { continue }
-            let m = Quest.month(containing: anchor)
-            let key = Quest.badgeKey(month: m.start)
-            guard !earned.contains(key), Quest.monthDone(facts: facts, month: m) >= target else { continue }
-            context.insert(EarnedSticker(stickerKey: key))
-            fresh.append(key)
+        let fresh = Quest.badgesToAward(now: now, facts: facts, currentTarget: target, monthTargets: targets, earned: earned)
+        for key in fresh { context.insert(EarnedSticker(stickerKey: key)) }
+        if !fresh.isEmpty {
+            context.saveOrReport()
+            defaults.set((defaults.stringArray(forKey: unseenKey) ?? []) + fresh, forKey: unseenKey)
         }
-        if !fresh.isEmpty { context.saveOrReport() }
         return fresh
+    }
+
+    /// 아직 축하를 못 본 배지를 꺼내고 비운다.
+    static func takeUnseenBadges(defaults: UserDefaults = .standard) -> [String] {
+        let keys = defaults.stringArray(forKey: unseenKey) ?? []
+        defaults.removeObject(forKey: unseenKey)
+        return keys
     }
 }

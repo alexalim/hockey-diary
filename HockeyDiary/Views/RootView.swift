@@ -171,8 +171,9 @@ struct RootView: View {
         .contentMargins(.bottom, MahadaTabBar.height, for: .scrollIndicators)
         .environment(jumper)
         .onChange(of: jumper.request) { _, r in if let r { handle(r); jumper.request = nil } }
-        .task { await TeamReminder.reschedule(context); WidgetBridge.refresh(context) }
-        .onChange(of: scenePhase) { _, p in if p == .active { Task { await TeamReminder.reschedule(context); await nudge.refresh() }; WidgetBridge.refresh(context) } }
+        // 달 배지는 퀘스트·사물함을 안 열어도 앱을 켤 때·앞으로 올 때 준다(안 열고 달을 넘기면 지난달 배지를 놓쳤다).
+        .task { await TeamReminder.reschedule(context); WidgetBridge.refresh(context); QuestStore.awardBadges(context) }
+        .onChange(of: scenePhase) { _, p in if p == .active { Task { await TeamReminder.reschedule(context); await nudge.refresh() }; WidgetBridge.refresh(context); QuestStore.awardBadges(context) } }
         // 기록 시트를 닫으면 위젯 숫자를 바로 맞춘다.
         .onChange(of: newEntry == nil) { _, closed in if closed { WidgetBridge.refresh(context); nudge.recheck() } }
         // 기록 안 된 운동 알림을 누르면 그 운동으로 기록 화면을 연다.

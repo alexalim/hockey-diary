@@ -668,7 +668,7 @@ struct SessionEditorView: View {
         if fromNow {
             let open = openEvents
             let plan = QuickPrefill.plan(now: Date(), defaultMinutes: minutes, lastMinutes: lastSame?.minutes,
-                                         events: open.map { .init(start: $0.at, minutes: $0.minutes) }, workouts: [])
+                                         events: open.map { .init(start: $0.at, minutes: $0.minutes, kind: $0.kind) }, workouts: [], type: type)
             apply(plan, events: open)
             Task { await prefillFromHealth(open) }
         } else if let eventID, let e = teamEvents.first(where: { $0.id == eventID }) {
@@ -756,7 +756,7 @@ struct SessionEditorView: View {
         let hockey = ws.filter { $0.activityName == "하키" || $0.activityName == "스케이팅" }.map { (start: $0.start, end: $0.end) }
         guard !hockey.isEmpty, !userTouchedTime, saved == nil else { return }
         let plan = QuickPrefill.plan(now: now, defaultMinutes: minutes, lastMinutes: nil,
-                                     events: open.map { .init(start: $0.at, minutes: $0.minutes) }, workouts: hockey)
+                                     events: open.map { .init(start: $0.at, minutes: $0.minutes, kind: $0.kind) }, workouts: hockey, type: type)
         if plan.source == .workout { apply(plan, events: open) }
     }
 
@@ -867,7 +867,10 @@ struct SessionEditorView: View {
             p.session = target
         }
 
-        if isNew, let id = linkedEventID, let e = teamEvents.first(where: { $0.id == id }), e.sessionID == nil {
+        // 바로 기록이 시간만 보고 고른 일정은, 저장할 때 종류나 시작 시각이 바뀌었으면 잇지 않는다.
+        // 팀 일정 화면에서 '이 일정으로 기록'을 눌러 연 기록(eventID)은 사용자가 고른 일정이라 그대로 잇는다.
+        if isNew, let id = linkedEventID, let e = teamEvents.first(where: { $0.id == id }), e.sessionID == nil,
+           !fromNow || QuickPrefill.keepsEventLink(type: type, start: startsAt, eventKind: e.kind, eventStart: e.at) {
             e.sessionID = target.id
         }
 

@@ -41,6 +41,7 @@ struct HomeView: View {
     private var nudge = WorkoutNudgeService.shared
     @AppStorage(WorkoutNudgeService.notifyKey) private var nudgeNotify = false
     @State private var nudgeDenied = false
+    @Environment(\.scenePhase) private var scenePhase
 
     init(newEntry: Binding<NewEntry?>) {
         _newEntry = newEntry
@@ -108,6 +109,10 @@ struct HomeView: View {
         .fullScreenCover(item: $running) { run in NavigationStack { RoutineRunView(run: run) } }
         // 빠른 시작·오늘 일기 카드 둘 다 쓴다(데일리 기록에선 빠른 시작이 없다).
         .sheet(item: $editingJournal) { j in NavigationStack { JournalEditorView(journal: j) } }
+        // 아이폰 설정에서 알림을 끄면 '알려 주기'는 켜진 채 알림만 안 왔다. 운동 카드에 꺼져 있다고 알린다.
+        .task(id: scenePhase) {
+            if scenePhase == .active { nudgeDenied = await NotificationAuth.deniedNote(current: nudgeDenied, toggleOn: nudgeNotify) }
+        }
     }
 
     /// 홈 꾸미기 블록 중 지금 보일 것. 입문 전엔 '이미 타는 사람' 카드(퀘스트·연마)를, 데일리 기록엔 하키 카드를 뺀다.
@@ -742,6 +747,7 @@ struct SettingsView: View {
     @AppStorage(RestPrefs.key) private var restJSON = "[]"
     @AppStorage(TeamReminder.enabledKey) private var teamReminder = false
     @State private var reminderDenied = false
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
     @AppStorage(RecordPrefs.modeKey) private var modeRaw = RecordMode.auto.rawValue
     @Environment(\.modelContext) private var context
@@ -861,5 +867,9 @@ struct SettingsView: View {
         .navigationTitle("설정")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if !inTab { ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } } } }
+        // 아이폰 설정에서 알림을 끄면 스위치는 켜진 채 알림만 안 왔다. 화면이 보일 때·앞으로 올 때 다시 본다.
+        .task(id: scenePhase) {
+            if scenePhase == .active { reminderDenied = await NotificationAuth.deniedNote(current: reminderDenied, toggleOn: teamReminder) }
+        }
     }
 }

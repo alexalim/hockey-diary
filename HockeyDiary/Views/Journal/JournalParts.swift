@@ -190,6 +190,8 @@ struct PaperTitle: View {
 /// 기록 탭에 붙는 일기 한 장(포스트잇). 기분 얼굴, 한 줄, 스티커, 폴라로이드.
 struct JournalNote: View {
     let journal: DailyJournal
+    /// 이어 둔 하키 기록 이름(없으면 nil).
+    var linkedTitle: String? = nil
 
     var body: some View {
         PaperCard(tape: journal.mood.map { Theme.moodFills[$0 - 1] } ?? Theme.tapePink, tapeAngle: 5, dotted: true) {
@@ -222,6 +224,10 @@ struct JournalNote: View {
                             .foregroundStyle(Theme.paperInk)
                             .lineLimit(4)
                             .multilineTextAlignment(.leading)
+                    }
+                    if let linkedTitle {
+                        Label("연결된 하키 기록 · \(linkedTitle)", icon: "link")
+                            .font(.system(.caption, design: .rounded)).foregroundStyle(Theme.paperInkSoft)
                     }
                     if !journal.tags.isEmpty {
                         FlowLayout(spacing: 6) {

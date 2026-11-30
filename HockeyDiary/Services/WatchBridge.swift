@@ -29,6 +29,19 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     static func importWorkout(_ p: WatchWorkoutPayload, context: ModelContext) {
         let all = (try? context.fetch(FetchDescriptor<Session>())) ?? []
         guard !all.contains(where: { $0.id == p.id }) else { return }
+        // 건강 앱이 워치 전달보다 먼저 와서 "기록할까요?"로 이미 남긴 운동이면 새로 만들지 않고,
+        // 워치만 아는 값(기분·쉬프트·얼음 위 시간·거리·빙판 유형)을 비어 있는 칸에만 채운다.
+        if let sameID = p.sameWorkout(in: all.map { (id: $0.id, span: TimeSpan(start: $0.startsAt, end: $0.endsAt)) }),
+           let existing = all.first(where: { $0.id == sameID }) {
+            if existing.moodBefore == nil { existing.moodBefore = p.moodBefore }
+            if existing.moodAfter == nil { existing.moodAfter = p.moodAfter }
+            if existing.shifts == nil { existing.shifts = p.shifts }
+            if existing.onIceMinutes == nil { existing.onIceMinutes = p.onIceSeconds.map { max(1, Int((Double($0) / 60).rounded())) } }
+            if existing.distanceMeters == nil { existing.distanceMeters = p.distanceMeters }
+            if existing.surface == .unknown, let surface = p.surface { existing.surface = surface }
+            context.saveOrReport()
+            return
+        }
         let s = Session(type: p.type, startsAt: p.start, minutes: max(1, Int(p.end.timeIntervalSince(p.start) / 60)))
         s.id = p.id
         s.endsAt = p.end

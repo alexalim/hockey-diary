@@ -184,6 +184,60 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(pond.distanceMeters, 2100)
     }
 
+    func testHealthSavedWatchWorkoutAfterNudgeRecordIsNotDuplicated() throws {
+        // 테스트 계층: Integration — 건강 앱이 먼저 와 '기록할까요?'로 남긴 운동에 워치 전달이 늦게 와도 기록은 한 건, 워치 값은 빈 칸에만 채운다.
+        let t0 = Date().addingTimeInterval(-7200)
+        let nudged = Session(type: .regularGame, startsAt: t0.addingTimeInterval(60), minutes: 88)
+        nudged.moodAfter = 3
+        context.insert(nudged)
+        try context.save()
+        let p = WatchWorkoutPayload(type: .regularGame, start: t0, end: t0.addingTimeInterval(5400), moodBefore: 2, moodAfter: 5,
+                                    savedToHealth: true, shifts: 11, onIceSeconds: 1500)
+        WatchBridge.importWorkout(p, context: context)
+        let all = try context.fetch(FetchDescriptor<Session>())
+        XCTAssertEqual(all.count, 1, "같은 운동이 두 건이 됐다")
+        XCTAssertEqual(all[0].id, nudged.id)
+        XCTAssertEqual(all[0].shifts, 11)
+        XCTAssertEqual(all[0].onIceMinutes, 25)
+        XCTAssertEqual(all[0].moodBefore, 2, "빈 칸은 워치 값으로 채운다")
+        XCTAssertEqual(all[0].moodAfter, 3, "사용자가 적은 값은 덮지 않는다")
+    }
+
+    func testDeletingSessionClearsJournalLink() throws {
+        // 테스트 계층: Integration — 활동을 지우면 그 활동과 이어 둔 일기는 남고 연결만 풀린다.
+        let s = Session(type: .lesson)
+        context.insert(s)
+        let j = DailyJournal(entryDate: s.startsAt)
+        j.body = "오늘 수업 재밌었다"
+        j.linkedSessionID = s.id
+        context.insert(j)
+        try context.save()
+        DiaryStore.deleteSession(s, context: context)
+        let journals = try context.fetch(FetchDescriptor<DailyJournal>())
+        XCTAssertEqual(journals.count, 1, "일기는 남아야 한다")
+        XCTAssertNil(journals[0].linkedSessionID, "지운 활동을 가리키는 연결이 남았다")
+    }
+
+    func testMonthBadgeUsesThatMonthsTargetAndWaitsForLocker() throws {
+        // 테스트 계층: Integration — 달 배지는 그 달에 적어 둔 목표로 재고, 사물함을 열 때 못 본 배지로 한 번 꺼내진다.
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "quest-badge-test"))
+        defaults.removePersistentDomain(forName: "quest-badge-test")
+        defer { defaults.removePersistentDomain(forName: "quest-badge-test") }
+        let cal = Calendar.current
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 10))!
+        let nov = cal.date(from: DateComponents(year: 2026, month: 11, day: 1, hour: 10))!
+        for day in 0..<5 { context.insert(Session(type: .lesson, startsAt: nov.addingTimeInterval(Double(day) * 86_400))) }
+        try context.save()
+        // 11월엔 목표 4였고, 12월에 목표를 8로 올렸다.
+        defaults.set([Quest.badgeKey(month: nov): 4], forKey: QuestStore.monthTargetsKey)
+        defaults.set(8, forKey: QuestStore.targetKey)
+        XCTAssertEqual(QuestStore.awardBadges(context, now: now, defaults: defaults), [Quest.badgeKey(month: nov)])
+        XCTAssertEqual(QuestStore.awardBadges(context, now: now, defaults: defaults), [], "같은 배지를 두 번 주지 않는다")
+        XCTAssertEqual((defaults.dictionary(forKey: QuestStore.monthTargetsKey) as? [String: Int])?[Quest.badgeKey(month: now)], 8, "이달 목표를 적어 둔다")
+        XCTAssertEqual(QuestStore.takeUnseenBadges(defaults: defaults), [Quest.badgeKey(month: nov)])
+        XCTAssertEqual(QuestStore.takeUnseenBadges(defaults: defaults), [], "한 번 보여 주면 비운다")
+    }
+
     // 슛 차트: 활동별로 저장·교체되고, 활동을 지우면 같이 지워진다.
     func testShotsFollowSession() throws {
         let game = Session(type: .miniGame)

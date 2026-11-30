@@ -112,7 +112,9 @@ struct LockerView: View {
             NavigationStack { LockerCustomizeView(profile: profile) }
         }
         .onAppear {
-            let fresh = LockerStore.awardMilestones(context) + QuestStore.awardBadges(context)
+            // 달 배지는 앱을 켤 때도 주므로, 여기서 새로 준 것과 그동안 못 본 것을 함께 축하한다.
+            QuestStore.awardBadges(context)
+            let fresh = LockerStore.awardMilestones(context) + QuestStore.takeUnseenBadges()
             if !fresh.isEmpty { newStickers = fresh }
             angle = isOpen ? DoorSwing.openAngle : 0
             hint()

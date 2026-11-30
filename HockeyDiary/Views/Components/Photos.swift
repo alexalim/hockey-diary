@@ -14,6 +14,8 @@ struct PhotoPickerRow: View {
 
     @State private var items: [PhotosPickerItem] = []
     @State private var loading = false
+    /// 고른 사진 중 못 불러온 장수(iCloud에서 못 받음·읽을 수 없는 형식). 0이면 안내 없음.
+    @State private var failedCount = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -45,15 +47,25 @@ struct PhotoPickerRow: View {
             guard !newItems.isEmpty else { return }
             loading = true
             Task {
+                var failed = 0
                 for item in newItems {
                     if let data = try? await item.loadTransferable(type: Data.self),
                        let small = ImageShrinker.jpeg(from: data) {
                         added.append(small)
+                    } else {
+                        failed += 1
                     }
                 }
                 items = []
                 loading = false
+                // 예전엔 못 불러온 사진이 말없이 빠졌다(스티커·팀 로고는 알려 줬다).
+                failedCount = failed
             }
+        }
+        .alert("사진 \(failedCount)장을 불러오지 못했어요", isPresented: Binding(get: { failedCount > 0 }, set: { if !$0 { failedCount = 0 } })) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("다시 골라 주세요.")
         }
     }
 

@@ -9,6 +9,7 @@ struct SessionDetailView: View {
     @Query private var skates: [Skate]
     @Query private var runners: [RunnerSet]
     @Query private var allShots: [ShotMark]
+    @Query private var journals: [DailyJournal]
 
     let session: Session
 
@@ -19,6 +20,7 @@ struct SessionDetailView: View {
     @State private var toast: String?
     /// 이 화면에서 지우는 중(이미 닫고 있으니 한 번 더 닫지 않는다).
     @State private var deleting = false
+    @State private var openJournal: DailyJournal?
 
     var body: some View {
         // 지운 직후 화면이 닫히는 동안 삭제된 기록을 읽지 않게 한다.
@@ -40,6 +42,7 @@ struct SessionDetailView: View {
                 if !shots.isEmpty { shotsCard }
                 if hasMood { moodCard }
                 if hasNotes { notesCard }
+                if !linkedJournals.isEmpty { journalCard }
                 placeCard
                 SessionHealthCard(start: session.startsAt, end: session.endsAt)
                 if !effort.lines.isEmpty { effortCard }
@@ -71,6 +74,7 @@ struct SessionDetailView: View {
         .sheet(isPresented: $editing) {
             NavigationStack { SessionEditorView(session: session) }
         }
+        .sheet(item: $openJournal) { j in NavigationStack { JournalEditorView(journal: j) } }
         .alert("템플릿 이름", isPresented: $namingTemplate) {
             TextField("예: 화요일 수업", text: $templateName)
             Button("저장") {
@@ -249,6 +253,26 @@ struct SessionDetailView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.caption).foregroundStyle(Theme.inkSecondary)
                 Text(text).font(.subheadline)
+            }
+        }
+    }
+
+    /// 일기에서 '하키 기록이랑 잇기'로 이 활동을 고른 일기.
+    private var linkedJournals: [DailyJournal] { journals.filter { $0.linkedSessionID == session.id } }
+
+    private var journalCard: some View {
+        Card(tint: Theme.mintSoft) {
+            CardHeader(title: "연결된 일기", systemImage: "book.fill")
+            ForEach(linkedJournals) { j in
+                Button { openJournal = j } label: {
+                    Text(j.body.isEmpty ? "기분만 남긴 일기예요." : j.body)
+                        .font(.subheadline).foregroundStyle(Theme.title)
+                        .lineLimit(3).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: Theme.touch, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("누르면 일기를 열어요")
             }
         }
     }

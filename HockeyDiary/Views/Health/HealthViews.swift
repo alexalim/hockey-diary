@@ -7,6 +7,7 @@ struct HealthConnectView: View {
     @AppStorage(HealthPrefs.maxHRKey) private var maxHRForSettings = HealthPrefs.defaultMaxHR
     @AppStorage(WorkoutNudgeService.notifyKey) private var nudgeNotify = false
     @State private var notifyDenied = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var requesting = false
     @State private var errorText: String?
 
@@ -95,6 +96,10 @@ struct HealthConnectView: View {
         }
         .navigationTitle("Apple 건강")
         .navigationBarTitleDisplayMode(.inline)
+        // 아이폰 설정에서 알림을 끄면 스위치는 켜진 채 알림만 안 왔다. 화면이 보일 때·앞으로 올 때 다시 본다.
+        .task(id: scenePhase) {
+            if scenePhase == .active { notifyDenied = await NotificationAuth.deniedNote(current: notifyDenied, toggleOn: nudgeNotify) }
+        }
     }
 
     private func connect() {

@@ -108,6 +108,22 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNil(find("아직 드릴 기록이 없어요", swipes: 1), "드릴을 저장했는데 빈 안내가 남아 있다")
     }
 
+    // MARK: 드릴: 세다가 그만하기 → 센 만큼 최근 드릴에 남음
+
+    func test_drill_stop_keeps_count() {
+        // 테스트 계층: E2E — 드릴 도중 '그만하기'를 눌러도 지금까지 센 횟수가 기록으로 남는다(예전엔 그냥 닫혀 사라졌다).
+        tab("훈련"); branch("드릴")
+        XCTAssertTrue(tapText("드릴 고르기"))
+        XCTAssertTrue(tapText("라인 스톱"), "드릴 목록에 라인 스톱이 없다")
+        let plus = app.buttons["횟수 하나 더하기"].firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 5), "횟수 하나 더하기(+1) 버튼이 없다")
+        for _ in 0..<2 { plus.tap() }
+        XCTAssertTrue(tapButton("그만하기"), "그만하기 버튼이 없다")
+        sleep(1)
+        XCTAssertNil(find("아직 드릴 기록이 없어요", swipes: 1), "그만하기로 닫았더니 센 횟수가 남지 않았다")
+        XCTAssertNotNil(find("라인 스톱"), "최근 드릴에 라인 스톱이 없다")
+    }
+
     // MARK: 팀 탭 → 만들기 화면이 바로 보인다 / 뭐할까 탭 → 드릴 카드의 '지금 시작'이 러너를 띄운다
 
     func test_team_tab_and_whatNow_drill() {

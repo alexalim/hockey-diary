@@ -122,13 +122,16 @@ enum DiaryStore {
 
     // MARK: - 활동 지우기
 
-    /// 활동을 지운다. 관계로 묶이지 않은 사진·슛도 같이 지우고, 이 활동을 가리키던 팀 일정은 '기록 없음'으로 돌린다.
+    /// 활동을 지운다. 관계로 묶이지 않은 사진·슛도 같이 지우고, 이 활동을 가리키던 팀 일정은 '기록 없음'으로, 일기는 '연결 안 함'으로 돌린다.
     static func deleteSession(_ session: Session, context: ModelContext) {
         let id = session.id
         for p in session.photos { context.delete(p) }
         deleteShots(for: id, context: context)
         let events = (try? context.fetch(FetchDescriptor<TeamEvent>())) ?? []
         for e in events where e.sessionID == id { e.sessionID = nil }
+        // 이 활동과 이어 둔 일기는 남기고 연결만 푼다.
+        let journals = (try? context.fetch(FetchDescriptor<DailyJournal>())) ?? []
+        for j in journals where j.linkedSessionID == id { j.linkedSessionID = nil }
         context.delete(session)
         context.saveOrReport()
     }
