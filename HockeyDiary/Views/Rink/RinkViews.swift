@@ -382,7 +382,7 @@ struct RinkDetailView: View {
                 let target = rink
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 350_000_000)
-                    context.delete(target)
+                    RinkStore.remove(target, context: context)
                     context.saveOrReport()
                 }
             }

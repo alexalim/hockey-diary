@@ -19,8 +19,17 @@ struct WidgetSnapshot: Codable, Equatable {
 
     var weekCount: Int { weekDays.filter { $0 }.count }
 
-    /// 위젯이 그리는 시각 기준으로 맞춘 값.
-    func aged(to now: Date) -> WidgetSnapshot { self }
+    /// 위젯이 그리는 시각 기준으로 맞춘 값. 앱이 저장한 뒤 주가 바뀌면 지난주 체크를 비우고,
+    /// 오늘 칸을 옮기고, 지난 일정은 '다음 경기'에서 뺀다(예전엔 앱을 열 때까지 지난주 그대로였다).
+    func aged(to now: Date) -> WidgetSnapshot {
+        var cal = Calendar(identifier: .gregorian); cal.firstWeekday = 2   // 월요일 시작(앱과 같은 주)
+        guard let week = cal.dateInterval(of: .weekOfYear, for: now) else { return self }
+        var s = self
+        if !week.contains(updatedAt) { s.weekDays = Array(repeating: false, count: 7) }
+        s.todayIndex = min(6, max(0, cal.dateComponents([.day], from: week.start, to: cal.startOfDay(for: now)).day ?? 0))
+        if let at = nextEventAt, at < cal.startOfDay(for: now) { s.nextEventTitle = nil; s.nextEventAt = nil }
+        return s
+    }
     var monthLeft: Int { max(0, monthTarget - monthDone) }
 
     static let placeholder = WidgetSnapshot(weekDays: [true, false, true, false, false, false, false], todayIndex: 3,

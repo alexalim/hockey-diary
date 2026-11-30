@@ -86,6 +86,7 @@ struct TeamEventView: View {
                             var s = event.attendance
                             s[m.id] = on ? .unknown : a
                             event.attendance = s
+                            Task { await TeamReminder.reschedule(context) }
                             context.saveOrReport()
                         } label: {
                             Text(a.title).font(.caption.bold())
@@ -147,6 +148,7 @@ struct TeamEventView: View {
         var s = event.attendance
         let n = s.fillUnanswered(with: a, among: ids)
         event.attendance = s
+        Task { await TeamReminder.reschedule(context) }
         context.saveOrReport()
         toast = "\(n)명을 \(a.title)으로 바꿨어요."
     }

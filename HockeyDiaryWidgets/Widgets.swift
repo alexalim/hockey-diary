@@ -31,8 +31,13 @@ struct SnapshotProvider: TimelineProvider {
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
         let snap = SharedStore.load() ?? .placeholder
-        // 앱이 기록할 때마다 새로 고치지만, 자정을 넘기면 요일 표시가 바뀌어야 하니 한 시간마다 다시 그린다.
-        completion(Timeline(entries: [SnapshotEntry(date: Date(), snapshot: snap)], policy: .after(Date().addingTimeInterval(3600))))
+        // 앱이 기록할 때마다 새로 고친다. 앱을 안 열어도 자정·새 주에 맞게 바뀌도록 앞으로 24시간을 한 시간 간격으로 미리 그려 둔다.
+        let now = Date()
+        let entries = (0..<24).map { h -> SnapshotEntry in
+            let at = now.addingTimeInterval(Double(h) * 3600)
+            return SnapshotEntry(date: at, snapshot: snap.aged(to: at))
+        }
+        completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
 

@@ -384,7 +384,7 @@ struct TeamEventEditor: View {
         }
         .confirmationDialog("이 일정을 지울까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("지우기", role: .destructive) {
-                if let event { let ctx = context; dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { ctx.delete(event); ctx.saveOrReport() } }
+                if let event { let ctx = context; dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { ctx.delete(event); ctx.saveOrReport(); Task { await TeamReminder.reschedule(ctx) } } }
             }
         }
         .onAppear {

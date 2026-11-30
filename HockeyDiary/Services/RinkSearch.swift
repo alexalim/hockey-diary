@@ -240,6 +240,7 @@ enum RinkStore {
     /// 같은 이름은 하나로 모으고 최근 사용 시각을 갱신한다.
     @discardableResult
     static func upsert(name: String, address: String, lat: Double?, lon: Double?, context: ModelContext) -> Rink {
+        removed.remove(name)
         let all = (try? context.fetch(FetchDescriptor<Rink>())) ?? []
         if let found = all.first(where: { $0.name == name }) {
             if found.address.isEmpty { found.address = address }
@@ -256,15 +257,22 @@ enum RinkStore {
 
     static let removedKey = "rink.removed"
 
-    /// 내 링크장에서 뺀다.
+    /// 사용자가 뺀 링크장 이름. 직전 기록에서 미리 채워진 이름이 저장될 때 다시 생기지 않게 한다.
+    private static var removed: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: removedKey) ?? []) }
+        set { UserDefaults.standard.set(Array(newValue).sorted(), forKey: removedKey) }
+    }
+
+    /// 내 링크장에서 뺀다. 이 이름은 기록 저장으로는 다시 담지 않는다(예전엔 다음 기록 저장 때 되살아났다).
     static func remove(_ rink: Rink, context: ModelContext) {
+        removed.insert(rink.name)
         context.delete(rink)
     }
 
     /// 직접 입력한 이름도 최근 목록에 남긴다.
     static func touch(name: String, context: ModelContext) {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !n.isEmpty else { return }
+        guard !n.isEmpty, !removed.contains(n) else { return }
         upsert(name: n, address: "", lat: nil, lon: nil, context: context)
     }
 }
