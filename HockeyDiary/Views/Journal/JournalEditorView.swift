@@ -21,6 +21,7 @@ struct JournalEditorView: View {
     @State private var removedPhotoIDs: Set<UUID> = []
     @State private var addedPhotos: [Data] = []
     @State private var confirmingDelete = false
+    @State private var saveFailed = false
 
     init(newDate: Date) {
         journal = nil
@@ -90,6 +91,9 @@ struct JournalEditorView: View {
         }
         .screenBackground()
         .scrollDismissesKeyboard(.interactively)
+        .alert("저장하지 못했어요", isPresented: $saveFailed) {
+            Button("확인", role: .cancel) {}
+        } message: { Text("적은 내용은 그대로 있어요. 잠시 뒤 저장을 다시 눌러 주세요.") }
         .confirmationDialog("이 일기를 지울까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("지우기", role: .destructive, action: delete)
         } message: {
@@ -232,7 +236,8 @@ struct JournalEditorView: View {
             context.insert(p)
             p.journal = target
         }
-        context.saveOrReport()
+        // 실패하면 닫지 않는다. 닫으면 저장된 줄 알고 나중에 사라진다.
+        guard context.saveOrReport() else { saveFailed = true; return }
         dismiss()
     }
 }

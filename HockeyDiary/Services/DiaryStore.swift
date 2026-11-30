@@ -160,12 +160,20 @@ enum DiaryStore {
 
 extension ModelContext {
     /// 저장하고, 실패하면 화면에 알릴 수 있게 표시만 남긴다.
-    func saveOrReport() {
+    /// 성공 여부를 돌려준다. 편집 화면은 실패하면 닫지 말고 알려야 한다(예전엔 실패해도 '저장했어요'가 떴다).
+    @discardableResult
+    func saveOrReport() -> Bool {
         do {
+            #if DEBUG
+            // UI 시험: 저장 실패 경로를 띄워 본다.
+            if CommandLine.arguments.contains("-failSaves") { throw CocoaError(.fileWriteUnknown) }
+            #endif
             try save()
             StoreHealth.shared.lastSaveFailed = false
+            return true
         } catch {
             StoreHealth.shared.lastSaveFailed = true
+            return false
         }
     }
 }

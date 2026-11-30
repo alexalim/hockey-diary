@@ -225,7 +225,7 @@ struct SessionDetailView: View {
     private var notesCard: some View {
         Card {
             CardHeader(title: "메모", systemImage: "note.text")
-            if session.type.showsGameStats, let f = session.scoreFor, let a = session.scoreAgainst {
+            if session.type.isGame, let f = session.scoreFor, let a = session.scoreAgainst {
                 Text("스코어 \(f) : \(a)").font(.headline)
             }
             if session.plusMinus != nil || session.penaltyMinutes != nil || session.shifts != nil {

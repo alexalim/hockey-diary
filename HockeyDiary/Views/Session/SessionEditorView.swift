@@ -43,6 +43,8 @@ struct SessionEditorView: View {
     private let eventID: UUID?
     /// 점수판을 끝내고 연 기록. 점수·내 골·어시·상대·시간을 채운다.
     private let scoreboard: Scoreboard?
+    @State private var confirmingDiscard = false
+    @State private var saveFailed = false
 
     @State private var type: ActivityType
     @State private var startsAt: Date
@@ -247,11 +249,23 @@ struct SessionEditorView: View {
         .navigationTitle(isNew ? "\(type.title) 기록" : "기록 고치기")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) {
+                // 점수판 결과는 이 화면에만 남아 있다(점수판은 끝내면 지워진다). 닫기 전에 묻는다.
+                Button("닫기") { if scoreboard != nil { confirmingDiscard = true } else { dismiss() } }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("저장") { if canSave { save() } else { showingSaveHint = true } }.fontWeight(.semibold)
             }
         }
+        // 점수판 결과 리뷰는 쓸어 내려 닫지 못하게 한다(실수로 쓸면 경기가 통째로 사라졌다).
+        .interactiveDismissDisabled(scoreboard != nil)
+        .confirmationDialog("점수판 경기를 기록하지 않고 닫을까요?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+            Button("기록하지 않고 닫기", role: .destructive) { dismiss() }
+            Button("계속 기록하기", role: .cancel) {}
+        } message: { Text("닫으면 점수와 골·어시스트가 사라져요.") }
+        .alert("저장하지 못했어요", isPresented: $saveFailed) {
+            Button("확인", role: .cancel) {}
+        } message: { Text("적은 내용은 그대로 있어요. 잠시 뒤 저장을 다시 눌러 주세요.") }
         .alert("아직 저장할 수 없어요", isPresented: $showingSaveHint) {
             Button("확인", role: .cancel) {}
         } message: { Text(saveHint ?? "") }
@@ -471,16 +485,17 @@ struct SessionEditorView: View {
             if expanded && type.isGame {
                 DisclosureGroup("경기 정보 더 기록하기", isExpanded: $showingMore) {
                     TextField("상대 팀", text: $opponent)
-                    if type.showsGameStats && preset.showsGameStats {
+                    // 점수·골·어시·시프트는 미니게임도 남긴다(점수판으로 채워진다). 포지션·+/-·페널티는 정규게임만.
+                    if preset.showsGameStats {
                         OptionalNumberField(title: "우리 팀 점수", value: $scoreFor)
                         OptionalNumberField(title: "상대 팀 점수", value: $scoreAgainst)
-                        TextField("포지션", text: $position)
+                        if type.showsGameStats { TextField("포지션", text: $position) }
                         if !playedGoalie {
                             OptionalNumberField(title: "골", value: $goals)
                             OptionalNumberField(title: "어시스트", value: $assists)
-                            OptionalNumberField(title: "+/- (내가 뛸 때 우리 득점 − 실점)", value: $plusMinus)
+                            if type.showsGameStats { OptionalNumberField(title: "+/- (내가 뛸 때 우리 득점 − 실점)", value: $plusMinus) }
                         }
-                        OptionalNumberField(title: "페널티 (분)", value: $penaltyMinutes)
+                        if type.showsGameStats { OptionalNumberField(title: "페널티 (분)", value: $penaltyMinutes) }
                         OptionalNumberField(title: "시프트 수", value: $shifts)
                     }
                     TextField("경기 회고", text: $review, axis: .vertical)
@@ -776,15 +791,16 @@ struct SessionEditorView: View {
         target.selfRating = type == .lesson ? selfRating : target.selfRating
         target.nextGoal = nextGoal
         target.opponent = opponent
-        target.scoreFor = type.showsGameStats ? scoreFor : nil
-        target.scoreAgainst = type.showsGameStats ? scoreAgainst : nil
+        target.scoreFor = type.isGame ? scoreFor : nil
+        target.scoreAgainst = type.isGame ? scoreAgainst : nil
         target.position = type.showsGameStats ? position : ""
-        target.goals = type.showsGameStats ? goals : nil
-        target.assists = type.showsGameStats ? assists : nil
+        target.goals = type.isGame ? goals : nil
+        target.assists = type.isGame ? assists : nil
         target.review = review
         target.plusMinus = type.showsGameStats && !playedGoalie ? plusMinus : nil
         target.penaltyMinutes = type.showsGameStats ? penaltyMinutes : nil
-        target.shifts = type.showsGameStats ? shifts : nil
+        // 시프트는 워치가 종류와 상관없이 잰다. 칸이 안 보이는 종류여도 지우지 않는다(메모만 고쳐도 사라졌다).
+        target.shifts = shifts
         target.playedGoalie = type.isGame && playedGoalie
         target.saves = target.playedGoalie ? saves : nil
         target.goalsAgainst = target.playedGoalie ? goalsAgainst : nil
@@ -843,7 +859,7 @@ struct SessionEditorView: View {
             e.sessionID = target.id
         }
 
-        context.saveOrReport()
+        guard context.saveOrReport() else { saveFailed = true; return }
         guard isNew else { dismiss(); return }
         // 새 기록은 완료 화면으로. 개인 최고는 이번 기록을 뺀 지난 기록과 견준다.
         let marks = (try? context.fetch(FetchDescriptor<ShotMark>())) ?? []

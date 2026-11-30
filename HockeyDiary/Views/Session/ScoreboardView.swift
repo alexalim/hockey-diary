@@ -304,7 +304,8 @@ struct ScoreboardView: View {
     private func finish() {
         guard let b = store.current else { return }
         // 고른 득점자는 일정에 남긴다(점수판은 끝내면 지워진다). 경기 리뷰를 저장하지 않고 나가도 골은 남는다.
-        if let id = b.eventID, let e = events.first(where: { $0.id == id }) {
+        // 득점자를 하나도 안 고른 점수판(다시 열고 바로 끝냄 등)은 이미 남은 득점 기록을 지우지 않는다.
+        if let id = b.eventID, let e = events.first(where: { $0.id == id }), !b.scorers.isEmpty {
             e.goals = b.scorers
             e.modelContext?.saveOrReport()
         }

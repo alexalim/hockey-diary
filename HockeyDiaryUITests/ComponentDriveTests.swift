@@ -57,6 +57,21 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNotNil(find(body), "기록 탭에 일기 본문이 없다")
     }
 
+    // MARK: 저장이 실패하면 닫지 않고 알린다(예전엔 실패해도 닫혀서 저장된 줄 알았다)
+    // 테스트 계층: E2E — -failSaves 로 저장 실패를 주입하고, 편집 화면이 남아 '저장하지 못했어요'를 띄우는지 본다.
+
+    func test_save_failure_is_reported() {
+        relaunch(with: "-failSaves")
+        XCTAssertTrue(newRecord("하루 일기"))
+        guard let field = formField("오늘 하루 어땠어요?") else { XCTFail("일기 칸이 없다"); return }
+        field.tap(); field.typeText("저장 실패 시험")
+        XCTAssertTrue(tapButton("저장"))
+        XCTAssertTrue(app.alerts["저장하지 못했어요"].waitForExistence(timeout: 3), "저장이 실패했는데 알리지 않는다")
+        snap("save-failed-alert")
+        app.alerts.buttons["확인"].tap(); sleep(1)
+        XCTAssertNotNil(formField("오늘 하루 어땠어요?"), "저장 실패 뒤 편집 화면이 닫혀 적은 내용이 사라졌다")
+    }
+
     // MARK: 자유 연습·미니게임·정규게임: 빈 채로도 저장되고 기록 탭에 종류가 남는다
 
     func test_practice_and_games_save() {

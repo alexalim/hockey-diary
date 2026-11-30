@@ -216,7 +216,6 @@ struct RoutineLiveActivity: Widget {
     }
 }
 
-@main
 /// 경기 점수판: 잠금 화면에 "펭귄스 3 : 2 베어스 · 2P"와 흐른 시간.
 struct ScoreLiveActivity: Widget {
     var body: some WidgetConfiguration {
@@ -308,6 +307,8 @@ struct ActivityFamilySwitch<Medium: View, Small: View>: View {
     }
 }
 
+// 진입점은 반드시 이 묶음이어야 한다. 위젯 하나에 @main 을 붙이면 그 하나만 등록된다(scripts/check_widget_main.sh 가 막는다).
+@main
 struct MahadaWidgets: WidgetBundle {
     var body: some Widget {
         WeekWidget()

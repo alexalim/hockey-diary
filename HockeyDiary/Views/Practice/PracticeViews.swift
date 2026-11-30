@@ -213,13 +213,18 @@ struct RoutineRunView: View {
         // 다음 드릴로 넘어갈 땐 +1과 다른 묵직한 진동.
         .sensoryFeedback(.impact(weight: .heavy), trigger: run.index)
         .onAppear {
+            // 화면이 잠기면 앱이 멈춰 음성 안내(1분 남았어요·끝)가 안 나온다. 연습 중엔 자동 잠금을 끈다.
+            UIApplication.shared.isIdleTimerDisabled = true
             resetForCurrent()
             if let state = activityState { RoutineActivity.shared.start(routineName: run.routine?.name ?? "드릴", state: state) }
         }
         .onChange(of: run.index) { _, _ in pushActivity() }
         .onChange(of: timerOn) { _, _ in pushActivity() }
         .onChange(of: count) { _, _ in pushActivity() }
-        .onDisappear { RoutineActivity.shared.end() }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            RoutineActivity.shared.end()
+        }
     }
 
     /// 잠금 화면·다이내믹 아일랜드에 보여 줄 지금 상태. 드릴이 끝났으면 nil.
