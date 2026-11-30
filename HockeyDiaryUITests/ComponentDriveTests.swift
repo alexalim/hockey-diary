@@ -855,9 +855,12 @@ final class ComponentDriveTests: XCTestCase {
         let kb = app.keyboards.firstMatch
         guard kb.exists else { return }
         // 키 이름으로 찾는다. 위치(마지막 키)로 찾으면 한글 키보드에선 마이크를 눌러 안 닫혔다.
+        // 앱이 키보드 위에 두는 '키보드 닫기'를 먼저 누른다(기록 화면). 없으면 키보드 키 이름으로.
+        let close = app.buttons["키보드 닫기"]
+        if close.exists && close.isHittable { close.tap(); sleep(1) }
         let names = ["완료", "Done", "done", "확인", "return", "Return", "리턴", "이동", "다음"]
         let key = kb.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", names, names)).firstMatch
-        if key.exists { key.tap(); sleep(1) }
+        if kb.exists && key.exists { key.tap(); sleep(1) }
         // 그래도 남아 있으면(여러 줄 칸의 리턴은 줄바꿈만 한다) 키보드 위쪽 빈 곳을 아래로 끌어 내린다.
         if kb.exists {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))

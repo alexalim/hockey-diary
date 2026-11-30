@@ -248,6 +248,17 @@ struct SessionEditorView: View {
         }
         .navigationTitle(isNew ? "\(type.title) 기록" : "기록 고치기")
         .navigationBarTitleDisplayMode(.inline)
+        // 메모 칸은 여러 줄이라 리턴이 줄바꿈만 해서, 키보드를 닫을 방법이 없었다(아래 링크장 칸이 가려졌다).
+        // 끌어 내리면 닫히고, 키보드 위에 '키보드 닫기'도 둔다.
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("키보드 닫기") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 // 점수판 결과는 이 화면에만 남아 있다(점수판은 끝내면 지워진다). 닫기 전에 묻는다.
