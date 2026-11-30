@@ -892,17 +892,19 @@ final class ComponentDriveTests: XCTestCase {
         snap("coach-4-lineup-carried")
     }
 
-    // MARK: 시작 화면: 켜자마자 링크장 그림·이름이 보이고, 누르면 바로 홈으로
+    // MARK: 시작 화면: 켜자마자 로딩 그림이 보이고, 누를 때까지 기다렸다가 누르면 홈으로
+    // 테스트 계층: E2E — 실제 앱을 시작 화면부터 띄워 '안 누르면 그대로, 누르면 홈'을 본다.
 
     func test_splash_then_home() {
         app.terminate()
         app.launchArguments.removeAll { $0 == "-skipSplash" }
-        app.launchArguments.append("-holdSplash")
         app.launch()
         let splash = app.descendants(matching: .any)["splash"]
         XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
         sleep(1); snap("splash-1-start")
-        // 누르면 바로 홈으로(저절로 넘어가기 전에)
+        // 안 누르면 넘어가지 않는다("누르면 시작"이라고 써 놓고 저절로 넘어갔다 — 빌드 105)
+        sleep(4)
+        XCTAssertTrue(splash.exists, "누르지 않았는데 시작 화면이 저절로 넘어갔다")
         splash.tap()
         XCTAssertTrue(splash.waitForNonExistence(timeout: 1.5), "시작 화면을 눌러도 안 넘어간다")
         snap("splash-2-home")
