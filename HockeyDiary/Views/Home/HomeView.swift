@@ -61,12 +61,13 @@ struct HomeView: View {
                 // 팀·뭐할까는 하단 탭에서 빠져 여기로 왔다. 다른 카드(다음 경기·운동·오늘 할 일)에 밀려 첫 화면 밖으로
                 // 내려가면 '없어졌다'고 느낀다(빌드 80 실기기). 그래서 인사말 바로 아래 맨 위에 둔다.
                 if useMode.shows(.teams) { shortcutRow }
+                // 워치·가민이 잰 운동이 아직 기록에 없으면 묻는다(알림을 놓친 경우에도 보이게).
+                // 쓰는 방식 질문보다 위에 둔다. 질문 카드가 커져(모드 선택) 이 카드가 첫 화면 밖으로 밀렸다.
+                unloggedWorkoutCard
                 // 처음 온 사람(기록 없음)에겐 실력 질문을 먼저. 아래에 두면 퀘스트·몸 상태에 밀려 안 보였다.
                 if sessions.isEmpty { levelCard }
                 // 입문 전: 0회·60분 퀘스트·연마 같은 '이미 타는 사람' 카드 대신 첫 빙판까지 할 일.
                 if intro { FirstIceCard { openFirstIce($0) } }
-                // 워치·가민이 잰 하키가 아직 기록에 없으면 묻는다(알림을 놓친 경우에도 보이게).
-                unloggedWorkoutCard
                 if useMode.shows(.nextGame) { nextGameHero }
                 // 데일리 기록: 하키 안내(경기·목표) 대신 오늘 일기 카드.
                 if useMode.shows(.hockeyEntries) { promptCard } else { journalCard }
