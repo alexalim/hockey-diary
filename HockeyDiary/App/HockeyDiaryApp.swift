@@ -35,19 +35,11 @@ struct HockeyDiaryApp: App {
                 RootView()
                     .tint(Theme.accent)
                 if showingSplash {
-                    // 누르면 바로 넘어간다. 안 눌러도 잠시 뒤 저절로.
+                    // "누르면 시작": 누를 때까지 기다린다(저절로 넘어가지 않는다).
                     SplashView { dismissSplash() }
                         .transition(.opacity)
                         .zIndex(1)
                 }
-            }
-            .task {
-                // 시작 화면에서 이어 받아 잠깐 보여 준 뒤 사라진다. 그동안 뒤의 홈은 이미 그려져 있다.
-                // UI 시험은 `-holdSplash`로 저절로 넘어가지 않게 해 '누르면 넘어감'만 본다
-                // (앱이 한가해질 때까지 기다리는 시험 시작이 2초를 넘겨 그림을 못 보고 지나갔다).
-                guard !ProcessInfo.processInfo.arguments.contains("-holdSplash") else { return }
-                try? await Task.sleep(for: .milliseconds(2500))
-                dismissSplash()
             }
         }
         .modelContainer(container)
@@ -77,7 +69,7 @@ struct SplashView: View {
     private static let frames = (0..<4).map { String(format: "splash-%02d", $0) }
     /// 그림 가장자리 색(#03215B). 바탕을 같게 칠해 네모 경계가 안 보이게 한다. 실행 화면(LaunchBackground)도 같은 색.
     private static let edge = Color(hex: 0x03215B)
-    /// 한 장에 머무는 시간. 네 장(로딩 막대 20%→100%)을 자동으로 넘어가기(2.5초) 전에 한 번 다 보여 준다.
+    /// 한 장에 머무는 시간. 네 장(로딩 막대 20%→100%)을 2초 동안 한 번 보여 준다.
     private static let step: TimeInterval = 0.5
     @State private var start = Date()
 
