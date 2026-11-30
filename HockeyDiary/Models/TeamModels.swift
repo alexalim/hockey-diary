@@ -58,6 +58,8 @@ final class TeamEvent {
     var memo: String = ""
     var lineupJSON: String = "{}"
     var attendanceJSON: String = "{}"
+    /// 점수판에서 고른 득점자: 팀원 id → 골 수.
+    var goalsJSON: String = "{}"
     /// 이 일정으로 만든 경기 기록.
     var sessionID: UUID?
     var createdAt: Date = Date()
@@ -82,6 +84,11 @@ final class TeamEvent {
     var attendance: AttendanceSheet {
         get { AttendanceSheet.decode(attendanceJSON) }
         set { attendanceJSON = newValue.encode() }
+    }
+
+    var goals: [UUID: Int] {
+        get { GoalTally.decode(goalsJSON) }
+        set { goalsJSON = GoalTally.encode(newValue) }
     }
 
     var title: String { kind.title + (opponent.isEmpty ? "" : " vs \(opponent)") }

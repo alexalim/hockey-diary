@@ -12,6 +12,8 @@ public struct Scoreboard: Codable, Hashable, Sendable {
         public var period: Int
         public var at: Date
         public var credit: Credit
+        /// 팀 명단에서 고른 득점자. 꼭 옵셔널로 둔다: 이 칸이 없던 판(빌드 103 이하)이 저장한 경기 중 점수판도 읽혀야 한다.
+        public var scorerID: UUID?
     }
 
     public var teamName: String
@@ -39,6 +41,10 @@ public struct Scoreboard: Codable, Hashable, Sendable {
     public var them: Int { goals.filter { $0.side == .them }.count }
     public var myGoals: Int { goals.filter { $0.credit == .myGoal }.count }
     public var myAssists: Int { goals.filter { $0.credit == .myAssist }.count }
+    /// 팀원별 골 수(명단에서 고른 것만).
+    public var scorers: [UUID: Int] {
+        goals.reduce(into: [:]) { t, g in if g.side == .us, let id = g.scorerID { t[id, default: 0] += 1 } }
+    }
 
     public static func periodTitle(_ p: Int) -> String { p >= lastPeriod ? "연장" : "\(p)P" }
     public var periodTitle: String { Self.periodTitle(period) }
@@ -51,6 +57,14 @@ public struct Scoreboard: Codable, Hashable, Sendable {
     public mutating func creditLastGoal(_ credit: Credit) {
         guard let i = goals.lastIndex(where: { $0.side == .us }) else { return }
         goals[i].credit = credit
+        goals[i].scorerID = nil
+    }
+
+    /// 방금 넣은 우리 골을 명단의 팀원이 넣었다. 내 골·어시는 아니다.
+    public mutating func creditLastGoal(scorer: UUID) {
+        guard let i = goals.lastIndex(where: { $0.side == .us }) else { return }
+        goals[i].credit = .other
+        goals[i].scorerID = scorer
     }
 
     /// 잘못 누른 것 되돌리기: 그 편의 가장 최근 골을 뺀다. 없으면 그대로.

@@ -12,6 +12,7 @@ struct ScoreboardView: View {
     @Environment(AppJumper.self) private var jumper: AppJumper?
     @Query(sort: \TeamEvent.at) private var events: [TeamEvent]
     @Query(sort: \Team.createdAt) private var teams: [Team]
+    @Query(sort: \TeamMember.createdAt) private var allMembers: [TeamMember]
     @State private var store = ScoreboardStore.shared
 
     // 시작 전 입력
@@ -111,6 +112,41 @@ struct ScoreboardView: View {
 
     // MARK: - 경기 중
 
+    /// 팀 일정에서 연 경기면 그 팀 명단(참석한 사람 먼저). 일정 없이 열었으면 비어 있고, 득점자는 묻지 않는다.
+    private var roster: [TeamMember] {
+        guard let id = store.current?.eventID, let e = events.first(where: { $0.id == id }) else { return [] }
+        let sheet = e.attendance
+        let mine = allMembers.filter { $0.teamID == e.teamID && $0.isActive }
+        return mine.filter { sheet[$0.id] == .going } + mine.filter { sheet[$0.id] != .going }
+    }
+
+    /// "민수 2 · 지훈 1"
+    private func scorerLine(_ b: Scoreboard) -> String? {
+        let names = Dictionary(uniqueKeysWithValues: allMembers.map { ($0.id, $0.name) })
+        let parts = b.scorers.sorted { $0.value > $1.value }.compactMap { k, v in names[k].map { "\($0) \(v)" } }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// 명단에서 득점자 고르기. 가로로 밀어 본다(장갑 낀 손으로 한 번에 누르게 크게).
+    private var rosterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(roster) { m in
+                    Button {
+                        store.change { $0.creditLastGoal(scorer: m.id) }
+                        withAnimation { askingCredit = false }
+                    } label: {
+                        Text(m.display).font(.subheadline.bold()).foregroundStyle(Theme.title)
+                            .padding(.horizontal, 12).frame(minHeight: 40)
+                            .background(Theme.cobaltSoft, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("득점 \(m.name)")
+                }
+            }
+        }
+    }
+
     private func boardView(_ b: Scoreboard) -> some View {
         Group {
             if landscape {
@@ -154,9 +190,13 @@ struct ScoreboardView: View {
                     creditButton("내가 넣음", .myGoal)
                     creditButton("내 어시", .myAssist)
                     creditButton("다른 사람", .other)
+                    if !roster.isEmpty { rosterChips }
                 } else {
                     if b.myGoals + b.myAssists > 0 {
                         Text("내 골 \(b.myGoals) · 어시 \(b.myAssists)").font(.subheadline.bold()).foregroundStyle(Theme.title)
+                    }
+                    if let line = scorerLine(b) {
+                        Text(line).font(.caption.bold()).foregroundStyle(Theme.title).lineLimit(2)
                     }
                     Text("누르면 +1 · 길게 누르면 −1").font(.caption2).foregroundStyle(Theme.inkSecondary)
                 }
@@ -194,6 +234,9 @@ struct ScoreboardView: View {
                 if b.myGoals + b.myAssists > 0 {
                     Text("내 골 \(b.myGoals) · 내 어시 \(b.myAssists)").font(.subheadline.bold()).foregroundStyle(Theme.title)
                 }
+                if let line = scorerLine(b) {
+                    Text("득점 " + line).font(.subheadline.bold()).foregroundStyle(Theme.title).accessibilityIdentifier("scorers")
+                }
                 Text("칸을 누르면 +1, 길게 누르면 하나 빼요.").font(.caption).foregroundStyle(Theme.inkSecondary)
             }
             Button { confirmingFinish = true } label: { Text("끝내고 기록하기") }
@@ -212,6 +255,7 @@ struct ScoreboardView: View {
                 creditButton("내 어시", .myAssist)
                 creditButton("다른 사람", .other)
             }
+            if !roster.isEmpty { rosterChips }
         }
         .transition(.opacity)
     }
@@ -259,6 +303,11 @@ struct ScoreboardView: View {
 
     private func finish() {
         guard let b = store.current else { return }
+        // 고른 득점자는 일정에 남긴다(점수판은 끝내면 지워진다). 경기 리뷰를 저장하지 않고 나가도 골은 남는다.
+        if let id = b.eventID, let e = events.first(where: { $0.id == id }) {
+            e.goals = b.scorers
+            e.modelContext?.saveOrReport()
+        }
         store.finish()
         // 점수판 시트를 닫고 같은 점수로 경기 리뷰를 연다(RootView가 시트를 바꿔 끼운다).
         jumper?.go(.entry(.scoreResult(b)))

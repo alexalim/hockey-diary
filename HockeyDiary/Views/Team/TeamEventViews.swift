@@ -233,6 +233,10 @@ struct TeamEventView: View {
     private var sessionCard: some View {
         Card {
             CardHeader(title: "경기 기록", systemImage: "figure.hockey")
+            let goals = event.goals.sorted { $0.value > $1.value }.compactMap { k, v in names[k].map { "\($0) \(v)골" } }
+            if !goals.isEmpty {
+                Text("득점 · " + goals.joined(separator: ", ")).font(.subheadline.bold()).foregroundStyle(Theme.title)
+            }
             if event.sessionID != nil {
                 Text("이 일정으로 만든 기록이 있어요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
             } else {

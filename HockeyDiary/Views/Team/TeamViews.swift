@@ -29,6 +29,11 @@ struct TeamView: View {
     private var events: [TeamEvent] { allEvents.filter { $0.teamID == team?.id } }
     private var upcoming: [TeamEvent] { events.filter { $0.at >= Calendar.current.startOfDay(for: Date()) } }
     private var past: [TeamEvent] { events.filter { $0.at < Calendar.current.startOfDay(for: Date()) }.reversed() }
+    /// 이 팀 일정에서 점수판으로 고른 골 합계.
+    private func goals(_ m: TeamMember) -> String? {
+        let n = events.reduce(0) { $0 + ($1.goals[m.id] ?? 0) }
+        return n == 0 ? nil : "\(n)골"
+    }
     /// 팀원별 출석(지난 일정 기준). 누가 꾸준히 오는지 라인업 짤 때 본다.
     private func attendance(_ m: TeamMember) -> CoachTools.AttendanceRecord {
         CoachTools.attendance(of: m.id, joinedAt: m.createdAt, events: events.map { ($0.at, $0.attendance) }, now: Date())
@@ -130,7 +135,8 @@ struct TeamView: View {
                                 Text(m.display).foregroundStyle(Theme.title)
                                 if m.isGuest { StatusTag(text: "용병") }
                                 Spacer()
-                                if let t = attendance(m).text {
+                                let t = [attendance(m).text, goals(m)].compactMap({ $0 }).joined(separator: " · ")
+                                if !t.isEmpty {
                                     Text(t).font(.caption.monospacedDigit()).foregroundStyle(Theme.inkSecondary)
                                         .accessibilityIdentifier("출석-\(m.name)")
                                 }

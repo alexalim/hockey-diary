@@ -151,6 +151,18 @@ public struct AttendanceSheet: Codable, Equatable, Sendable {
     public static func decode(_ json: String) -> AttendanceSheet { (try? JSONDecoder().decode(AttendanceSheet.self, from: Data(json.utf8))) ?? AttendanceSheet() }
 }
 
+/// 일정 하나에서 팀원별 골 수(점수판에서 고른 득점자). 일정에 글로 저장한다.
+public enum GoalTally {
+    public static func encode(_ t: [UUID: Int]) -> String {
+        let m = Dictionary(uniqueKeysWithValues: t.map { ($0.key.uuidString, $0.value) })
+        return (try? String(data: JSONEncoder().encode(m), encoding: .utf8)) ?? "{}"
+    }
+    public static func decode(_ json: String) -> [UUID: Int] {
+        guard let m = try? JSONDecoder().decode([String: Int].self, from: Data(json.utf8)) else { return [:] }
+        return Dictionary(uniqueKeysWithValues: m.compactMap { k, v in UUID(uuidString: k).map { ($0, v) } })
+    }
+}
+
 /// 일정 공유 글(카톡용).
 public enum TeamText {
     public static func event(teamName: String, title: String, when: String, rink: String, opponent: String,

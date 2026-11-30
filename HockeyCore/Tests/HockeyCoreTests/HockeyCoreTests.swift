@@ -1378,6 +1378,48 @@ final class ScoreboardTests: XCTestCase {
 }
 
 
+// 테스트 계층: Unit — 점수판 득점자(팀 명단에서 고른 사람): 누가 몇 골인지, 빌드 103 이 저장한 점수판도 그대로 읽힌다.
+final class ScoreboardScorerTests: XCTestCase {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testScorerTally() {
+        let a = UUID(), b = UUID()
+        var s = Scoreboard(teamName: "펭귄스", opponent: "베어스", startedAt: t0)
+        s.score(.us, at: t0); s.creditLastGoal(scorer: a)
+        s.score(.us, at: t0); s.creditLastGoal(scorer: b)
+        s.score(.them, at: t0)
+        s.score(.us, at: t0); s.creditLastGoal(scorer: a)
+        s.score(.us, at: t0); s.creditLastGoal(.myGoal)
+        XCTAssertEqual(s.scorers, [a: 2, b: 1])
+        XCTAssertEqual(s.myGoals, 1, "내 골은 따로 센다")
+        XCTAssertEqual(s.goals[0].credit, .other, "팀원이 넣은 골은 내 골·어시가 아니다")
+        // 내가 넣음으로 바꾸면 고른 팀원은 지운다.
+        s.creditLastGoal(.myGoal)
+        XCTAssertEqual(s.scorers, [a: 2, b: 1])
+        s.undo(.us); s.undo(.us)
+        XCTAssertEqual(s.scorers, [a: 1, b: 1])
+    }
+
+    // 빌드 103 이 경기 중에 저장한 점수판(득점자 칸 없음)을 읽어도 경기가 사라지지 않는다.
+    func testDecodesBoardSavedBeforeScorers() throws {
+        var old = Scoreboard(teamName: "펭귄스", opponent: "베어스", startedAt: t0)
+        old.score(.us, at: t0); old.creditLastGoal(.myGoal)
+        var json = String(data: try JSONEncoder().encode(old), encoding: .utf8)!
+        json = json.replacingOccurrences(of: #","scorerID":null"#, with: "")
+        XCTAssertFalse(json.contains("scorerID"))
+        let back = try JSONDecoder().decode(Scoreboard.self, from: Data(json.utf8))
+        XCTAssertEqual(back.us, 1); XCTAssertEqual(back.myGoals, 1)
+        XCTAssertTrue(back.scorers.isEmpty)
+    }
+
+    func testGoalTallyRoundTrip() {
+        let a = UUID()
+        XCTAssertEqual(GoalTally.decode(GoalTally.encode([a: 3])), [a: 3])
+        XCTAssertEqual(GoalTally.decode(""), [:])
+    }
+}
+
+
 // 테스트 계층: Unit — 코치 도구: 명단 붙여 넣기, 매주 반복, 지난 라인업 이어 쓰기.
 final class CoachToolsTests: XCTestCase {
     func testParseRosterShapes() {

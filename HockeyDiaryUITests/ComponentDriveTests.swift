@@ -810,6 +810,43 @@ final class ComponentDriveTests: XCTestCase {
         snap("coach-attendance")
     }
 
+    // 테스트 계층: E2E — 코치: 팀 일정에서 연 점수판은 득점자를 명단에서 고르고, 끝내면 일정에 골이 남는다.
+    func test_scoreboard_pick_scorer_from_roster() {
+        relaunch(with: "-ui-demo")
+        openTeam()
+        guard let ev = find("강남 베어스") else { XCTFail("예시 일정이 없다"); return }
+        ev.tap(); sleep(1)
+        guard let open = find("점수판 열기") else { XCTFail("일정에 점수판 열기가 없다"); return }
+        open.tap()
+        XCTAssertTrue(tapButton("경기 시작"), "경기 시작 버튼이 없다"); sleep(1)
+        let us = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '우리 '")).firstMatch
+        XCTAssertTrue(us.waitForExistence(timeout: 5) && us.isHittable, "우리 점수 칸을 누를 수 없다")
+        us.tap()
+        let minsu = app.buttons["득점 민수"]
+        XCTAssertTrue(minsu.waitForExistence(timeout: 3), "가로에서 명단으로 득점자를 고를 수 없다")
+        snap("scorer-1-landscape-pick")
+        minsu.tap()
+        us.tap()
+        let jihun = app.buttons["득점 지훈"]
+        XCTAssertTrue(jihun.waitForExistence(timeout: 3), "두 번째 골에서도 명단이 안 뜬다")
+        jihun.tap()
+        us.tap()
+        XCTAssertTrue(app.buttons["득점 민수"].waitForExistence(timeout: 3)); app.buttons["득점 민수"].tap()
+        XCTAssertTrue(tapButton("세로로"))
+        XCTAssertNotNil(find("득점 민수 2 · 지훈 1", swipes: 0), "세로 점수판에 득점자 합계가 없다")
+        snap("scorer-2-portrait")
+
+        XCTAssertTrue(tapButton("끝내고 기록하기"))
+        let confirm = app.buttons["네, 끝내기"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3)); confirm.tap(); sleep(2)
+        // 경기 리뷰는 저장하지 않고 닫아도 골은 일정에 남는다.
+        tapButton("닫기"); sleep(1)
+        for t in ["나가기", "저장하지 않고 닫기", "버리기"] where app.buttons[t].exists { app.buttons[t].tap(); break }
+        sleep(1)
+        XCTAssertNotNil(find("민수 2골"), "일정 화면에 득점자가 안 남았다")
+        snap("scorer-3-event")
+    }
+
     func test_coach_roster_repeat_lineup() {
         openTeam()
         guard let name = formField("팀 이름 (예: 목동 펭귄스)") else { XCTFail("팀 이름 칸이 없다"); return }
