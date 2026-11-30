@@ -29,6 +29,9 @@ jobs:
             echo "::error::Xcode 26 이상이 필요합니다 (현재 $major)"; exit 1
           fi
 
+      - name: 위젯 확장 진입점이 위젯 묶음인지 확인
+        run: bash scripts/check_widget_main.sh
+
       - name: 판단 로직 단위 테스트 (Unit)
         working-directory: HockeyCore
         run: swift test

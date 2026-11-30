@@ -601,6 +601,56 @@ final class ComponentDriveTests: XCTestCase {
         snap("score-2-review")
     }
 
+    /// 점수판을 시작해 우리 골을 n번(모두 '다른 사람') 넣고 끝내기까지. 경기 리뷰가 열린 상태로 돌아온다.
+    private func playScoreboard(kind: String? = nil, goals: Int) {
+        XCTAssertTrue(newRecord("경기 점수판"))
+        if let kind { app.buttons[kind].firstMatch.tap() }
+        XCTAssertTrue(tapButton("경기 시작"), "경기 시작 버튼이 없다")
+        let us = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '우리 '")).firstMatch
+        XCTAssertTrue(us.waitForExistence(timeout: 5), "우리 점수 칸이 없다")
+        for _ in 0..<goals {
+            us.tap()
+            let other = app.buttons["다른 사람"]
+            if other.waitForExistence(timeout: 2) { other.tap() }
+        }
+        XCTAssertTrue(tapButton("끝내고 기록하기"))
+        let confirm = app.buttons["네, 끝내기"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3), "끝낼지 묻지 않는다"); confirm.tap()
+        sleep(1)
+    }
+
+    // MARK: 점수판을 끝낸 뒤 경기 리뷰를 실수로 닫아도 경기가 사라지지 않는다(쓸어 내림은 막고, 닫기는 묻는다)
+    // 테스트 계층: E2E — 끝내기 → 리뷰 시트 쓸어 내림/닫기 → 리뷰가 남아 있거나 확인을 묻는다.
+
+    func test_scoreboard_review_is_not_lost_on_close() {
+        playScoreboard(goals: 1)
+        XCTAssertNotNil(find("점수판으로 채웠어요(1 : 0)", swipes: 0), "경기 리뷰가 안 열렸다")
+        app.navigationBars.firstMatch.swipeDown(velocity: .fast); sleep(1)
+        XCTAssertNotNil(find("점수판으로 채웠어요(1 : 0)", swipes: 0), "리뷰를 쓸어 내리자 점수판 경기가 통째로 사라졌다")
+        XCTAssertTrue(tapButton("닫기"))
+        XCTAssertTrue(app.buttons["기록하지 않고 닫기"].waitForExistence(timeout: 3), "닫기를 눌러도 점수가 사라진다고 묻지 않는다")
+        snap("score-review-close-confirm")
+        app.buttons["계속 기록하기"].firstMatch.tap(); sleep(1)
+        XCTAssertNotNil(find("점수판으로 채웠어요(1 : 0)", swipes: 0), "계속 기록하기를 눌렀는데 리뷰가 닫혔다")
+    }
+
+    // MARK: 미니게임 점수판 결과도 저장된다(예전엔 '채웠어요'라고 보여 주고 저장 때 버렸다)
+    // 테스트 계층: E2E — 미니게임 점수판 2:0 → 저장 → 기록 상세에 스코어가 보인다.
+
+    func test_minigame_scoreboard_keeps_score() {
+        playScoreboard(kind: "미니게임", goals: 2)
+        XCTAssertNotNil(find("점수판으로 채웠어요(2 : 0)", swipes: 0), "미니게임 리뷰에 점수판 값이 안 채워졌다")
+        XCTAssertTrue(tapButton("저장"))
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "저장 완료 화면이 안 떴다")
+        XCTAssertTrue(tapButton("닫기"))
+        sleep(1)
+        tab("기록")
+        guard let row = find("미니게임", swipes: 3) else { XCTFail("기록 탭에 미니게임 기록이 없다"); return }
+        row.tap(); sleep(1)
+        XCTAssertNotNil(find("스코어 2 : 0", swipes: 3), "미니게임 기록에 점수판 스코어가 저장되지 않았다")
+        snap("minigame-score-detail")
+    }
+
     // MARK: 가로로 보기: 점수판만 돌려 그린다. 캡처로 화면 전체가 그려지는지 보고, 돌린 화면에서도 누르면 오른다.
 
     func test_scoreboard_landscape_view() {
