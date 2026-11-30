@@ -75,13 +75,19 @@ struct SplashView: View {
     var onTap: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let frames = (0..<4).map { String(format: "splash-%02d", $0) }
-    private static let top = Color(hex: 0x0A2A6D), bottom = Color(hex: 0x072461)
+    /// 그림 가장자리 색(#03215B). 바탕을 같게 칠해 네모 경계가 안 보이게 한다. 실행 화면(LaunchBackground)도 같은 색.
+    private static let edge = Color(hex: 0x03215B)
+    /// 한 장에 머무는 시간. 네 장(로딩 막대 20%→100%)을 자동으로 넘어가기(2.5초) 전에 한 번 다 보여 준다.
+    private static let step: TimeInterval = 0.5
+    @State private var start = Date()
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Self.top, Self.bottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            TimelineView(.animation(minimumInterval: 0.18, paused: reduceMotion)) { ctx in
-                let n = reduceMotion ? 0 : Int(ctx.date.timeIntervalSinceReferenceDate / 0.18) % Self.frames.count
+            Self.edge.ignoresSafeArea()
+            // 로딩 막대가 차오르는 그림이라 되감아 반복하면 막대가 줄었다 늘었다 한다. 한 번 재생하고 마지막(가득 참)에 멈춘다.
+            TimelineView(.animation(minimumInterval: Self.step, paused: reduceMotion)) { ctx in
+                let n = reduceMotion ? Self.frames.count - 1
+                    : min(Self.frames.count - 1, max(0, Int(ctx.date.timeIntervalSince(start) / Self.step)))
                 Image(Self.frames[n])
                     .resizable()
                     .scaledToFit()
