@@ -192,6 +192,25 @@ final class ComponentDriveTests: XCTestCase {
         snap("goal-progress")
     }
 
+    // MARK: 시간 재기: 성장 탭에서 8자 크로스오버 시간을 적으면 최고·최근이 보인다
+    // 테스트 계층: E2E — 기록 하나를 남겨(빈 성장 탭은 예시 카드뿐) → 시간 재기에 12.4초 직접 입력 → 카드에 '최고 12.4초'.
+
+    func test_time_trial_manual_entry_shows_best() {
+        XCTAssertTrue(newRecord("자유 연습"))
+        XCTAssertTrue(tapButton("저장"))
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5))
+        tapButton("닫기")
+        tab("성장")
+        guard let measure = find("8자 크로스오버 재기", swipes: 12) else { XCTFail("성장 탭에 시간 재기가 없다"); return }
+        measure.tap(); sleep(1)
+        guard let field = formField("잰 시간(초), 예: 12.4") else { XCTFail("직접 적기 칸이 없다"); return }
+        field.tap(); field.typeText("12.4")
+        XCTAssertTrue(tapButton("저장"))
+        sleep(1)
+        XCTAssertNotNil(find("최고 12.4초", swipes: 4), "잰 시간이 카드에 안 보인다")
+        snap("time-trial-best")
+    }
+
     // MARK: 드릴: 고르기 → 세기 → 끝내고 저장 → 최근 드릴에 남음
 
     func test_drill_run_is_logged() {

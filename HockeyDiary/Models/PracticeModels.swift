@@ -157,3 +157,23 @@ enum GoalStore {
         return g
     }
 }
+
+/// 시간으로 잰 스케이팅 과제 한 번(TimeTrial). 짧을수록 좋다.
+@Model
+final class TimeTrialRecord {
+    var id: UUID = UUID()
+    /// TimeTrial rawValue
+    var trialKey: String = ""
+    var seconds: Double = 0
+    var at: Date = Date()
+    var note: String = ""
+
+    init(trial: TimeTrial, seconds: Double, at: Date = Date()) {
+        self.id = UUID()
+        self.trialKey = trial.rawValue
+        self.seconds = seconds
+        self.at = at
+    }
+
+    var record: TimeTrial.Record { .init(seconds: seconds, at: at) }
+}

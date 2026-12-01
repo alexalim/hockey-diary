@@ -68,6 +68,7 @@ struct GrowthView: View {
                 SleepGrowthCard(samples: samples, periodTitle: period.longTitle)
                 CycleGrowthCard(sessions: periodSessions.map { (at: $0.startsAt, fatigue: $0.fatigue) }, periodTitle: period.longTitle)
                 practiceCard
+                TimeTrialCard()
                 NavigationLink { AISummaryView() } label: {
                     Card {
                         Label("AI로 돌아보기", icon: "sparkles").font(.headline).foregroundStyle(Theme.title)

@@ -76,6 +76,20 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(GoalStore.progress(g, sessions: all).done, 1, "기록을 지우면 진척도 줄어든다(따로 센 숫자가 없다)")
     }
 
+    // 시간 재기 기록이 저장되고, 과제별로 모아 최고·변화가 나온다.
+    func testTimeTrialRecordsPersistPerTrial() throws {
+        let day: TimeInterval = 86_400
+        context.insert(TimeTrialRecord(trial: .figure8, seconds: 14.0, at: Date().addingTimeInterval(-14 * day)))
+        context.insert(TimeTrialRecord(trial: .figure8, seconds: 12.8, at: Date()))
+        context.insert(TimeTrialRecord(trial: .proAgility, seconds: 6.1, at: Date()))
+        try context.save()
+        let all = try context.fetch(FetchDescriptor<TimeTrialRecord>())
+        let f8 = TimeTrial.summary(all.filter { $0.trialKey == TimeTrial.figure8.rawValue }.map(\.record))
+        XCTAssertEqual(f8?.best, 12.8)
+        XCTAssertEqual(f8?.count, 2)
+        XCTAssertEqual(f8.map(TimeTrial.changeText), "처음보다 1.2초 빨라졌어요.")
+    }
+
     func testJournalWithoutHockey() throws {
         let j = DailyJournal(entryDate: Date())
         j.body = "업무가 바빴고 연인과 다퉜다."
