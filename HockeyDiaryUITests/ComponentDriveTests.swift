@@ -326,8 +326,8 @@ final class ComponentDriveTests: XCTestCase {
         sleep(1); snap("locker-open-skate-filled")   // 빈 윤곽 대신 스케이트 그림이 올라와야 한다
     }
 
-    // MARK: 락커: 스틱을 등록하면 오른쪽 세로 칸에 길게 선다(빌드 123 피드백: 너무 작아 안 보였다)
-    // 테스트 계층: E2E — 스틱 등록 → 락커 칸이 '1개' → 캡처로 세로 스틱 확인.
+    // MARK: 락커: 스틱을 등록하면 오른쪽 세로 칸에 그림이 올라온다(빌드 123 피드백: 너무 작아 안 보였다 — 세로 그림 받는 중)
+    // 테스트 계층: E2E — 스틱 등록 → 락커 칸이 '1개' → 캡처로 그림 확인.
 
     func test_stick_register_shows_standing_stick() {
         tab("락커")
