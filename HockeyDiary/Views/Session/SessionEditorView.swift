@@ -57,6 +57,7 @@ struct SessionEditorView: View {
     @State private var moodAfter: Int?
     @State private var fatigue: Int?
     @State private var learnedToday: String
+    @State private var wentWell: String
     @State private var coachNotes: String
     @State private var selfRating: Int?
     @State private var nextGoal: String
@@ -129,6 +130,7 @@ struct SessionEditorView: View {
         _moodAfter = State(initialValue: nil)
         _fatigue = State(initialValue: nil)
         _learnedToday = State(initialValue: "")
+        _wentWell = State(initialValue: "")
         _coachNotes = State(initialValue: "")
         _selfRating = State(initialValue: nil)
         _nextGoal = State(initialValue: "")
@@ -166,6 +168,7 @@ struct SessionEditorView: View {
         _moodAfter = State(initialValue: session.moodAfter)
         _fatigue = State(initialValue: session.fatigue)
         _learnedToday = State(initialValue: session.learnedToday)
+        _wentWell = State(initialValue: session.wentWell)
         _coachNotes = State(initialValue: session.coachNotes)
         _selfRating = State(initialValue: session.selfRating)
         _nextGoal = State(initialValue: session.nextGoal)
@@ -203,7 +206,7 @@ struct SessionEditorView: View {
     private var canSave: Bool {
         if type.isGame && attempts.contains(where: { $0.tried == nil }) { return false }
         if type == .lesson {
-            let hasMemo = ![coachNotes, learnedToday, nextGoal].allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            let hasMemo = ![coachNotes, learnedToday, wentWell, nextGoal].allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             return !learnings.isEmpty || hasMemo
         }
         return true
@@ -506,6 +509,8 @@ struct SessionEditorView: View {
     private var notesSection: some View {
         Section {
             TextField("오늘의 배움 한 줄", text: $learnedToday, axis: .vertical)
+            // 잘한 것을 따로 묻는다(안 된 것만 적으면 기록이 반성문이 된다).
+            TextField("오늘 잘한 것 하나", text: $wentWell, axis: .vertical)
             if expanded && type == .lesson {
                 if preset.showsCoachNotes { TextField("코치 메모", text: $coachNotes, axis: .vertical) }
                 TextField("다음 목표", text: $nextGoal, axis: .vertical)
@@ -936,6 +941,7 @@ struct SessionEditorView: View {
         target.moodAfter = moodAfter
         target.fatigue = fatigue
         target.learnedToday = learnedToday
+        target.wentWell = wentWell
         target.coachNotes = type == .lesson ? coachNotes : target.coachNotes
         target.selfRating = type == .lesson ? selfRating : target.selfRating
         target.nextGoal = nextGoal

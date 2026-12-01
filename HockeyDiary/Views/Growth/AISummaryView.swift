@@ -74,7 +74,7 @@ struct AISummaryView: View {
                 learned: s.learnings.compactMap { $0.skill?.name },
                 tried: s.attempts.filter(\.tried).compactMap { a in a.skill.map { (skill: $0.name, outcome: a.outcome) } },
                 untried: s.attempts.filter { !$0.tried }.compactMap { $0.skill?.name },
-                notes: [s.learnedToday, s.coachNotes, s.review, s.nextGoal].filter { !$0.isEmpty }.joined(separator: " "))
+                notes: [s.learnedToday, s.wentWell, s.coachNotes, s.review, s.nextGoal].filter { !$0.isEmpty }.joined(separator: " "))
         }
     }
 

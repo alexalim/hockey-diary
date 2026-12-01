@@ -209,7 +209,7 @@ struct DiaryView: View {
         let ss = sessions.filter { s in
             SkillSearch.matches(q,
                                 names: [s.rinkName, s.opponent] + s.learnings.map { $0.skill?.name ?? "" } + s.attempts.map { $0.skill?.name ?? "" },
-                                texts: [s.learnedToday, s.coachNotes, s.review, s.nextGoal] + s.learnings.map(\.feedback) + s.attempts.map(\.notes))
+                                texts: [s.learnedToday, s.wentWell, s.coachNotes, s.review, s.nextGoal] + s.learnings.map(\.feedback) + s.attempts.map(\.notes))
         }
         return VStack(spacing: 12) {
             if js.isEmpty && ss.isEmpty {

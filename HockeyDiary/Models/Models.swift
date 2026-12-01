@@ -26,6 +26,8 @@ final class Session {
     var moodAfter: Int?
     var fatigue: Int?
     var learnedToday: String = ""
+    /// 오늘 잘한 것 하나(돌아보기). 나중에 추가, 기본 빈 값.
+    var wentWell: String = ""
 
     // 수업 (LessonLog)
     var coachNotes: String = ""

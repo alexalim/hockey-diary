@@ -27,6 +27,10 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(newRecord("수업 기록"))
         guard let field = formField("오늘의 배움 한 줄") else { XCTFail("오늘의 배움 칸이 없다"); return }
         field.tap(); field.typeText(memo)
+        // 돌아보기: 잘한 것 하나(빠른 기록에서도 보인다)
+        let well = "멈출 때 무릎을 굽혔다"
+        guard let wellField = formField("오늘 잘한 것 하나") else { XCTFail("오늘 잘한 것 하나 칸이 없다"); return }
+        wellField.tap(); wellField.typeText(well)
         XCTAssertTrue(tapButton("저장"), "저장 버튼이 없다")
         XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "저장 완료 화면이 안 나왔다")
         tapButton("닫기")
@@ -35,6 +39,7 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNotNil(find("수업"), "기록 탭 오늘 칸에 수업 기록이 없다")
         XCTAssertTrue(tapText("수업"), "수업 기록을 못 눌렀다")
         XCTAssertNotNil(find(memo), "상세에 적은 메모가 없다")
+        XCTAssertNotNil(find(well, swipes: 2), "상세에 잘한 것이 없다")
         XCTAssertTrue(tapText("이 기록 지우기"), "지우기 버튼이 없다")
         let confirm = app.sheets.buttons["지우기"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3), "지우기 확인창이 없다"); confirm.tap()

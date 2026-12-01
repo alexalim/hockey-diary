@@ -14,6 +14,17 @@ final class StoreIntegrationTests: XCTestCase {
     }
 
     // T01: 하키가 없는 날 일기 단독 저장·검색·삭제.
+    // 돌아보기 '오늘 잘한 것 하나'가 저장되고 다시 읽힌다(나중에 추가한 칸, 기본 빈 값).
+    func testWentWellPersists() throws {
+        let s = Session(type: .freePractice, startsAt: Date(), minutes: 60)
+        context.insert(s)
+        XCTAssertEqual(s.wentWell, "", "새 칸은 빈 값으로 시작")
+        s.wentWell = "크로스오버 바깥 발이 끝까지 밀렸다"
+        try context.save()
+        let back = try context.fetch(FetchDescriptor<Session>())
+        XCTAssertEqual(back.first?.wentWell, "크로스오버 바깥 발이 끝까지 밀렸다")
+    }
+
     func testJournalWithoutHockey() throws {
         let j = DailyJournal(entryDate: Date())
         j.body = "업무가 바빴고 연인과 다퉜다."

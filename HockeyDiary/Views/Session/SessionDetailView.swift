@@ -143,7 +143,7 @@ struct SessionDetailView: View {
     }
 
     private var hasNotes: Bool {
-        ![session.learnedToday, session.coachNotes, session.nextGoal, session.review].allSatisfy(\.isEmpty)
+        ![session.learnedToday, session.wentWell, session.coachNotes, session.nextGoal, session.review].allSatisfy(\.isEmpty)
             || session.scoreFor != nil || session.goals != nil || session.assists != nil
             || session.plusMinus != nil || session.penaltyMinutes != nil || session.shifts != nil
     }
@@ -241,6 +241,7 @@ struct SessionDetailView: View {
                     .font(.subheadline)
             }
             labeled("오늘의 배움", session.learnedToday)
+            labeled("잘한 것", session.wentWell)
             labeled("코치 메모", session.coachNotes)
             labeled("경기 회고", session.review)
             labeled("다음 목표", session.nextGoal)
