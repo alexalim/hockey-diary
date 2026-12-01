@@ -126,13 +126,20 @@ public enum Quest {
     }
 
     static func target(for kind: QuestKind, level: PlayerLevel?) -> Int {
-        let high = [.seasoned, .expert, .elite].contains(level)
+        // 레벨마다 한 칸씩 오른다(예전엔 고급·고수·엘리트가 같아 레벨을 바꿔도 퀘스트가 그대로였다).
+        let tier: Int = switch level {
+        case .starter, .none: 0
+        case .growing: 1
+        case .seasoned: 2
+        case .expert: 3
+        case .elite: 4
+        }
         switch kind {
-        case .sessions: return high ? 2 : 1
-        case .drills: return high ? 3 : 1
+        case .sessions: return [1, 1, 2, 2, 3][tier]
+        case .drills: return [1, 2, 3, 3, 4][tier]
         case .conditions: return 3
-        case .journals: return high ? 3 : 2
-        case .minutes: return high ? 120 : 60
+        case .journals: return [2, 2, 3, 3, 3][tier]
+        case .minutes: return 60 + 30 * tier
         }
     }
 

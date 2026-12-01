@@ -75,6 +75,9 @@ struct HomeView: View {
                 if !intro && useMode.shows(.hockeyQuickStart) {
                     SectionHeader(title: "바로 기록하기")
                     quickButtons
+                    if let focus = LevelHome.focus(PlayerLevel(rawValue: levelRaw)) {
+                        LevelFocusCard(focus: focus, sessions: sessions)
+                    }
                 }
                 if !intro {
                     bodyCard
@@ -212,6 +215,24 @@ struct HomeView: View {
             Text(greetingTitle).font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.title)
             Text(greetingDetail)
                 .font(.system(size: 14)).foregroundStyle(Theme.inkSecondary)
+            // 레벨·구력. 누르면 설정에서 바꾼다(레벨이 홈을 바꾸니 지금 무엇인지 보여야 한다).
+            if useMode.shows(.hockeyEntries), !intro,
+               let badge = LevelHome.badge(level: PlayerLevel(rawValue: levelRaw), startYear: startYear == 0 ? nil : startYear) {
+                Button { showingSettings = true } label: {
+                    HStack(spacing: 4) {
+                        AppIcon("medal.fill").font(.caption)
+                        Text(badge).font(.footnote.bold())
+                        AppIcon("chevron.right").font(.caption2)
+                    }
+                    .foregroundStyle(Theme.accentText)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Theme.cobaltSoft, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+                .accessibilityLabel("실력 \(badge), 설정에서 바꾸기")
+                .accessibilityIdentifier("home-level-badge")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 4)
@@ -268,6 +289,8 @@ struct HomeView: View {
     /// 처음 한 번 묻는다: 하키 실력(초급·중급·고급) · 하키 배워 보고 싶어요 · 일기·컨디션으로 쓸래요.
     /// 실력을 고르면 기록 입력 방식이 거기에 맞춰지고, 나머지 둘은 쓰는 방식(UseMode)을 바꾼다. 설정에서 언제든 바꾼다.
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
+    /// 하키 시작한 해(0이면 안 정함).
+    @AppStorage(HockeyStart.yearKey) private var startYear = 0
     @ViewBuilder
     private var levelCard: some View {
         if levelRaw.isEmpty && useMode.shows(.levelQuestion) {
@@ -576,10 +599,21 @@ struct HomeView: View {
     }
 
     private var quickButtons: some View {
+        // 레벨마다 순서가 다르다: 초급·중급은 기록·드릴이 앞, 고급 이상은 경기 리뷰·점수판이 앞(LevelHome).
         HStack(spacing: 8) {
+            ForEach(LevelHome.quickOrder(PlayerLevel(rawValue: levelRaw)), id: \.self) { q in quickAction(q) }
+        }
+    }
+
+    @ViewBuilder
+    private func quickAction(_ q: LevelHome.Quick) -> some View {
+        switch q {
+        case .record:
             // 수업·자유 연습·게임 모두 여기서 적는다(기록 화면에서 종류를 고른다). 처음 종류는 가장 최근에 적은 것.
             QuickAction(title: "하키 기록", systemImage: "square.and.pencil", bubble: Theme.stickers[3]) { newEntry = .session(sessions.first?.type ?? .lesson) }
+        case .game:
             QuickAction(title: "경기 리뷰", systemImage: "trophy.fill", bubble: Theme.stickers[1]) { newEntry = .session(.regularGame) }
+        case .journal:
             QuickAction(title: "하루 일기", systemImage: "book.fill", bubble: Theme.stickers[0]) {
                 if let todayJournal {
                     editingJournal = todayJournal
@@ -587,7 +621,10 @@ struct HomeView: View {
                     newEntry = .journal(Date())
                 }
             }
+        case .drill:
             QuickAction(title: "드릴 시작", systemImage: "bolt.fill", bubble: Theme.stickers[2]) { newEntry = .practice }
+        case .scoreboard:
+            QuickAction(title: "점수판", systemImage: "sportscourt", bubble: Theme.stickers[4]) { newEntry = .scoreboard(nil) }
         }
     }
 

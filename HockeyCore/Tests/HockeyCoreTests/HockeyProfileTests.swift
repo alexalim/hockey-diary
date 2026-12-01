@@ -43,11 +43,7 @@ final class HockeyProfileTests: XCTestCase {
         let targets = [PlayerLevel.seasoned, .expert, .elite].map { Quest.monthlyTarget(level: $0) }
         XCTAssertEqual(targets, targets.sorted(), "위 레벨일수록 이달 기본 목표가 낮아지면 안 된다")
         XCTAssertEqual(Set(targets).count, 3)
-        let w = Quest.week(containing: Date(timeIntervalSince1970: 1_790_000_000))
-        let high = Quest.weekly(weekStart: w.start, level: .seasoned).map(\.target)
-        for l in [PlayerLevel.expert, .elite] {
-            XCTAssertEqual(Quest.weekly(weekStart: w.start, level: l).map(\.target), high, "\(l.title) 주간 퀘스트는 고급과 같은 강도")
-        }
+
     }
 
     func testOnboardingShowsOnlyUntilDoneAndNeverInUITests() {

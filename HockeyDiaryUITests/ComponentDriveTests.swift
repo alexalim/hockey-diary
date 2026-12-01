@@ -1293,6 +1293,35 @@ final class ComponentDriveTests: XCTestCase {
         snap("onboarding-5-settings")
     }
 
+    // 테스트 계층: E2E — 고른 실력에 따라 홈이 눈에 띄게 달라진다(레벨 표시·추천 카드·바로 기록하기 순서).
+    // 예전엔 레벨을 바꿔도 홈이 똑같았다. 고수와 초급으로 각각 들어가 서로 다른 것이 보이는지 본다.
+    func test_level_changes_home() {
+        func onboard(_ level: String) {
+            launchWithOnboarding(splash: false)
+            XCTAssertTrue(pickOnboarding("하키 하고 있어요"))
+            XCTAssertTrue(pickOnboarding("5년도 더 전에 시작했어요"))
+            XCTAssertTrue(pickOnboarding("일주일에 3번 이상"))
+            XCTAssertTrue(pickOnboarding(level), "\(level) 버튼이 없다")
+            XCTAssertTrue(app.staticTexts["onboarding-question"].waitForNonExistence(timeout: 3))
+        }
+        onboard("고수")
+        let badge = app.buttons["home-level-badge"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 5), "홈 인사말 아래 레벨 표시가 없다")
+        XCTAssertTrue(badge.label.contains("고수"), "레벨 표시에 고수가 없다: \(badge.label)")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '점수판'")).firstMatch.exists, "고수인데 바로 기록하기에 점수판이 없다")
+        XCTAssertNotNil(find("고수 추천"), "고수 추천 카드가 없다")
+        XCTAssertNotNil(find("경기당 포인트", swipes: 1), "고수 추천 카드에 경기 기록 요약이 없다")
+        snap("level-home-expert")
+
+        onboard("초급")
+        XCTAssertTrue(app.buttons["home-level-badge"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["home-level-badge"].label.contains("초급"))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS '점수판'")).firstMatch.exists, "초급인데 점수판이 앞에 있다")
+        XCTAssertNotNil(find("초급 추천"), "초급 추천 카드가 없다")
+        XCTAssertNotNil(find("하키 스톱", swipes: 1), "초급 추천에 하키 스톱이 없다")
+        snap("level-home-starter")
+    }
+
     // 테스트 계층: E2E — 일기·컨디션을 고르면 하키 질문 없이 바로 데일리 기록 홈. '나중에 할게요'는 홈 첫 카드로 다시 묻는다.
     func test_onboarding_daily_skips_hockey_questions() {
         launchWithOnboarding(splash: false)
