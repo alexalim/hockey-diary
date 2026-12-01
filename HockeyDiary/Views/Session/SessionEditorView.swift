@@ -33,7 +33,7 @@ struct SessionEditorView: View {
     @Query(sort: \Session.startsAt, order: .reverse) private var allSessions: [Session]
     @Query(sort: \TeamEvent.at) private var teamEvents: [TeamEvent]
     @Query(sort: \RecordTemplate.createdAt) private var templates: [RecordTemplate]
-    @Query(sort: \PracticeGoal.createdAt) private var goals: [PracticeGoal]
+    @Query(sort: \PracticeGoal.createdAt) private var practiceGoals: [PracticeGoal]
 
     private let session: Session?
     /// 방금 끝난 운동을 적는 경우(+ 버튼·홈 바로가기). 달력에서 고른 날이면 false.
@@ -383,7 +383,7 @@ struct SessionEditorView: View {
         }
     }
 
-    private var activeGoal: PracticeGoal? { GoalStore.active(goals) }
+    private var activeGoal: PracticeGoal? { GoalStore.active(practiceGoals) }
 
     /// 진행 중인 목표가 있으면 이번 기록에서 했는지 체크한다. 다른(지난) 목표에 이어진 기록은 건드리지 않는다.
     @ViewBuilder
