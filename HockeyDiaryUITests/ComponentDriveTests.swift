@@ -90,6 +90,35 @@ final class ComponentDriveTests: XCTestCase {
         }
     }
 
+    // MARK: 저장 전에 묻기: 지난번 링크장으로 짐작한 장소를 빠른 기록에서 저장할 때 맞는지 묻는다
+    // 테스트 계층: E2E — 첫 기록에 링크장을 적고, 두 번째 빠른 기록을 저장하면 '어디서 탔어요?'가 뜨고 고르면 저장된다.
+
+    func test_save_asks_usual_rink_before_saving() {
+        XCTAssertTrue(newRecord("자유 연습"))
+        XCTAssertTrue(tapButton("더 적기"), "빠른 기록에 '더 적기'가 없다"); sleep(1)
+        XCTAssertTrue(tapText("실내 링크"), "빙판 고르기에 실내 링크가 없다")
+        guard let rink = formField("링크장 이름") else { XCTFail("링크장 이름 칸이 없다"); return }
+        rink.tap(); rink.typeText("목동")
+        let mokdong = app.buttons.matching(NSPredicate(format: "label CONTAINS '목동아이스링크'")).firstMatch
+        XCTAssertTrue(mokdong.waitForExistence(timeout: 3), "목동아이스링크 제안이 없다"); mokdong.tap(); sleep(1)
+        XCTAssertTrue(tapButton("저장"))
+        // 펼쳐서 직접 고른 장소는 묻지 않는다.
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "첫 기록이 묻지 않고 저장돼야 한다")
+        tapButton("닫기")
+
+        tab("홈")
+        XCTAssertTrue(newRecord("자유 연습"))
+        XCTAssertTrue(tapButton("저장"))
+        let ask = app.alerts["어디서 탔어요?"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 3), "지난 장소로 짐작해 채웠는데 저장 전에 묻지 않는다")
+        snap("save-ask-rink")
+        let pick = ask.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "목동아이스링크")).firstMatch
+        XCTAssertTrue(ask.buttons["다른 장소 직접 적기"].exists, "직접 적기로 돌아갈 길이 없다")
+        XCTAssertTrue(ask.buttons["장소는 안 적을게요"].exists, "장소를 비우고 넘어갈 길이 없다")
+        XCTAssertTrue(pick.exists, "자주 간 링크장 버튼이 없다"); pick.tap()
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "고른 뒤 저장되지 않았다")
+    }
+
     // MARK: 드릴: 고르기 → 세기 → 끝내고 저장 → 최근 드릴에 남음
 
     func test_drill_run_is_logged() {

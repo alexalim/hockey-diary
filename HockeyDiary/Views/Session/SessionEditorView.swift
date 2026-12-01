@@ -101,6 +101,11 @@ struct SessionEditorView: View {
     @State private var linkedEventID: UUID?
     @State private var saved: Session?
     @State private var bests: [PersonalBest] = []
+    /// 저장 전에 하나씩 묻는 질문(자주 쓴 장소·스케이트·상대 팀·배운 기술). 맨 앞 것이 알림창으로 뜬다.
+    @State private var asking: [SaveAsk.Question] = []
+    /// 지난 기록·대표 스케이트로 앱이 짐작해 넣은 값. 빠른 기록에선 접혀 안 보이므로 저장 전에 맞는지 묻는다.
+    @State private var guessedRink: String?
+    @State private var guessedSkateID: UUID?
 
     init(newType: ActivityType, startsAt: Date = Date(), fromNow: Bool = false, workout: UnloggedWorkout? = nil, eventID: UUID? = nil,
          scoreboard: Scoreboard? = nil) {
@@ -265,7 +270,7 @@ struct SessionEditorView: View {
                 Button("닫기") { if scoreboard != nil { confirmingDiscard = true } else { dismiss() } }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("저장") { if canSave { save() } else { showingSaveHint = true } }.fontWeight(.semibold)
+                Button("저장") { if canSave { requestSave() } else { showingSaveHint = true } }.fontWeight(.semibold)
             }
         }
         // 점수판 결과 리뷰는 쓸어 내려 닫지 못하게 한다(실수로 쓸면 경기가 통째로 사라졌다).
@@ -278,6 +283,17 @@ struct SessionEditorView: View {
         .alert("저장하지 못했어요", isPresented: $saveFailed) {
             Button("확인", role: .cancel) {}
         } message: { Text("적은 내용은 그대로 있어요. 잠시 뒤 저장을 다시 눌러 주세요.") }
+        // 저장 전 질문. 버튼마다 무엇을 고르는지 적는다('맞아요'만으로는 무엇이 맞는지 안 보인다).
+        .alert(asking.first.map(askTitle) ?? "", isPresented: Binding(get: { asking.first != nil }, set: { _ in }),
+               presenting: asking.first) { q in
+            ForEach(q.options, id: \.self) { o in
+                Button(optionLabel(q.field, o)) { answer(q, o) }
+            }
+            Button(writeLabel(q.field)) { writeMyself(q) }
+            Button(skipLabel(q.field), role: .cancel) { answer(q, nil) }
+        } message: { q in
+            Text(askMessage(q))
+        }
         .alert("아직 저장할 수 없어요", isPresented: $showingSaveHint) {
             Button("확인", role: .cancel) {}
         } message: { Text(saveHint ?? "") }
@@ -317,6 +333,7 @@ struct SessionEditorView: View {
                             if !iceMinutesEdited { iceMinutes = t.minutes }
                             rinkName = t.rinkName
                             surface = t.surface
+                            guessedRink = nil
                             prefillNote = "'\(t.name)' 템플릿으로 채웠어요. 시작 시각만 봐 주세요."
                         } label: { Text("\(t.name) — \(t.summary)") }
                     }
@@ -663,6 +680,7 @@ struct SessionEditorView: View {
         if let last = allSessions.first {
             surface = last.surface
             rinkName = last.rinkName
+            guessedRink = last.rinkName.isEmpty ? nil : last.rinkName
         }
         let lastSame = allSessions.first { $0.type == type }
         if fromNow {
@@ -677,7 +695,7 @@ struct SessionEditorView: View {
             startsAt = e.at
             minutes = max(e.minutes, 1)
             if !iceMinutesEdited { iceMinutes = minutes }
-            if !e.rinkName.isEmpty { rinkName = e.rinkName; surface = .indoorRink }
+            if !e.rinkName.isEmpty { rinkName = e.rinkName; surface = .indoorRink; guessedRink = nil }
             opponent = e.opponent
             userTouchedTime = true
             prefillNote = "팀 일정 '\(e.title)'으로 채웠어요. 저장하면 일정과 이어져요."
@@ -693,6 +711,7 @@ struct SessionEditorView: View {
         if let primary = skates.first(where: { $0.isPrimary && $0.status.isActive }) ?? skates.first(where: { $0.status.isActive }) {
             skateID = primary.id
             runnerID = primary.currentRunner?.id
+            guessedSkateID = primary.id
         }
         if type.isGame { suggestSkills() }
     }
@@ -733,6 +752,7 @@ struct SessionEditorView: View {
             if let k = ActivityType(rawValue: e.kindRaw), k.isGame == type.isGame { type = k }
             if !e.rinkName.isEmpty {
                 rinkName = e.rinkName
+                guessedRink = nil
                 if surface == .unknown { surface = .indoorRink }
             }
             if !e.opponent.isEmpty { opponent = e.opponent }
@@ -777,6 +797,122 @@ struct SessionEditorView: View {
             for s in picked where !attempts.contains(where: { $0.skillID == s.id }) {
                 attempts.append(AttemptDraft(skillID: s.id, name: s.name))
             }
+        }
+    }
+
+    // MARK: - 저장 전 질문
+
+    /// 새 기록이면 자주 쓴 값으로 물을 게 있는지 보고, 없으면 바로 저장한다. 고치기는 묻지 않는다.
+    private func requestSave() {
+        let q = isNew ? saveQuestions() : []
+        if q.isEmpty { save() } else { asking = q }
+    }
+
+    private func saveQuestions() -> [SaveAsk.Question] {
+        let past = allSessions
+        // 확인을 못 한 짐작: 빠른 기록이라 장소·장비 칸이 접혀 있을 때만. 펼쳐 둔 사람은 이미 보고 있다.
+        let rink: SaveAsk.Slot? = surface == .pond ? nil : .init(
+            current: rinkName, guessed: !expanded && guessedRink != nil && rinkName == guessedRink,
+            recent: past.filter { $0.surface == .indoorRink || $0.surface == .outdoorRink }.map(\.rinkName))
+        let active = skates.filter { $0.status.isActive }
+        let activeIDs = Set(active.map(\.id.uuidString))
+        let skate: SaveAsk.Slot? = active.count < 2 ? nil : .init(
+            current: skateID?.uuidString ?? "", guessed: !expanded && skateID != nil && skateID == guessedSkateID,
+            recent: past.compactMap { $0.usages.first?.skateID?.uuidString }.filter { activeIDs.contains($0) })
+        let opp: SaveAsk.Slot? = type.isGame ? .init(current: opponent, recent: past.filter { $0.type.isGame }.map(\.opponent)) : nil
+        let skill: SaveAsk.Slot? = type == .lesson && learnings.isEmpty
+            ? .init(current: "", recent: past.filter { $0.type == .lesson }.flatMap { $0.learnings.compactMap { $0.skill?.name } })
+            : nil
+        return SaveAsk.questions(rink: rink, skate: skate, opponent: opp, lessonSkill: skill)
+    }
+
+    private func askTitle(_ q: SaveAsk.Question) -> String {
+        switch q.field {
+        case .rink: "어디서 탔어요?"
+        case .skate: "어떤 스케이트를 탔어요?"
+        case .opponent: "어느 팀이랑 경기했어요?"
+        case .lessonSkill: "오늘 수업에서 뭘 배웠어요?"
+        }
+    }
+
+    private func askMessage(_ q: SaveAsk.Question) -> String {
+        if q.field == .rink, let g = guessedRink, rinkName == g { return "지난번엔 \(g)였어요. 고르면 이어서 저장돼요." }
+        return "자주 고른 것들이에요. 고르면 이어서 저장돼요."
+    }
+
+    private func skateName(_ id: String) -> String { skates.first { $0.id.uuidString == id }?.name ?? "스케이트" }
+
+    private func optionLabel(_ f: SaveAsk.Field, _ o: String) -> String {
+        switch f {
+        case .rink: "\(o)에서 탔어요"
+        case .skate: "\(skateName(o)) 탔어요"
+        case .opponent: "상대 팀 \(o)"
+        case .lessonSkill: "\(o) 배웠어요"
+        }
+    }
+
+    private func writeLabel(_ f: SaveAsk.Field) -> String {
+        switch f {
+        case .rink: "다른 장소 직접 적기"
+        case .skate: "다른 스케이트 고르기"
+        case .opponent: "다른 상대 팀 직접 적기"
+        case .lessonSkill: "다른 기술 고르기"
+        }
+    }
+
+    private func skipLabel(_ f: SaveAsk.Field) -> String {
+        switch f {
+        case .rink: "장소는 안 적을게요"
+        case .skate: "스케이트는 안 적을게요"
+        case .opponent: "상대 팀은 안 적을게요"
+        case .lessonSkill: "기술은 안 적을게요"
+        }
+    }
+
+    /// 고른 값을 넣고(nil이면 그 칸을 비우고) 다음 질문으로. 마지막이면 저장한다.
+    private func answer(_ q: SaveAsk.Question, _ value: String?) {
+        switch q.field {
+        case .rink:
+            rinkName = value ?? ""
+            if let value, surface != .indoorRink && surface != .outdoorRink {
+                surface = allSessions.first { $0.rinkName == value }?.surface ?? .indoorRink
+            }
+            guessedRink = nil
+        case .skate:
+            let id = value.flatMap(UUID.init(uuidString:))
+            skateID = id
+            runnerID = skates.first { $0.id == id }?.currentRunner?.id
+            guessedSkateID = nil
+        case .opponent:
+            opponent = value ?? ""
+        case .lessonSkill:
+            if let value, let s = allSkills.first(where: { $0.name == value }) {
+                learnings.append(LearningDraft(skillID: s.id, name: s.name))
+            }
+        }
+        let rest = Array(asking.dropFirst())
+        asking = []
+        if rest.isEmpty {
+            save()
+        } else {
+            // 알림창이 닫힌 뒤에 다음 것을 띄운다(바로 바꾸면 다음 창이 안 뜰 때가 있다).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { asking = rest }
+        }
+    }
+
+    /// 저장을 멈추고 그 칸으로 돌아간다. 적던 내용은 그대로.
+    private func writeMyself(_ q: SaveAsk.Question) {
+        asking = []
+        withAnimation { expanded = true }
+        switch q.field {
+        case .rink:
+            guessedRink = nil
+        case .skate:
+            guessedSkateID = nil
+        case .opponent:
+            showingMore = true
+        case .lessonSkill:
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showingSkillPicker = true }
         }
     }
 
