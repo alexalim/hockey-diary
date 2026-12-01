@@ -1119,7 +1119,12 @@ final class ComponentDriveTests: XCTestCase {
         let inc = app.steppers.matching(NSPredicate(format: "label CONTAINS '넘어진'")).firstMatch.buttons.element(boundBy: 1)
         if !inc.exists { _ = find("넘어진", swipes: 3) }
         XCTAssertTrue(inc.waitForExistence(timeout: 3), "넘어진 횟수 칸이 없다")
-        inc.tap(); inc.tap()
+        // 바로 이어 두 번 누르면 두 번째가 씹혀 1로 저장될 때가 있었다(앱은 보인 값대로 저장). 한 번씩 확인하며 누른다.
+        for n in 1...2 {
+            inc.tap()
+            let shown = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "넘어진 횟수 \(n)")).firstMatch
+            XCTAssertTrue(shown.waitForExistence(timeout: 3), "넘어진 횟수가 \(n)이 안 됐다")
+        }
         snap("FS1-first-skate-editor")
         XCTAssertTrue(tapButton("저장"))
         sleep(2)
