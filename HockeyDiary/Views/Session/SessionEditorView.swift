@@ -836,7 +836,8 @@ struct SessionEditorView: View {
     }
 
     private func askMessage(_ q: SaveAsk.Question) -> String {
-        if q.field == .rink, let g = guessedRink, rinkName == g { return "지난번 장소: \(g). 고르면 이어서 저장돼요."  // 받침에 따라 '였/이었'이 갈려 조사 없이 쓴다 }
+        // 장소 이름 받침에 따라 '였/이었'이 갈려('목동였어요' 오류) 조사 없이 쓴다.
+        if q.field == .rink, let g = guessedRink, rinkName == g { return "지난번 장소: \(g). 고르면 이어서 저장돼요." }
         return "자주 고른 것들이에요. 고르면 이어서 저장돼요."
     }
 
