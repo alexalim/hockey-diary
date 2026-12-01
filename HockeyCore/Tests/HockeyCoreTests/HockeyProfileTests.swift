@@ -37,7 +37,7 @@ final class HockeyProfileTests: XCTestCase {
     func testLevelAboveSeasonedForFormerPlayers() {
         // 고급이 끝이면 선수 출신은 고를 자리가 없다. 고급 위 칸을 두고, 퀘스트 기본 목표도 고급 이상으로.
         XCTAssertEqual(PlayerLevel.allCases.last, .elite)
-        XCTAssertEqual(PlayerLevel.elite.title, "선수급")
+        XCTAssertEqual(PlayerLevel.elite.title, "고수")
         XCTAssertEqual(PlayerLevel.elite.defaultMode, .detailed)
         XCTAssertEqual(PlayerLevel(rawValue: "seasoned"), .seasoned, "이미 저장된 고급 값은 그대로 읽혀야 한다")
         XCTAssertGreaterThan(Quest.monthlyTarget(level: .elite), Quest.monthlyTarget(level: .seasoned))

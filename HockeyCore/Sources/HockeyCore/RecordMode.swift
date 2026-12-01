@@ -2,7 +2,7 @@ import Foundation
 
 /// 실력 레벨(초급·중급·고급). 기록 입력 방식의 기본값을 정한다. 구력은 고르기 쉽게 붙이는 힌트.
 public enum PlayerLevel: String, CaseIterable, Codable, Sendable {
-    /// elite는 고급 위(선수 출신·선수만큼). 저장값이 문자열이라 뒤에 붙여도 기존 값은 그대로 읽힌다.
+    /// elite(고수)는 고급 위(선수 출신·선수만큼). 저장값이 문자열이라 뒤에 붙여도 기존 값은 그대로 읽힌다.
     case starter, growing, seasoned, elite
 
     public var title: String {
@@ -10,7 +10,7 @@ public enum PlayerLevel: String, CaseIterable, Codable, Sendable {
         case .starter: return "초급"
         case .growing: return "중급"
         case .seasoned: return "고급"
-        case .elite: return "선수급"
+        case .elite: return "고수"
         }
     }
 

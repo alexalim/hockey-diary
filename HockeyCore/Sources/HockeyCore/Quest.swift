@@ -92,7 +92,7 @@ public enum Quest {
         calendar.dateInterval(of: .month, for: date)!
     }
 
-    /// 이달 빙판 목표. 하키 하는 횟수를 정했으면 그것으로, 아니면 초급 4, 중급 6, 고급 8, 선수급 12(레벨도 없으면 4).
+    /// 이달 빙판 목표. 하키 하는 횟수를 정했으면 그것으로, 아니면 초급 4, 중급 6, 고급 8, 고수 12(레벨도 없으면 4).
     /// 기본값일 뿐이고, 사용자가 직접 정한 목표가 늘 먼저다(QuestStore).
     public static func monthlyTarget(level: PlayerLevel?, frequency: PlayFrequency? = nil) -> Int {
         if let frequency { return frequency.monthlyIceTarget }
