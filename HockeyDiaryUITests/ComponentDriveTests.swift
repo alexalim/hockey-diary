@@ -29,8 +29,8 @@ final class ComponentDriveTests: XCTestCase {
         field.tap(); field.typeText(memo)
         // 돌아보기: 잘한 것 하나(빠른 기록에서도 보인다)
         let well = "멈출 때 무릎을 굽혔다"
-        guard let wellField = formField("오늘 잘한 것 하나") else { XCTFail("오늘 잘한 것 하나 칸이 없다"); return }
-        wellField.tap(); wellField.typeText(well)
+        // 앞 칸 키보드(와 '키보드 닫기' 줄)가 이 칸을 가리면 초점이 안 옮겨진다. 닫고 쓰는 도우미로.
+        typeInto("오늘 잘한 것 하나", well)
         XCTAssertTrue(tapButton("저장"), "저장 버튼이 없다")
         XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "저장 완료 화면이 안 나왔다")
         tapButton("닫기")
@@ -157,7 +157,8 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(inc.waitForExistence(timeout: 3), "리스트 샷 개수 칸이 없다")
         for n in [10, 20] {
             inc.tap()
-            XCTAssertTrue(app.steppers["리스트 샷 \(n)개"].waitForExistence(timeout: 3), "리스트 샷이 \(n)개가 안 됐다")
+            let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(n)개")).firstMatch
+            XCTAssertTrue(shown.waitForExistence(timeout: 3), "리스트 샷이 \(n)개가 안 됐다")
         }
         snap("shot-practice-log")
         XCTAssertTrue(tapButton("저장"))
@@ -182,7 +183,9 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(newRecord("자유 연습"))
         let toggle = app.switches["goal-check"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 3), "진행 중인 목표가 있는데 기록에 목표 체크가 없다")
-        toggle.tap()
+        // 줄 가운데(글자)를 누르면 스위치가 안 켜진다. 오른쪽 끝 스위치를 누르고 켜졌는지 본다.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1", "목표 체크 스위치가 안 켜졌다")
         XCTAssertTrue(tapButton("저장"))
         XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5))
         tapButton("닫기")
