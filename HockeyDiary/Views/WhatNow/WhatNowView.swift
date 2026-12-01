@@ -35,7 +35,8 @@ struct WhatNowView: View {
         let now = Date()
         let summary = QuestStore.summary(now: now,
                                          facts: QuestStore.facts(sessions: sessions, drills: drills, checks: checks, journals: journals),
-                                         level: PlayerLevel(rawValue: levelRaw), targetOverride: targetOverride)
+                                         level: PlayerLevel(rawValue: levelRaw), frequency: PlayFrequency.stored(),
+                                         targetOverride: targetOverride)
         let due = runners.contains { $0.retiredAt == nil && ($0.needsReplacement || DiaryStore.needsCheck($0, context: context)) }
         var f = WhatNow.Facts(
             now: now,

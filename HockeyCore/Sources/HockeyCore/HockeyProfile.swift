@@ -62,6 +62,24 @@ public enum PlayFrequency: String, CaseIterable, Sendable {
         case .fewPerYear: return "1년에 몇 번 (시즌 때만)"
         }
     }
+
+    /// 이달 빙판 목표 기본값(대략 한 달에 타는 횟수).
+    public var monthlyIceTarget: Int {
+        switch self {
+        case .weekly3Plus: return 12
+        case .weekly1To2: return 6
+        case .monthly2To3: return 3
+        case .monthlyOnce, .fewPerYear: return 1
+        }
+    }
+
+    /// 거의 매주 타는지. 아니면 주간 퀘스트에서 '하키 기록·탄 시간'을 뺀다.
+    public var playsWeekly: Bool { self == .weekly3Plus || self == .weekly1To2 }
+
+    /// 저장된 값 → 횟수(안 정했으면 nil).
+    public static func stored(_ defaults: UserDefaults = .standard) -> PlayFrequency? {
+        defaults.string(forKey: key).flatMap(PlayFrequency.init(rawValue:))
+    }
 }
 
 public extension PlayerLevel {

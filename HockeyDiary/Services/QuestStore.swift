@@ -4,7 +4,7 @@ import HockeyCore
 
 /// 퀘스트 계산과 달 배지 발급. 값은 기록에서 매번 계산하고, 배지만 EarnedSticker로 남긴다.
 enum QuestStore {
-    /// 이달 목표 직접 지정(0이면 레벨 기본값).
+    /// 이달 목표 직접 지정(0이면 기본값: 하키 하는 횟수, 없으면 레벨). 직접 정한 목표가 늘 먼저다.
     static let targetKey = "quest.monthlyTarget"
 
     struct Summary {
@@ -24,18 +24,18 @@ enum QuestStore {
                    journalDates: journals.map(\.entryDate))
     }
 
-    static func monthlyTarget(level: PlayerLevel?, override: Int) -> Int {
-        override > 0 ? override : Quest.monthlyTarget(level: level)
+    static func monthlyTarget(level: PlayerLevel?, frequency: PlayFrequency?, override: Int) -> Int {
+        override > 0 ? override : Quest.monthlyTarget(level: level, frequency: frequency)
     }
 
-    static func summary(now: Date, facts: QuestFacts, level: PlayerLevel?, targetOverride: Int) -> Summary {
+    static func summary(now: Date, facts: QuestFacts, level: PlayerLevel?, frequency: PlayFrequency?, targetOverride: Int) -> Summary {
         let m = Quest.month(containing: now)
         return Summary(month: m,
                        monthDone: Quest.monthDone(facts: facts, month: m),
-                       monthTarget: monthlyTarget(level: level, override: targetOverride),
-                       points: Quest.monthPoints(now: now, facts: facts, level: level),
+                       monthTarget: monthlyTarget(level: level, frequency: frequency, override: targetOverride),
+                       points: Quest.monthPoints(now: now, facts: facts, level: level, frequency: frequency),
                        week: Quest.week(containing: now),
-                       weekly: Quest.weeklyProgress(now: now, facts: facts, level: level))
+                       weekly: Quest.weeklyProgress(now: now, facts: facts, level: level, frequency: frequency))
     }
 
     /// 달마다 그 달에 정해 둔 목표(배지 키 → 목표). 지난달을 이달 목표로 다시 재지 않으려고 남긴다.
@@ -49,7 +49,8 @@ enum QuestStore {
     static func awardBadges(_ context: ModelContext, now: Date = Date(), defaults: UserDefaults = .standard) -> [String] {
         let sessions = (try? context.fetch(FetchDescriptor<Session>())) ?? []
         let facts = QuestFacts(sessions: sessions.map { .init(date: $0.startsAt, minutes: $0.minutes) })
-        let target = monthlyTarget(level: RecordPrefs.level(defaults), override: defaults.integer(forKey: targetKey))
+        let target = monthlyTarget(level: RecordPrefs.level(defaults), frequency: PlayFrequency.stored(defaults),
+                                   override: defaults.integer(forKey: targetKey))
         var targets = (defaults.dictionary(forKey: monthTargetsKey) as? [String: Int]) ?? [:]
         targets[Quest.badgeKey(month: now)] = target
         defaults.set(targets, forKey: monthTargetsKey)

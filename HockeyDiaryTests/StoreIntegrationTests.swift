@@ -238,6 +238,33 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(QuestStore.takeUnseenBadges(defaults: defaults), [], "한 번 보여 주면 비운다")
     }
 
+    func testPlayFrequencySetsDefaultTargetButOverrideWins() throws {
+        // 테스트 계층: Integration — '한 달에 1번쯤'을 고르면 이달 목표 기본값이 1회가 되어 한 번 타면 배지.
+        // 직접 정한 목표가 있으면 그게 먼저이고, 지난달에 적어 둔 목표는 바뀌지 않는다.
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "quest-frequency-test"))
+        defaults.removePersistentDomain(forName: "quest-frequency-test")
+        defer { defaults.removePersistentDomain(forName: "quest-frequency-test") }
+        let cal = Calendar.current
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 10))!
+        let nov = cal.date(from: DateComponents(year: 2026, month: 11, day: 5, hour: 10))!
+        context.insert(Session(type: .lesson, startsAt: now.addingTimeInterval(-86_400)))
+        try context.save()
+        defaults.set([Quest.badgeKey(month: nov): 4], forKey: QuestStore.monthTargetsKey)
+        defaults.set(PlayerLevel.seasoned.rawValue, forKey: RecordPrefs.levelKey)
+        defaults.set(PlayFrequency.monthlyOnce.rawValue, forKey: PlayFrequency.key)
+
+        XCTAssertEqual(QuestStore.awardBadges(context, now: now, defaults: defaults), [Quest.badgeKey(month: now)],
+                       "고급이라도 한 달 1번 탄다고 했으면 1회가 목표")
+        var targets = defaults.dictionary(forKey: QuestStore.monthTargetsKey) as? [String: Int]
+        XCTAssertEqual(targets?[Quest.badgeKey(month: now)], 1)
+        XCTAssertEqual(targets?[Quest.badgeKey(month: nov)], 4, "지난달 목표는 그대로")
+
+        defaults.set(5, forKey: QuestStore.targetKey)
+        QuestStore.awardBadges(context, now: now, defaults: defaults)
+        targets = defaults.dictionary(forKey: QuestStore.monthTargetsKey) as? [String: Int]
+        XCTAssertEqual(targets?[Quest.badgeKey(month: now)], 5, "직접 정한 목표가 기본값보다 먼저")
+    }
+
     // 슛 차트: 활동별로 저장·교체되고, 활동을 지우면 같이 지워진다.
     func testShotsFollowSession() throws {
         let game = Session(type: .miniGame)

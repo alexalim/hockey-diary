@@ -819,7 +819,8 @@ struct SettingsView: View {
             } header: {
                 Text("나의 하키")
             } footer: {
-                if startYear > 0 { Text(HockeyStart.careerText(startYear: startYear)) }
+                Text((startYear > 0 ? HockeyStart.careerText(startYear: startYear) + ". " : "")
+                     + "하키 하는 횟수에 맞춰 이달 퀘스트 목표가 정해집니다. 퀘스트에서 직접 바꾸면 그 값이 먼저입니다.")
             }
             Section {
                 Picker("실력 레벨", selection: $levelRaw) {

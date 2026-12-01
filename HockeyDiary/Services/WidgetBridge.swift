@@ -30,7 +30,8 @@ enum WidgetBridge {
         let streak = WeeklyStreak.compute(counted, rests: RestPrefs.ranges(restJSON), now: now)
         let quest = QuestStore.summary(now: now,
                                        facts: QuestStore.facts(sessions: sessions, drills: drills, checks: checks, journals: journals),
-                                       level: RecordPrefs.level(), targetOverride: defaults.integer(forKey: QuestStore.targetKey))
+                                       level: RecordPrefs.level(), frequency: PlayFrequency.stored(defaults),
+                                       targetOverride: defaults.integer(forKey: QuestStore.targetKey))
         let next = events.first { $0.at >= cal.startOfDay(for: now) }
         let nextTitle = next.map { e in e.matchTitle(teamName: teams.first { $0.id == e.teamID }?.name ?? "우리 팀") }
 

@@ -11,12 +11,14 @@ struct QuestCard: View {
     @Query private var journals: [DailyJournal]
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
     @AppStorage(QuestStore.targetKey) private var targetOverride = 0
+    @AppStorage(PlayFrequency.key) private var frequencyRaw = ""
     @AppStorage(RestPrefs.key) private var restJSON = "[]"
 
     var body: some View {
         let s = QuestStore.summary(now: Date(),
                                    facts: QuestStore.facts(sessions: sessions, drills: drills, checks: checks, journals: journals),
-                                   level: PlayerLevel(rawValue: levelRaw), targetOverride: targetOverride)
+                                   level: PlayerLevel(rawValue: levelRaw), frequency: PlayFrequency(rawValue: frequencyRaw),
+                                   targetOverride: targetOverride)
         let resting = RestPrefs.isResting(restJSON)
         NavigationLink { QuestView() } label: {
             Card {
@@ -120,14 +122,16 @@ struct QuestView: View {
     @Query private var earned: [EarnedSticker]
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
     @AppStorage(QuestStore.targetKey) private var targetOverride = 0
+    @AppStorage(PlayFrequency.key) private var frequencyRaw = ""
     @AppStorage(RestPrefs.key) private var restJSON = "[]"
 
     private var level: PlayerLevel? { PlayerLevel(rawValue: levelRaw) }
+    private var frequency: PlayFrequency? { PlayFrequency(rawValue: frequencyRaw) }
 
     var body: some View {
         let s = QuestStore.summary(now: Date(),
                                    facts: QuestStore.facts(sessions: sessions, drills: drills, checks: checks, journals: journals),
-                                   level: level, targetOverride: targetOverride)
+                                   level: level, frequency: frequency, targetOverride: targetOverride)
         ScrollView {
             VStack(spacing: 12) {
                 monthHero(s)
@@ -175,12 +179,13 @@ struct QuestView: View {
     private func targetCard(_ s: QuestStore.Summary) -> some View {
         Card {
             CardHeader(title: "이달 목표", systemImage: "target",
-                       trailing: targetOverride > 0 ? "직접 정함" : "레벨 기본값")
+                       trailing: targetOverride > 0 ? "직접 정함" : "기본값")
             Stepper("한 달 \(s.monthTarget)번", value: Binding(get: { s.monthTarget }, set: { targetOverride = $0 }), in: 1...31)
             if targetOverride > 0 {
-                Button("레벨 기본값(\(Quest.monthlyTarget(level: level))회)으로 되돌리기") { targetOverride = 0 }.font(.subheadline)
+                Button("기본값(\(Quest.monthlyTarget(level: level, frequency: frequency))회)으로 되돌리기") { targetOverride = 0 }.font(.subheadline)
             } else {
-                Text(level == nil ? "레벨을 정하면 목표도 거기에 맞춰져요. 지금은 한 달 4회예요." : "\(level!.title)은 한 달 \(s.monthTarget)회가 기본이에요. 바꿔도 돼요.")
+                // 기본값이 어디서 왔는지(하키 하는 횟수 → 레벨 순). 직접 바꾸면 그 값이 늘 먼저다.
+                Text(Quest.targetReason(level: level, frequency: frequency))
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             }
         }

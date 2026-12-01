@@ -90,7 +90,7 @@ struct OnboardingView: View {
 
     private var frequencyStep: some View {
         Group {
-            question("하키를 얼마나 자주 하나요?", "요즘 기준으로 골라 주세요.")
+            question("하키를 얼마나 자주 하나요?", "요즘 기준으로 골라 주세요. 이달 퀘스트 목표가 여기에 맞춰져요.")
             ForEach(PlayFrequency.allCases, id: \.self) { f in
                 option(f.title, nil, tint: Theme.cobalt, selected: frequencyRaw == f.rawValue) {
                     frequencyRaw = f.rawValue; go(.level)
