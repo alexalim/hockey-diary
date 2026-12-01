@@ -54,6 +54,28 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertNotNil(back.first?.entry, "기술(리스트 샷) 연습량에도 붙는다")
     }
 
+    // 목표는 하나만 진행하고(새로 정하면 이전 것이 닫힌다), 진척은 체크한 기록을 센다 — 기록을 지우면 같이 줄어든다.
+    func testGoalProgressCountsCheckedSessions() throws {
+        let old = GoalStore.start(title: "슛 50개", target: 3, weeks: 1, context: context)
+        let g = GoalStore.start(title: "엣지 연습 10분", target: 9, weeks: 3, context: context)
+        XCTAssertNotNil(old.closedAt, "새 목표를 정하면 이전 목표는 닫힌다")
+        let goals = try context.fetch(FetchDescriptor<PracticeGoal>())
+        XCTAssertEqual(GoalStore.active(goals)?.id, g.id)
+
+        let a = Session(type: .freePractice, startsAt: Date(), minutes: 60); a.goalID = g.id
+        let b = Session(type: .lesson, startsAt: Date(), minutes: 60); b.goalID = g.id
+        let c = Session(type: .lesson, startsAt: Date(), minutes: 60)
+        [a, b, c].forEach(context.insert)
+        try context.save()
+        var all = try context.fetch(FetchDescriptor<Session>())
+        XCTAssertEqual(GoalStore.progress(g, sessions: all).done, 2)
+
+        context.delete(a)
+        try context.save()
+        all = try context.fetch(FetchDescriptor<Session>())
+        XCTAssertEqual(GoalStore.progress(g, sessions: all).done, 1, "기록을 지우면 진척도 줄어든다(따로 센 숫자가 없다)")
+    }
+
     func testJournalWithoutHockey() throws {
         let j = DailyJournal(entryDate: Date())
         j.body = "업무가 바빴고 연인과 다퉜다."

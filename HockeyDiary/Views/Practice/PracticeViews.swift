@@ -33,6 +33,7 @@ struct DrillSection: View {
     var body: some View {
         VStack(spacing: 12) {
             focusCard
+            GoalPlanCard()
             SectionHeader(title: "내 루틴")
             Card {
                 ForEach(routines) { r in

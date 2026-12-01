@@ -30,6 +30,8 @@ final class Session {
     var wentWell: String = ""
     /// 연습 끝나고 한 장비 정리(GearCare rawValue). 나중에 추가, 기본 빈 배열.
     var gearCare: [String] = []
+    /// 이 기록에서 한 목표(PracticeGoal.id). 목표 진척은 이 칸을 센다. 나중에 추가, 기본 nil.
+    var goalID: UUID?
 
     // 수업 (LessonLog)
     var coachNotes: String = ""
@@ -418,6 +420,7 @@ enum AppSchema {
         Team.self, TeamMember.self, TeamEvent.self,
         BodyCheck.self,
         RecordTemplate.self,
+        PracticeGoal.self,
     ]
 
     static func container(inMemory: Bool = false) throws -> ModelContainer {

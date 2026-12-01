@@ -112,3 +112,48 @@ enum PracticeStore {
         context.saveOrReport()
     }
 }
+
+/// 잴 수 있는 목표 하나: "엣지 연습 10분"을 기간(주) 안에 몇 번. 진척은 이 목표를 체크한 기록(Session.goalID)을 센다.
+/// 한 번에 하나만 진행한다(closedAt이 nil인 가장 최근 것). 새 목표를 정하면 이전 것을 닫는다.
+@Model
+final class PracticeGoal {
+    var id: UUID = UUID()
+    var title: String = ""
+    var target: Int = 9
+    var startedAt: Date = Date()
+    var deadline: Date = Date()
+    var closedAt: Date?
+    var createdAt: Date = Date()
+
+    init(title: String, target: Int, weeks: Int, start: Date = Date()) {
+        self.id = UUID()
+        self.title = title
+        self.target = target
+        self.startedAt = start
+        self.deadline = GoalPlan.deadline(start: start, weeks: weeks)
+        self.createdAt = Date()
+    }
+}
+
+enum GoalStore {
+    /// 지금 진행 중인 목표(닫지 않은 가장 최근 것).
+    static func active(_ goals: [PracticeGoal]) -> PracticeGoal? {
+        goals.filter { $0.closedAt == nil }.max { $0.createdAt < $1.createdAt }
+    }
+
+    static func progress(_ goal: PracticeGoal, sessions: [Session], now: Date = Date()) -> GoalPlan.Progress {
+        GoalPlan.progress(doneDates: sessions.filter { $0.goalID == goal.id }.map(\.startsAt),
+                          target: goal.target, start: goal.startedAt, deadline: goal.deadline, now: now)
+    }
+
+    /// 새 목표. 진행 중이던 목표는 닫는다.
+    @discardableResult
+    static func start(title: String, target: Int, weeks: Int, context: ModelContext) -> PracticeGoal {
+        let all = (try? context.fetch(FetchDescriptor<PracticeGoal>())) ?? []
+        for g in all where g.closedAt == nil { g.closedAt = Date() }
+        let g = PracticeGoal(title: title, target: target, weeks: weeks)
+        context.insert(g)
+        context.saveOrReport()
+        return g
+    }
+}

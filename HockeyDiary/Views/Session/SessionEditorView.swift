@@ -33,6 +33,7 @@ struct SessionEditorView: View {
     @Query(sort: \Session.startsAt, order: .reverse) private var allSessions: [Session]
     @Query(sort: \TeamEvent.at) private var teamEvents: [TeamEvent]
     @Query(sort: \RecordTemplate.createdAt) private var templates: [RecordTemplate]
+    @Query(sort: \PracticeGoal.createdAt) private var goals: [PracticeGoal]
 
     private let session: Session?
     /// 방금 끝난 운동을 적는 경우(+ 버튼·홈 바로가기). 달력에서 고른 날이면 false.
@@ -107,6 +108,9 @@ struct SessionEditorView: View {
     /// 지난 기록·대표 스케이트로 앱이 짐작해 넣은 값. 빠른 기록에선 접혀 안 보이므로 저장 전에 맞는지 묻는다.
     @State private var guessedRink: String?
     @State private var guessedSkateID: UUID?
+    /// 이 기록에서 진행 중인 목표를 했는지. 고치기는 이미 이어진 목표가 있으면 켠 채로 연다.
+    @State private var goalChecked = false
+    @State private var didLoadGoal = false
 
     init(newType: ActivityType, startsAt: Date = Date(), fromNow: Bool = false, workout: UnloggedWorkout? = nil, eventID: UUID? = nil,
          scoreboard: Scoreboard? = nil) {
@@ -233,6 +237,7 @@ struct SessionEditorView: View {
     private var form: some View {
         Form {
             basicsSection
+            goalSection
             if type == .lesson { lessonSkillsSection }
             if type.isGame { gameSkillsSection }
             moodSection
@@ -374,6 +379,31 @@ struct SessionEditorView: View {
                     // 기록 화면을 닫고 홈 설정으로 가면 쓰던 기록이 묻지 않고 사라진다. 이 위에 설정을 띄운다.
                     Button("입력 방식 설정 열기") { showingSettings = true }.font(.footnote.bold()).tint(Theme.accentText)
                 }
+            }
+        }
+    }
+
+    private var activeGoal: PracticeGoal? { GoalStore.active(goals) }
+
+    /// 진행 중인 목표가 있으면 이번 기록에서 했는지 체크한다. 다른(지난) 목표에 이어진 기록은 건드리지 않는다.
+    @ViewBuilder
+    private var goalSection: some View {
+        if let g = activeGoal, session?.goalID == nil || session?.goalID == g.id {
+            Section {
+                Toggle(isOn: $goalChecked) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("이번 기록에서 '\(g.title)' 했어요").font(.subheadline)
+                        Text(GoalPlan.text(GoalStore.progress(g, sessions: allSessions))).font(.caption).foregroundStyle(Theme.inkSecondary)
+                    }
+                }
+                .accessibilityIdentifier("goal-check")
+            } header: {
+                Text("목표")
+            }
+            .onAppear {
+                guard !didLoadGoal else { return }
+                didLoadGoal = true
+                goalChecked = session?.goalID == g.id
             }
         }
     }
@@ -942,6 +972,9 @@ struct SessionEditorView: View {
         target.fatigue = fatigue
         target.learnedToday = learnedToday
         target.wentWell = wentWell
+        if let g = activeGoal, target.goalID == nil || target.goalID == g.id {
+            target.goalID = goalChecked ? g.id : nil
+        }
         target.coachNotes = type == .lesson ? coachNotes : target.coachNotes
         target.selfRating = type == .lesson ? selfRating : target.selfRating
         target.nextGoal = nextGoal

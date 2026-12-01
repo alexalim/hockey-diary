@@ -166,6 +166,32 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNotNil(find("리스트 샷 20", swipes: 1), "종류별 개수가 안 보인다")
     }
 
+    // MARK: 잴 수 있는 목표: 훈련 탭에서 정하고, 기록에서 체크하면 진척이 오른다
+    // 테스트 계층: E2E — '엣지 연습 10분' 3주 9번을 정하고 → 자유 연습 기록에서 목표 체크 → 카드가 '9번 중 1번'.
+
+    func test_goal_plan_counts_checked_record() {
+        tab("훈련"); branch("드릴")
+        XCTAssertTrue(tapText("목표 정하기"), "훈련 탭에 목표 정하기가 없다")
+        XCTAssertTrue(tapButton("엣지 연습 10분"), "목표 예시 버튼이 없다")
+        XCTAssertTrue(tapButton("정하기"))
+        sleep(1)
+        XCTAssertNotNil(find("9번 중 0번", swipes: 2), "목표를 정했는데 카드에 진척이 없다")
+        snap("goal-created")
+
+        tab("홈")
+        XCTAssertTrue(newRecord("자유 연습"))
+        let toggle = app.switches["goal-check"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3), "진행 중인 목표가 있는데 기록에 목표 체크가 없다")
+        toggle.tap()
+        XCTAssertTrue(tapButton("저장"))
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5))
+        tapButton("닫기")
+
+        tab("훈련"); branch("드릴")
+        XCTAssertNotNil(find("9번 중 1번", swipes: 2), "목표를 체크한 기록이 진척에 안 잡혔다")
+        snap("goal-progress")
+    }
+
     // MARK: 드릴: 고르기 → 세기 → 끝내고 저장 → 최근 드릴에 남음
 
     func test_drill_run_is_logged() {
