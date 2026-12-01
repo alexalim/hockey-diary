@@ -72,6 +72,7 @@ struct DrillSection: View {
                 // 연한 테두리 버튼은 눌리지 않는 것처럼 보였다(처음 시작한 사람 따라가기).
                 .buttonStyle(CobaltButtonStyle())
             }
+            ShotPracticeCard()
             recentCard
         }
         .onAppear { PracticeStore.seedRoutinesIfNeeded(context) }

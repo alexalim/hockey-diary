@@ -146,6 +146,26 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNotNil(find("최근 1번 중 1번", swipes: 1), "최근 횟수가 안 보인다")
     }
 
+    // MARK: 슛 개수: 훈련 탭에서 오늘 쏜 슛을 종류별로 적으면 이번 주 합계에 잡힌다
+    // 테스트 계층: E2E — 리스트 샷 20개를 적고 저장 → 카드에 '이번 주 20개'.
+
+    func test_shot_practice_counts_show_on_card() {
+        tab("훈련"); branch("드릴")
+        guard let open = find("오늘 쏜 슛 적기", swipes: 8) else { XCTFail("슛 개수 카드가 없다"); return }
+        open.tap(); sleep(1)
+        let inc = app.steppers.matching(NSPredicate(format: "label BEGINSWITH '리스트 샷'")).firstMatch.buttons.element(boundBy: 1)
+        XCTAssertTrue(inc.waitForExistence(timeout: 3), "리스트 샷 개수 칸이 없다")
+        for n in [10, 20] {
+            inc.tap()
+            XCTAssertTrue(app.steppers["리스트 샷 \(n)개"].waitForExistence(timeout: 3), "리스트 샷이 \(n)개가 안 됐다")
+        }
+        snap("shot-practice-log")
+        XCTAssertTrue(tapButton("저장"))
+        sleep(1)
+        XCTAssertNotNil(find("이번 주 20개", swipes: 8), "저장했는데 이번 주 합계에 안 잡혔다")
+        XCTAssertNotNil(find("리스트 샷 20", swipes: 1), "종류별 개수가 안 보인다")
+    }
+
     // MARK: 드릴: 고르기 → 세기 → 끝내고 저장 → 최근 드릴에 남음
 
     func test_drill_run_is_logged() {

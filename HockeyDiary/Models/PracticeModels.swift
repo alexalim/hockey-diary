@@ -18,6 +18,8 @@ final class DrillLog {
     var at: Date = Date()
     var note: String = ""
     var offIce: Bool = false
+    /// 슛 연습한 날의 자신감 1~5(ShotPractice). 나중에 추가, 기본 nil.
+    var confidence: Int?
 
     init(drill: Drill, amount: Int, at: Date = Date()) {
         self.id = UUID()

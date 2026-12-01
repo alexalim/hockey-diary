@@ -37,6 +37,23 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(GearCare.recentText(.wipeBlades, history: [back?.gearCare ?? []]), "최근 1번 중 1번")
     }
 
+    // 슛 연습은 드릴 기록 자리에 종류마다 한 줄. 자신감(나중에 추가한 칸)이 남고 요약에 잡힌다.
+    func testShotPracticeLogsAsDrillLogs() throws {
+        let log = DrillLog(customTitle: "슛 연습 · 리스트 샷", skillName: "리스트 샷", unit: .reps, amount: 50)
+        log.drillKey = ShotPractice.wrist.drillKey
+        log.offIce = true
+        log.confidence = 4
+        context.insert(log)
+        try context.save()
+        let back = try context.fetch(FetchDescriptor<DrillLog>())
+        XCTAssertEqual(back.first?.confidence, 4)
+        let s = ShotPractice.summary(back.map { .init(key: $0.drillKey, amount: $0.amount, at: $0.at, confidence: $0.confidence) },
+                                     since: Date().addingTimeInterval(-60))
+        XCTAssertEqual(s.total, 50)
+        XCTAssertEqual(s.confidence, 4)
+        XCTAssertNotNil(back.first?.entry, "기술(리스트 샷) 연습량에도 붙는다")
+    }
+
     func testJournalWithoutHockey() throws {
         let j = DailyJournal(entryDate: Date())
         j.body = "업무가 바빴고 연인과 다퉜다."
