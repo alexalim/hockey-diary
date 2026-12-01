@@ -112,7 +112,8 @@ final class ComponentDriveTests: XCTestCase {
         let ask = app.alerts["어디서 탔어요?"]
         XCTAssertTrue(ask.waitForExistence(timeout: 3), "지난 장소로 짐작해 채웠는데 저장 전에 묻지 않는다")
         snap("save-ask-rink")
-        let pick = ask.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "목동아이스링크")).firstMatch
+        // 저장된 이름은 제안을 눌렀는지에 따라 '목동' 또는 '목동아이스링크'다. 그 장소로 고르는 버튼을 찾는다.
+        let pick = ask.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "목동", "에서 탔어요")).firstMatch
         XCTAssertTrue(ask.buttons["다른 장소 직접 적기"].exists, "직접 적기로 돌아갈 길이 없다")
         XCTAssertTrue(ask.buttons["장소는 안 적을게요"].exists, "장소를 비우고 넘어갈 길이 없다")
         XCTAssertTrue(pick.exists, "자주 간 링크장 버튼이 없다"); pick.tap()
