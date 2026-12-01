@@ -254,7 +254,7 @@ struct CycleConsentSection: View {
         } header: {
             Text("생리 주기 (선택)")
         } footer: {
-            Text("켜면 건강 앱의 생리 기록을 읽어 생리 기간에 탄 날의 피로도를 다른 날과 같이 보여요. 운동을 하라 말라 하는 건 아니에요. 리포트, 공유, AI 요약에는 절대 넣지 않아요.")
+            Text("켜면 건강 앱의 생리 기록을 읽어 생리 기간에 탄 날의 피로도를 다른 날과 같이 보여요. 평소엔 가려 두고 '생리 기간 보기'를 누를 때만 보여요. 운동을 하라 말라 하는 건 아니에요. 리포트, 공유, AI 요약에는 절대 넣지 않아요.")
         }
     }
 }
@@ -266,12 +266,19 @@ struct CycleGrowthCard: View {
     @AppStorage(HealthPrefs.enabledKey) private var enabled = false
     @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
     @State private var comparison: CycleFatigueComparison?
+    @Environment(\.scenePhase) private var scenePhase
+    /// 처음엔 가려 둔다. 누를 때만 건강 앱을 읽어 보여 주고, 앱을 내렸다 오면 다시 가린다.
+    @State private var revealed = false
 
     var body: some View {
         if enabled && cycleEnabled {
             Card(tint: Theme.mintSoft) {
                 CardHeader(title: "주기와 컨디션", systemImage: "drop.fill")
-                if let c = comparison {
+                CycleRevealButton(revealed: $revealed)
+                if !revealed {
+                    Text("••••••").font(.subheadline.bold()).foregroundStyle(Theme.inkSecondary)
+                        .accessibilityLabel("가려져 있어요")
+                } else if let c = comparison {
                     if let s = c.sentence {
                         Text(s).font(.subheadline)
                     } else {
@@ -285,7 +292,8 @@ struct CycleGrowthCard: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }
-            .task(id: sessions.map(\.at)) { await load() }
+            .task(id: "\(revealed)-\(sessions.map(\.at))") { if revealed { await load() } else { comparison = nil } }
+            .onChange(of: scenePhase) { _, p in if p != .active { revealed = false } }
         }
     }
 

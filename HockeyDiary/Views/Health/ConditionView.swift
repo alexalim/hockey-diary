@@ -13,6 +13,10 @@ struct ConditionView: View {
     @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
     @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     @AppStorage(HealthPrefs.cycleKey) private var cycleOn = false
+    @Environment(\.scenePhase) private var scenePhase
+    /// 생리 기간을 지금 보여 주는지. 켜 둔 사람도 처음엔 가린다(CycleRevealButton).
+    @State private var cycleRevealed = false
+    private var cycleShown: Bool { cycleOn && cycleRevealed }
 
     @State private var period: Period = .month
     @State private var metric: ConditionMetric = .sleep
@@ -50,6 +54,7 @@ struct ConditionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: "\(period.rawValue)-\(prefsTick)-\(checks.count)-\(sessions.count)") { await load() }
         .onAppear { if !enabledMetrics.contains(metric), let first = enabledMetrics.first { metric = first } }
+        .onChange(of: scenePhase) { _, p in if p != .active { cycleRevealed = false } }
     }
 
     // MARK: - 그래프
@@ -83,12 +88,13 @@ struct ConditionView: View {
                     }
                 }
                 Text(metric.help).font(.caption).foregroundStyle(Theme.inkSecondary)
+                if cycleOn { CycleRevealButton(revealed: $cycleRevealed) }
                 if points.isEmpty {
                     EmptyHint(text: loading ? "불러오는 중…" : emptyReason,
                               link: !loading && !healthOn && [ConditionMetric.sleep, .restingHR, .hrv].contains(metric) ? EmptyLink("Apple 건강 연결하기") { HealthConnectView() } : nil)
                 } else {
                     Chart {
-                        if cycleOn {
+                        if cycleShown {
                             ForEach(list.filter(\.period), id: \.day) { d in
                                 RectangleMark(xStart: .value("시작", d.day), xEnd: .value("끝", cal.date(byAdding: .day, value: 1, to: d.day)!))
                                     .foregroundStyle(Theme.neonPink.opacity(0.10))
@@ -119,7 +125,7 @@ struct ConditionView: View {
                     .accessibilityLabel("\(period.longTitle) \(metric.title) \(points.count)일 기록")
                     Legend(items: [.init(color: Theme.mint, title: metric.title),
                                    .init(color: Theme.neonPink, title: "하키 한 날", systemImage: "triangle.fill")]
-                           + (cycleOn ? [.init(color: Theme.neonPink.opacity(0.3), title: "생리 기간")] : []))
+                           + (cycleShown ? [.init(color: Theme.neonPink.opacity(0.3), title: "생리 기간")] : []))
                     if let avg = average(points) {
                         Text("\(period.longTitle) 평균 \(metric.text(avg)) · \(points.count)일 기록").font(.subheadline.bold()).foregroundStyle(Theme.title)
                     }
@@ -200,7 +206,7 @@ struct ConditionView: View {
                     HStack(spacing: 6) {
                         Text(d.day.formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated))).font(.subheadline.bold()).foregroundStyle(Theme.title)
                         if d.skated { AppIcon("figure.hockey").font(.caption).foregroundStyle(Theme.neonPink) }
-                        if cycleOn && d.period { AppIcon("drop.fill").font(.caption).foregroundStyle(Theme.neonPink.opacity(0.6)) }
+                        if cycleShown && d.period { AppIcon("drop.fill").font(.caption).foregroundStyle(Theme.neonPink.opacity(0.6)) }
                         Spacer()
                     }
                     HStack(spacing: 10) {
@@ -359,6 +365,22 @@ enum BodyCheckStore {
     }
 }
 
+/// 생리 기간 보기/가리기. 은행 앱 잔액처럼 처음엔 가려 두고 눌러야 보인다.
+/// 옆 사람이 화면을 봐도 바로 드러나지 않게. 쓰는 화면은 앱을 내렸다 오면 다시 가린다.
+struct CycleRevealButton: View {
+    @Binding var revealed: Bool
+    var body: some View {
+        Button { withAnimation { revealed.toggle() } } label: {
+            Label(revealed ? "생리 기간 가리기" : "생리 기간 보기", icon: revealed ? "eye.slash" : "eye")
+                .font(.footnote.weight(.semibold))
+                .frame(minHeight: Theme.touch)
+        }
+        .buttonStyle(.borderless)
+        .tint(Theme.accentText)
+        .accessibilityIdentifier("cycle-reveal")
+    }
+}
+
 /// 생리 주기 토글(건강 연결 뒤). 컨디션 화면과 건강 화면이 같이 쓴다.
 struct CycleConsentToggle: View {
     @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
@@ -375,7 +397,7 @@ struct CycleConsentToggle: View {
         })) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("생리 기간 같이 보기").font(.subheadline)
-                Text("그래프에 옅은 띠로만 표시해요. 리포트·공유·AI 요약엔 절대 안 넣어요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                Text("평소엔 가려 두고, '생리 기간 보기'를 누를 때만 그래프에 옅은 띠로 보여요. 리포트·공유·AI 요약엔 절대 안 넣어요.").font(.caption).foregroundStyle(Theme.inkSecondary)
             }
         }
         if let errorText { Text(errorText).font(.footnote).foregroundStyle(Theme.danger) }
