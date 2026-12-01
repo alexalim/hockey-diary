@@ -44,6 +44,8 @@ final class WorkoutNudgeService {
     private(set) var pending: [UnloggedWorkout] = []
     /// 알림을 눌러 열어야 할 운동. RootView가 기록 화면을 열고 nil로 되돌린다.
     var opened: UnloggedWorkout?
+    /// 기록 알림(팀 일정 끝)을 눌러 열어야 할 일정. RootView가 그 일정으로 기록을 열고 nil로 되돌린다.
+    var openedEventID: UUID?
 
     private var container: ModelContainer?
     private var observing = false
@@ -139,7 +141,16 @@ final class WorkoutNudgeService {
         let from = now.addingTimeInterval(-WorkoutNudge.lookback - 24 * 3600)
         let sessions = ((try? context.fetch(FetchDescriptor<Session>(predicate: #Predicate { $0.endsAt >= from })))  ?? [])
             .map { TimeSpan(start: $0.startsAt, end: $0.endsAt) }
-        let input = list.map { WorkoutNudge.Workout(id: $0.id, span: TimeSpan(start: $0.start, end: $0.end), isHockey: isHockey($0.activityName)) }
+        // 가민에서 하키가 아닌 종목('기타' 등)으로 잰 운동도, 평소 타는 요일·시간과 겹치면 하키로 본다.
+        let longAgo = now.addingTimeInterval(-8 * 7 * 24 * 3600)
+        let history = ((try? context.fetch(FetchDescriptor<Session>(predicate: #Predicate { $0.startsAt >= longAgo }))) ?? [])
+            .map { TimeSpan(start: $0.startsAt, end: $0.endsAt) }
+        let slots = RecordReminder.usualSlots(history, now: now)
+        let input = list.map { w in
+            let span = TimeSpan(start: w.start, end: w.end)
+            let hockey = isHockey(w.activityName) || (isOther(w.activityName) && RecordReminder.matchesUsual(span, slots: slots))
+            return WorkoutNudge.Workout(id: w.id, span: span, isHockey: hockey)
+        }
         // 데일리 기록은 그날 일기를 쓰면 남긴 것으로 본다.
         let journalDays: [Date] = asHockey ? [] : ((try? context.fetch(FetchDescriptor<DailyJournal>(predicate: #Predicate { $0.entryDate >= from }))) ?? []).map(\.entryDate)
         let keep = WorkoutNudge.unlogged(input, sessions: sessions, skipped: ids(skippedKey), now: now, journalDays: journalDays).map(\.id)
@@ -148,6 +159,8 @@ final class WorkoutNudgeService {
 
     /// 가민 '아이스하키'는 건강 앱에 하키로, '스케이트'는 스케이팅으로 들어온다.
     static func isHockey(_ name: String) -> Bool { name == "하키" || name == "스케이팅" }
+    /// 가민이 종목을 모르면 건강 앱에 '기타'(운동)나 크로스 트레이닝으로 들어온다.
+    static func isOther(_ name: String) -> Bool { name == "운동" || name == "크로스 트레이닝" }
 
     // MARK: - 알림
 
@@ -181,6 +194,10 @@ final class WorkoutNudgeService {
     }
 
     fileprivate func open(from info: [AnyHashable: Any]) {
+        if let e = info[RecordReminderService.eventKey] as? String, let id = UUID(uuidString: e) {
+            openedEventID = id
+            return
+        }
         guard let id = info["id"] as? String, let s = info["start"] as? Double, let e = info["end"] as? Double else { return }
         opened = UnloggedWorkout(id: id, start: Date(timeIntervalSince1970: s), end: Date(timeIntervalSince1970: e),
                                  activityName: info["name"] as? String ?? "하키", source: info["source"] as? String ?? "")

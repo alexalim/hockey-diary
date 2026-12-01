@@ -786,6 +786,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(RestPrefs.key) private var restJSON = "[]"
     @AppStorage(TeamReminder.enabledKey) private var teamReminder = false
+    @AppStorage(RecordReminderService.enabledKey) private var recordReminder = false
     @State private var reminderDenied = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
@@ -893,6 +894,13 @@ struct SettingsView: View {
                         await TeamReminder.reschedule(context)
                     }
                 })) { fact("bell.badge", "팀 경기 이틀 전 알림", "참석을 안 정한 사람이 있을 때만 울립니다.") }
+                Toggle(isOn: Binding(get: { recordReminder }, set: { on in
+                    Task { @MainActor in
+                        recordReminder = on ? await RecordReminderService.requestPermission() : false
+                        reminderDenied = on && !recordReminder
+                        await RecordReminderService.reschedule(context)
+                    }
+                })) { fact("bell.and.waves.left.and.right", "운동 끝나면 기록 알림", "팀 일정이 끝나고 30분 뒤, 평소 타는 요일 밤에 아직 기록이 없으면 한 번 묻습니다. 가민은 Garmin Connect를 열어야 운동이 넘어옵니다.") }
                 if reminderDenied { NotificationDeniedNote() }
             }
             // 한눈에 볼 세 가지만 먼저, 나머지 안내는 '자세히'로 접는다. 내용은 빼지 않는다.

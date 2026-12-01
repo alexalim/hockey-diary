@@ -11,6 +11,8 @@ final class PublicAPITests: XCTestCase {
         _ = ShotPractice.Entry(key: "shot-wrist", amount: 10, at: now, confidence: 3)
         _ = TimeTrial.Record(seconds: 12, at: now)
         _ = SaveAsk.Slot(current: "", guessed: false, recent: [])
+        _ = RecordReminder.Slot(weekday: 3, startMinute: 1260, endMinute: 1340)
+        _ = RecordReminder.usualSlots([TimeSpan(start: now, end: now)], now: now)
         XCTAssertFalse(AppHelp.sections.isEmpty)
     }
 }
