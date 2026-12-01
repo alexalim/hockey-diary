@@ -698,7 +698,7 @@ struct SessionEditorView: View {
             if !e.rinkName.isEmpty { rinkName = e.rinkName; surface = .indoorRink; guessedRink = nil }
             opponent = e.opponent
             userTouchedTime = true
-            prefillNote = "팀 일정 '\(e.title)'으로 채웠어요. 저장하면 일정과 이어져요."
+            prefillNote = "팀 일정 '\(e.title)' 내용으로 채웠어요. 저장하면 일정과 이어져요."  // 일정 이름 받침과 상관없이 맞게
             if let scoreboard { applyScoreboard(scoreboard) }
         } else if let scoreboard {
             applyScoreboard(scoreboard)
@@ -1071,7 +1071,7 @@ struct SkillPickerView: View {
     /// 검색어 그대로의 기술이 없으면 바로 새 기술로 추가하게 한다.
     private var canAddSearch: Bool {
         let q = search.trimmingCharacters(in: .whitespaces)
-        return !q.isEmpty && !SkillSearch.isInitialsOnly(q) && !skills.contains { SkillSearch.isSame(q, $0.name) }
+        return !q.isEmpty && !SkillSearch.isStillTyping(q) && !skills.contains { SkillSearch.isSame(q, $0.name) }
     }
 
     var body: some View {

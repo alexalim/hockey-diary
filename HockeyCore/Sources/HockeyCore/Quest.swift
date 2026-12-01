@@ -111,7 +111,7 @@ public enum Quest {
     public static func targetReason(level: PlayerLevel?, frequency: PlayFrequency?) -> String {
         let n = monthlyTarget(level: level, frequency: frequency)
         if let frequency { return "'\(frequency.title)'을 골라서 한 달 \(n)회가 기본이에요. 바꿔도 돼요." }
-        if let level { return "\(level.title)은 한 달 \(n)회가 기본이에요. 바꿔도 돼요." }
+        if let level { return "\(Josa.eun(level.title)) 한 달 \(n)회가 기본이에요. 바꿔도 돼요." }
         return "하키를 얼마나 자주 하는지 정하면 목표도 거기에 맞춰져요. 지금은 한 달 \(n)회예요."
     }
 

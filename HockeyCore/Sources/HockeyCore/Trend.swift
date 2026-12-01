@@ -77,7 +77,7 @@ public struct Trend: Equatable, Sendable {
         guard let p = previousTotal else { return nil }
         let d = total - p
         if p == 0 && total == 0 { return nil }
-        if d == 0 { return "그 전 \(periodTitle)과 같아요." }
+        if d == 0 { return "그 전 \(Josa.gwa(periodTitle)) 같아요." }
         return "그 전 \(periodTitle)보다 \(abs(d))\(metric.unit) \(d > 0 ? "늘었어요" : "줄었어요")."
     }
 }

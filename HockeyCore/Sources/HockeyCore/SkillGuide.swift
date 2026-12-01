@@ -38,6 +38,24 @@ public enum SkillGuide {
               summary: "심판이 떨어뜨린 퍽을 두 선수가 다투며 경기를 시작하거나 다시 여는 거예요. 퍽을 우리 편 쪽으로 빼 오는 게 목표예요."),
     ]
 
+    /// 영어 이름. 코치·영상에서 영어로 배운 사람이 영어로 찾아도 나오게(검색 전용, 화면에 쓰지 않는다).
+    /// 예전엔 'crossover'로 찾으면 아무것도 없고 "'crossover' 새 기술로 추가"만 떠서 같은 기술이 두 번 생겼다.
+    public static let english: [String: [String]] = [
+        "크로스오버": ["crossover", "crossovers", "cross over"],
+        "엣지 턴": ["edge turn", "edges", "edge work"],
+        "하키 스톱": ["hockey stop", "stop", "stopping"],
+        "백워드 스케이팅": ["backward skating", "backwards", "backward", "skating backward"],
+        "피벗": ["pivot", "transition"],
+        "포핸드 패스": ["forehand pass", "forehand"],
+        "백핸드 패스": ["backhand pass", "backhand"],
+        "퍽 드리블": ["stickhandling", "stick handling", "puck handling", "dribble", "deke"],
+        "리스트 샷": ["wrist shot", "wrister"],
+        "스냅 샷": ["snap shot", "snapshot"],
+        "슬랩 샷": ["slap shot", "slapshot", "slapper"],
+        "포지셔닝": ["positioning", "position"],
+        "페이스오프": ["faceoff", "face-off", "face off", "draw"],
+    ]
+
     /// 이름(앞뒤 공백 무시)으로 설명을 찾는다. 없으면 nil.
     public static func summary(for name: String) -> String? {
         let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
