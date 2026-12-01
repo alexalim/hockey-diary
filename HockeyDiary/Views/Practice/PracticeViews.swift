@@ -39,7 +39,7 @@ struct DrillSection: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.name).font(.subheadline.bold()).foregroundStyle(Theme.title)
-                            Text("\(r.items.count)개 드릴 · 약 \(StarterRoutine.estimatedMinutes(r.items))분\(r.lastUsedAt.map { " · 마지막 연습 \(ElapsedText.since($0))" } ?? "")")
+                            Text("\(StarterRoutine.summary(r.items))\(r.lastUsedAt.map { " · 마지막 연습 \(ElapsedText.since($0))" } ?? "")")
                                 .font(.caption).foregroundStyle(Theme.inkSecondary)
                         }
                         Spacer()
@@ -250,8 +250,8 @@ struct RoutineRunView: View {
                 Toggle(isOn: $voiceOn) { Label("소리로 세기", icon: voiceOn ? "speaker.wave.2.fill" : "speaker.slash") }
                     .toggleStyle(.button).font(.caption.bold()).tint(Theme.accent)
             }
-            Card(tint: Theme.cobalt) {
-                Text(drill.skillName).font(.caption.bold()).foregroundStyle(.white.opacity(0.85))
+            Card(tint: drill.recorded ? Theme.cobalt : Theme.mint) {
+                Text(drill.recorded ? drill.skillName : "잠깐 쉬어요").font(.caption.bold()).foregroundStyle(.white.opacity(0.85))
                 Text(drill.title).font(.title2.bold()).foregroundStyle(.white)
                 Text(drill.howTo).font(.subheadline).foregroundStyle(.white)
             }
@@ -396,7 +396,7 @@ struct RoutineRunView: View {
         var recorded = !done.isEmpty
         if let (drill, item) = run.current {
             let amount = drill.unit == .minutes ? doneMinutes(item) : count
-            if amount > 0 { context.insert(DrillLog(drill: drill, amount: amount)); recorded = true }
+            if amount > 0, drill.recorded { context.insert(DrillLog(drill: drill, amount: amount)); recorded = true }
         }
         if recorded { run.routine?.lastUsedAt = Date() }
         context.saveOrReport()
@@ -404,7 +404,8 @@ struct RoutineRunView: View {
     }
 
     private func saveAndNext(_ drill: Drill, amount: Int, skipped: Bool) {
-        if amount > 0 {
+        // 쉬는 시간은 타이머만 쓰고 연습 기록에는 남기지 않는다.
+        if amount > 0, drill.recorded {
             context.insert(DrillLog(drill: drill, amount: amount))
             done.append("\(drill.title) \(amount)\(drill.unit.title)")
             // 드릴마다 바로 저장한다. 루틴 중간에 앱이 꺼지면 앞서 끝낸 드릴이 자동 저장에만 기대고 있었다.
@@ -439,6 +440,8 @@ struct DrillPickerView: View {
         var out = order.compactMap { k in on[k].map { (k, $0) } }
         let off = DrillCatalog.offIce.filter(matches)
         if !off.isEmpty { out.append(("집에서 (오프아이스)", off)) }
+        let blocks = DrillCatalog.classBlocks.filter(matches)
+        if !blocks.isEmpty { out.append(("수업·쉬는 시간", blocks)) }
         // 초급이면 쉬운 것부터: 목록 맨 위가 크로스오버·엣지 슬라럼이라 막 시작한 사람에겐 어려웠다.
         if search.isEmpty, RecordPrefs.level() == .starter {
             out.insert(("입문 추천", DrillCatalog.starters), at: 0)
@@ -462,7 +465,7 @@ struct DrillPickerView: View {
                                     Spacer()
                                     Text(d.targetText()).font(.caption.bold()).foregroundStyle(Theme.accent)
                                 }
-                                Text("\(d.skillName) · \(d.howTo)").font(.caption).foregroundStyle(Theme.inkSecondary).lineLimit(2)
+                                Text(d.skillName == d.title ? d.howTo : "\(d.skillName) · \(d.howTo)").font(.caption).foregroundStyle(Theme.inkSecondary).lineLimit(2)
                             }
                             .frame(minHeight: Theme.touch)
                         }
@@ -523,13 +526,14 @@ struct RoutineTemplatePicker: View {
 
 /// 드릴 갈래(스케이팅·퍽 컨트롤·슈팅·게임 운영)의 표시 색. 펼친 목록의 작은 점에만 쓴다(버튼 색과 겹치지 않게 면을 칠하지 않는다).
 enum DrillBlockColor {
-    static func of(_ d: Drill) -> Color { of(category: SkillGuide.entries.first { $0.name == d.skillName }?.category) }
+    static func of(_ d: Drill) -> Color { of(category: d.category ?? SkillGuide.entries.first { $0.name == d.skillName }?.category) }
     static func of(category: String?) -> Color {
         switch category {
         case "스케이팅": return Color(hex: 0x2F6FD6)
         case "퍽 컨트롤": return Color(hex: 0x12A58A)
         case "슈팅": return Color(hex: 0xFF2D8C)
         case "게임 운영": return Color(hex: 0xF5A623)
+        case "몸풀기": return Theme.mint
         default: return Color(hex: 0x7A869A)
         }
     }
@@ -544,6 +548,7 @@ private struct TemplateRow: View {
     let onImport: () -> Void
 
     private var drills: [(Drill, Int)] { template.items.compactMap { it in DrillCatalog.drill(it.drillKey).map { ($0, it.target) } } }
+    private var summary: String { StarterRoutine.summary(template.items) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -552,7 +557,7 @@ private struct TemplateRow: View {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(template.name).font(.subheadline.bold()).foregroundStyle(Theme.title)
-                            Text("드릴 \(drills.count)개 · 약 \(StarterRoutine.estimatedMinutes(template.items))분")
+                            Text(summary)
                                 .font(.caption).foregroundStyle(Theme.inkSecondary)
                         }
                         Spacer(minLength: 4)
@@ -561,7 +566,7 @@ private struct TemplateRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(template.name), 드릴 \(drills.count)개")
+                .accessibilityLabel("\(template.name), \(summary)")
                 .accessibilityHint(open ? "드릴 목록 접기" : "드릴 목록 펼치기")
                 if have {
                     AppIcon("checkmark.circle.fill").foregroundStyle(Theme.inkTertiary)
@@ -583,7 +588,10 @@ private struct TemplateRow: View {
                         HStack(spacing: 8) {
                             Circle().fill(DrillBlockColor.of(p.0)).frame(width: 8, height: 8)
                             Text("\(i + 1). \(p.0.title)").font(.subheadline).foregroundStyle(Theme.title)
-                            Text(p.0.skillName + (p.0.offIce ? " · 오프아이스" : "")).font(.caption).foregroundStyle(Theme.inkSecondary)
+                            // 수업·쉬는 시간은 기술 이름이 제목과 같아 두 번 보이지 않게 뺀다.
+                            if p.0.skillName != p.0.title {
+                                Text(p.0.skillName + (p.0.offIce ? " · 오프아이스" : "")).font(.caption).foregroundStyle(Theme.inkSecondary)
+                            }
                             Spacer(minLength: 4)
                             Text(p.0.targetText(p.1)).font(.caption.bold()).foregroundStyle(Theme.inkSecondary)
                         }

@@ -124,6 +124,27 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNotNil(find("라인 스톱"), "최근 드릴에 라인 스톱이 없다")
     }
 
+    // MARK: 하키 수업 날 기본 루틴: 쉬는 시간은 타이머만, 연습 기록에는 안 남는다
+
+    func test_class_day_routine_break_is_not_recorded() {
+        // 테스트 계층: E2E — 기본 루틴 맨 앞이 '하키 수업 날'이고, 쉬는 시간 타이머를 돌린 뒤 그만해도 드릴 기록이 생기지 않는다.
+        tab("훈련"); branch("드릴")
+        XCTAssertNotNil(find("드릴 4개 · 쉬는 시간 2번 · 약 80분", swipes: 1), "수업 날 루틴 줄(드릴·쉬는 시간 수)이 없다")
+        snap("classday-1-my-routines")
+        XCTAssertTrue(tapButton("하키 수업 날 (80분) 시작"), "하키 수업 날 루틴 시작 버튼이 없다")
+        XCTAssertTrue(app.staticTexts["수업 전 스트레칭"].waitForExistence(timeout: 5), "첫 단계가 스트레칭이 아니다")
+        XCTAssertTrue(tapButton("건너뛰기")); sleep(1)
+        XCTAssertTrue(app.staticTexts["스케이팅 수업"].waitForExistence(timeout: 3), "둘째 단계가 스케이팅 수업이 아니다")
+        XCTAssertTrue(tapButton("건너뛰기")); sleep(1)
+        XCTAssertTrue(app.staticTexts["잠깐 쉬어요"].waitForExistence(timeout: 3), "셋째 단계가 쉬는 시간 카드가 아니다")
+        XCTAssertTrue(tapButton("시작"), "쉬는 시간 타이머 시작 버튼이 없다")
+        sleep(17) // 15초 넘게 돌아야 1분으로 기록되는 규칙 — 쉬는 시간은 그래도 안 남아야 한다.
+        snap("classday-2-break-timer")
+        XCTAssertTrue(tapButton("그만하기"), "그만하기 버튼이 없다")
+        sleep(1)
+        XCTAssertNotNil(find("아직 드릴 기록이 없어요", swipes: 2), "쉬는 시간이 연습 기록으로 남았다")
+    }
+
     // MARK: 팀 탭 → 만들기 화면이 바로 보인다 / 뭐할까 탭 → 드릴 카드의 '지금 시작'이 러너를 띄운다
 
     func test_team_tab_and_whatNow_drill() {

@@ -16,6 +16,10 @@ public struct Drill: Equatable, Sendable, Identifiable {
     public let defaultTarget: Int
     public let howTo: String
     public let offIce: Bool
+    /// 끝내면 연습 기록(DrillLog)에 남기는지. 쉬는 시간처럼 타이머만 쓰는 블록은 false.
+    public var recorded: Bool = true
+    /// 기술 사전에 없는 블록(수업·스트레칭)의 갈래. 색 점에만 쓴다. 기술 드릴은 nil(기술 사전에서 찾는다).
+    public var category: String? = nil
 
     public var id: String { key }
 
@@ -67,7 +71,27 @@ public enum DrillCatalog {
               howTo: "한 발로 서서 무릎을 굽히고 30초. 발 바꿔서 30초. 엣지 턴에 필요한 발목 힘이 늘어요.", offIce: true),
     ]
 
-    public static func drill(_ key: String) -> Drill? { all.first { $0.key == key } }
+    /// 수업 날 루틴에 넣는 블록. 그날 내용이 바뀌는 수업과 쉬는 시간이라 기술 드릴(all)과 따로 둔다 —
+    /// all 에 넣으면 '뭐할까'가 쉬는 시간을 지금 할 드릴로 추천한다.
+    public static let classBlocks: [Drill] = [
+        Drill(key: "class-stretch", title: "수업 전 스트레칭", skillName: "스트레칭", unit: .minutes, defaultTarget: 5,
+              howTo: "다리·허리·어깨를 천천히 풀어요. 사타구니와 허벅지 안쪽을 특히 길게 늘려 두면 스케이팅이 편해요.", offIce: false,
+              category: "몸풀기"),
+        Drill(key: "class-skating", title: "스케이팅 수업", skillName: "스케이팅 수업", unit: .minutes, defaultTarget: 20,
+              howTo: "그날 코치님이 정한 스케이팅 내용을 따라가요. 수업마다 내용이 달라요. 시간이 다르면 루틴에서 분을 바꿔 두세요.", offIce: false,
+              category: "스케이팅"),
+        Drill(key: "class-break", title: "쉬는 시간", skillName: "쉬는 시간", unit: .minutes, defaultTarget: 5,
+              howTo: "물 마시고 숨을 골라요. 장비가 풀린 데는 없는지 한 번 봐요. 쉬는 시간은 연습 기록에 남기지 않아요.", offIce: false,
+              recorded: false),
+        Drill(key: "class-puck", title: "퍽 컨트롤 수업", skillName: "퍽 컨트롤 수업", unit: .minutes, defaultTarget: 20,
+              howTo: "그날 코치님이 정한 드리블·패스 내용을 따라가요. 수업마다 내용이 달라요. 시간이 다르면 루틴에서 분을 바꿔 두세요.", offIce: false,
+              category: "퍽 컨트롤"),
+        Drill(key: "class-minigame", title: "미니게임", skillName: "미니게임", unit: .minutes, defaultTarget: 20,
+              howTo: "배운 걸 경기처럼 써 봐요. 고개를 들고 빈 곳을 찾아 패스해요.", offIce: false,
+              category: "게임 운영"),
+    ]
+
+    public static func drill(_ key: String) -> Drill? { all.first { $0.key == key } ?? classBlocks.first { $0.key == key } }
 
     /// 막 시작한 사람(초급)에게 먼저 보여 줄 드릴. 서기·멈추기·균형·기본 퍽 다루기부터.
     /// 드릴에 난이도 칸이 없어 따로 고른다. 크로스오버·피벗·엣지처럼 어려운 건 넣지 않는다.
@@ -102,7 +126,18 @@ public struct StarterRoutine: Sendable {
     public let name: String
     public let items: [RoutineItem]
 
+    public static let classDayName = "하키 수업 날 (80분)"
+
     public static let all: [StarterRoutine] = [
+        // 기본 루틴: 수업 전 스트레칭 → 스케이팅 수업 → 쉬기 → 퍽 컨트롤 수업 → 쉬기 → 미니게임.
+        StarterRoutine(name: classDayName, items: [
+            RoutineItem(drillKey: "class-stretch", target: 5),
+            RoutineItem(drillKey: "class-skating", target: 20),
+            RoutineItem(drillKey: "class-break", target: 5),
+            RoutineItem(drillKey: "class-puck", target: 20),
+            RoutineItem(drillKey: "class-break", target: 10),
+            RoutineItem(drillKey: "class-minigame", target: 20),
+        ]),
         StarterRoutine(name: "링크 가기 전 10분 (집에서)", items: [
             RoutineItem(drillKey: "office-ball", target: 5),
             RoutineItem(drillKey: "office-balance", target: 3),
@@ -117,7 +152,7 @@ public struct StarterRoutine: Sendable {
         ]),
     ]
 
-    /// 골라서 내 루틴으로 가져오는 템플릿. 처음 넣어 주는 두 개(all)도 다시 가져올 수 있게 포함한다.
+    /// 골라서 내 루틴으로 가져오는 템플릿. 처음 넣어 주는 루틴(all)도 다시 가져올 수 있게 포함한다.
     public static let templates: [StarterRoutine] = all + [
         StarterRoutine(name: "스케이팅 기본기", items: [
             RoutineItem(drillKey: "stop-lines", target: 10),
@@ -144,6 +179,14 @@ public struct StarterRoutine: Sendable {
             RoutineItem(drillKey: "wrist-target", target: 10),
         ]),
     ]
+
+    /// 루틴 한 줄 요약. 쉬는 시간은 드릴 수에서 빼고 따로 센다(예: "드릴 4개 · 쉬는 시간 2번 · 약 80분").
+    public static func summary(_ items: [RoutineItem]) -> String {
+        let blocks = items.compactMap { DrillCatalog.drill($0.drillKey) }
+        let rests = blocks.filter { !$0.recorded }.count
+        let drills = "드릴 \(blocks.count - rests)개" + (rests > 0 ? " · 쉬는 시간 \(rests)번" : "")
+        return drills + " · 약 \(estimatedMinutes(items))분"
+    }
 
     /// 루틴에 걸리는 시간(분). 횟수 드릴은 1번당 약 6초로 어림한다.
     public static func estimatedMinutes(_ items: [RoutineItem]) -> Int {

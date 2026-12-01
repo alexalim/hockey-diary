@@ -95,11 +95,17 @@ enum PracticeStore {
         return r
     }
 
-    /// 처음 한 번, 기본 루틴 두 개를 내 루틴으로 넣어준다.
+    /// 처음 한 번, 기본 루틴(수업 날 루틴이 맨 앞)을 내 루틴으로 넣어준다.
+    /// 목록이 만든 시각순이라 같은 순간에 넣으면 순서가 섞인다. 1초씩 띄워 정한 순서를 지킨다.
     static func seedRoutinesIfNeeded(_ context: ModelContext) {
         let count = (try? context.fetchCount(FetchDescriptor<PracticeRoutine>())) ?? 0
         guard count == 0, !UserDefaults.standard.bool(forKey: "routinesSeeded") else { return }
-        for r in StarterRoutine.all { context.insert(PracticeRoutine(name: r.name, items: r.items)) }
+        let base = Date()
+        for (i, r) in StarterRoutine.all.enumerated() {
+            let p = PracticeRoutine(name: r.name, items: r.items)
+            p.createdAt = base.addingTimeInterval(Double(i))
+            context.insert(p)
+        }
         UserDefaults.standard.set(true, forKey: "routinesSeeded")
         context.saveOrReport()
     }

@@ -278,8 +278,9 @@ final class StoreIntegrationTests: XCTestCase {
         // 테스트 호스트 앱이 뜨면서 연습 탭이 실제 저장소에 먼저 시드하고 플래그를 켠다. 메모리 저장소엔 다시 시드되게 플래그를 지운다.
         UserDefaults.standard.removeObject(forKey: "routinesSeeded")
         PracticeStore.seedRoutinesIfNeeded(context)
-        let routines = try context.fetch(FetchDescriptor<PracticeRoutine>())
-        XCTAssertGreaterThanOrEqual(routines.count, 2, "기본 루틴 2개")
+        let routines = try context.fetch(FetchDescriptor<PracticeRoutine>(sortBy: [SortDescriptor(\.createdAt)]))
+        // 테스트 계층: Integration — 내 루틴은 만든 시각순으로 보인다. 같은 순간에 넣으면 순서가 섞여 수업 날 루틴이 맨 앞에 안 올 수 있었다.
+        XCTAssertEqual(routines.map(\.name), StarterRoutine.all.map(\.name), "기본 루틴이 정한 순서대로(수업 날 루틴 맨 앞)")
         let r = PracticeRoutine(name: "내 루틴", items: [RoutineItem(drillKey: "stop-lines", target: 12)])
         context.insert(r)
         try context.save()
