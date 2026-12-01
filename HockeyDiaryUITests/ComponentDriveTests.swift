@@ -1283,7 +1283,7 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(pickOnboarding("일주일에 1~2번"))
         XCTAssertTrue(app.staticTexts["스스로 보기에 실력은 어느 정도예요?"].waitForExistence(timeout: 3), "실력 질문이 없다")
         snap("onboarding-4-level")
-        XCTAssertTrue(pickOnboarding("실력 중급"))
+        XCTAssertTrue(pickOnboarding("중급"))
         XCTAssertTrue(app.staticTexts["onboarding-question"].waitForNonExistence(timeout: 3), "다 골랐는데 첫 화면이 안 닫힌다")
         XCTAssertNil(find("마하다를 어떻게 쓸까요?", swipes: 1), "다 답했는데 홈에 첫 질문 카드가 또 나온다")
         XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")

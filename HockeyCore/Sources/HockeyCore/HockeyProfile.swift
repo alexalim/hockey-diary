@@ -89,6 +89,7 @@ public extension PlayerLevel {
         case .starter: return "서고 멈추는 걸 익히는 중이에요"
         case .growing: return "크로스오버·뒤로 타기가 돼요"
         case .seasoned: return "경기를 꾸준히 뛰어요"
+        case .expert: return "동호회 리그에서 손꼽혀요"
         case .elite: return "선수로 뛰었거나 그만큼 해요"
         }
     }

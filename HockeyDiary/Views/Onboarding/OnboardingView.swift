@@ -103,7 +103,7 @@ struct OnboardingView: View {
         Group {
             question("스스로 보기에 실력은 어느 정도예요?", "실력에 맞춰 기록 칸이 간단해지거나 자세해져요.")
             ForEach(PlayerLevel.allCases, id: \.rawValue) { l in
-                option("실력 \(l.title)", l.abilityText, tint: Theme.cobalt, selected: levelRaw == l.rawValue) {
+                option(l.title, l.abilityText, tint: Theme.cobalt, selected: levelRaw == l.rawValue) {
                     levelRaw = l.rawValue; finish()
                 }
             }
