@@ -912,6 +912,9 @@ struct SettingsView: View {
                 }
                 .font(.subheadline)
             }
+            Section("도움말") {
+                NavigationLink { HelpView() } label: { Label("마하다 사용법", icon: "questionmark.circle") }
+            }
             Section("앱 정보") {
                 HStack {
                     Text("버전")
