@@ -754,6 +754,8 @@ struct SettingsView: View {
     @State private var showingStorageDetail = false
     @AppStorage(MyPrefs.nicknameKey) private var nickname = ""
     @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
+    @AppStorage(HockeyStart.yearKey) private var startYear = 0
+    @AppStorage(PlayFrequency.key) private var frequencyRaw = ""
     /// 데일리 기록의 '나' 탭에 그대로 띄울 때. 탭 첫 화면이라 '닫기'가 없다.
     private let inTab: Bool
 
@@ -803,6 +805,22 @@ struct SettingsView: View {
                 Text("홈 인사말에 나옵니다. 이 아이폰에만 저장됩니다.")
             }
             if useMode.shows(.hockeyEntries) {
+            // 첫 화면에서 고른 답(언제 시작·얼마나 자주)을 고치는 자리. 저장만 하고 못 고치면 잘못 누른 답이 그대로 남는다.
+            Section {
+                Picker("하키 시작한 해", selection: $startYear) {
+                    Text("정하지 않음").tag(0)
+                    let thisYear = Calendar.current.component(.year, from: Date())
+                    ForEach((0...30).map { thisYear - $0 }, id: \.self) { y in Text("\(String(y))년").tag(y) }
+                }
+                Picker("하키 하는 횟수", selection: $frequencyRaw) {
+                    Text("정하지 않음").tag("")
+                    ForEach(PlayFrequency.allCases, id: \.rawValue) { f in Text(f.title).tag(f.rawValue) }
+                }
+            } header: {
+                Text("나의 하키")
+            } footer: {
+                if startYear > 0 { Text(HockeyStart.careerText(startYear: startYear)) }
+            }
             Section {
                 Picker("실력 레벨", selection: $levelRaw) {
                     Text("정하지 않음").tag("")

@@ -1,0 +1,158 @@
+import SwiftUI
+import HockeyCore
+
+/// 처음 한 번, 시작 화면 다음에 묻는다: 쓰는 방식 → (하키를 하면) 언제 시작했는지 · 얼마나 자주 · 실력.
+/// 모두 버튼으로 고르고, 누르면 다음 질문으로 넘어간다. '나중에 할게요'로 언제든 빠져나간다(홈 첫 카드가 다시 묻는다).
+/// 답은 설정에서 다시 고칠 수 있다.
+struct OnboardingView: View {
+    var onFinish: () -> Void
+
+    @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
+    @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
+    @AppStorage(HockeyStart.yearKey) private var startYear = 0
+    @AppStorage(PlayFrequency.key) private var frequencyRaw = ""
+    @AppStorage(Onboarding.doneKey) private var done = false
+
+    private enum Step: Int, CaseIterable { case mode, start, frequency, level }
+    @State private var step: Step = .mode
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            topBar
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    switch step {
+                    case .mode: modeStep
+                    case .start: startStep
+                    case .frequency: frequencyStep
+                    case .level: levelStep
+                    }
+                }
+                .padding(.horizontal, Theme.screenPadding).padding(.vertical, 16)
+                .id(step)
+                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+            }
+        }
+        .background(Theme.background.ignoresSafeArea())
+    }
+
+    // MARK: - 위 줄: 이전 · 진행 · 나중에
+
+    private var topBar: some View {
+        HStack {
+            if step != .mode {
+                Button { go(Step(rawValue: step.rawValue - 1) ?? .mode) } label: { Label("이전", icon: "chevron.left") }
+                    .font(.subheadline.bold()).tint(Theme.accentText)
+            }
+            Spacer()
+            if step != .mode {
+                // 하키 질문은 세 개(시작·자주·실력). 첫 질문(쓰는 방식)은 세지 않는다.
+                Text("\(step.rawValue) / 3").font(.caption.bold()).foregroundStyle(Theme.inkSecondary)
+                Spacer()
+            }
+            Button("나중에 할게요") { finish() }
+                .font(.subheadline).tint(Theme.inkSecondary)
+                .accessibilityIdentifier("onboarding-later")
+        }
+        .padding(.horizontal, Theme.screenPadding)
+        .frame(minHeight: Theme.touch)
+    }
+
+    // MARK: - 질문들
+
+    private var modeStep: some View {
+        Group {
+            question("마하다를 어떻게 쓸까요?", "고른 것에 맞춰 화면을 꾸며 드려요. 나중에 설정에서 바꿀 수 있어요.")
+            option("하키 하고 있어요", "수업·경기·드릴을 기록하고 장비를 관리해요", tint: Theme.cobalt, selected: false) {
+                useMode = .hockey; go(.start)
+            }
+            option("하키 배워 보고 싶어요", "아직 얼음에 서 본 적 없어요", tint: Theme.neonPink, selected: false) {
+                levelRaw = PlayerLevel.starter.rawValue; useMode = .prestarter; finish()
+            }
+            // 하키 질문은 하지 않는다. 실력도 정하지 않는다(가짜 레벨이 남지 않게).
+            option("일기·컨디션으로 쓸래요", "하루 기록과 몸 상태를 관리해요", tint: Theme.mintText, selected: false) {
+                useMode = .daily; finish()
+            }
+        }
+    }
+
+    private var startStep: some View {
+        let picked = HockeyStart.bucket(startYear: startYear)
+        return Group {
+            question("하키는 언제 처음 시작했나요?", "대략이면 충분해요. 구력은 해마다 알아서 늘어나요.")
+            ForEach(HockeyStart.allCases, id: \.self) { s in
+                option(s.title, nil, tint: Theme.cobalt, selected: picked == s) {
+                    startYear = s.startYear(); go(.frequency)
+                }
+            }
+        }
+    }
+
+    private var frequencyStep: some View {
+        Group {
+            question("하키를 얼마나 자주 하나요?", "요즘 기준으로 골라 주세요.")
+            ForEach(PlayFrequency.allCases, id: \.self) { f in
+                option(f.title, nil, tint: Theme.cobalt, selected: frequencyRaw == f.rawValue) {
+                    frequencyRaw = f.rawValue; go(.level)
+                }
+            }
+        }
+    }
+
+    private var levelStep: some View {
+        Group {
+            question("스스로 보기에 실력은 어느 정도예요?", "실력에 맞춰 기록 칸이 간단해지거나 자세해져요.")
+            ForEach(PlayerLevel.allCases, id: \.rawValue) { l in
+                option("실력 \(l.title)", l.abilityText, tint: Theme.cobalt, selected: levelRaw == l.rawValue) {
+                    levelRaw = l.rawValue; finish()
+                }
+            }
+        }
+    }
+
+    // MARK: - 조각
+
+    private func question(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.title2.bold()).foregroundStyle(Theme.title)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("onboarding-question")
+            Text(detail).font(.subheadline).foregroundStyle(Theme.inkSecondary)
+        }
+        .padding(.bottom, 8)
+    }
+
+    /// 고르는 버튼 한 줄. 글자만 봐도 무엇을 고르는지 보이게 쓴다(대상이 빠진 "1~2" 같은 버튼 금지).
+    private func option(_ title: String, _ detail: String?, tint: Color, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline).foregroundStyle(Theme.title)
+                    if let detail { Text(detail).font(.subheadline).foregroundStyle(Theme.inkSecondary) }
+                }
+                Spacer(minLength: 8)
+                AppIcon(selected ? "checkmark.circle.fill" : "chevron.right")
+                    .foregroundStyle(selected ? tint : Theme.inkTertiary)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
+                .strokeBorder(selected ? tint : tint.opacity(0.25), lineWidth: selected ? 2 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        // 홈 첫 카드에도 같은 이름의 버튼(일기·컨디션으로 쓸래요 등)이 뒤에 깔려 있어, 시험이 이쪽만 고르게 표시한다.
+        .accessibilityIdentifier("onboarding-option")
+    }
+
+    private func go(_ s: Step) { withAnimation(.easeInOut(duration: 0.25)) { step = s } }
+
+    private func finish() {
+        done = true
+        onFinish()
+    }
+}

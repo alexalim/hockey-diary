@@ -9,7 +9,7 @@ final class ComponentDriveTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
         app = XCUIApplication()
-        app.launchArguments = ["-inMemoryStore", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-skipSplash"]
+        app.launchArguments = ["-inMemoryStore", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-skipSplash", "-skipOnboarding"]
         addUIInterruptionMonitor(withDescription: "권한") { alert in
             for label in ["Don’t Allow", "Don't Allow", "허용 안 함", "OK", "확인"] where alert.buttons[label].exists {
                 alert.buttons[label].tap(); return true
@@ -1216,6 +1216,66 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertFalse(app.buttons["tab-나"].exists, "하키 일기로 돌렸는데 나 탭이 남아 있다")
         tab("훈련")
         snap("D04-back-to-hockey")
+    }
+
+    // MARK: 첫 화면 질문: 시작 화면 → 쓰는 방식 → 언제 시작 · 얼마나 자주 · 실력 → 홈, 답은 설정에 남는다
+
+    /// 첫 화면 질문을 끄지 않고 다시 띄운다(splash: 시작 화면도 거칠지).
+    private func launchWithOnboarding(splash: Bool) {
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-skipOnboarding" || (splash && $0 == "-skipSplash") }
+        app.launch()
+    }
+
+    /// 첫 화면의 고르는 버튼. 접근성 이름이 "제목, 설명"이라 앞부분으로 찾는다.
+    /// 뒤에 깔린 홈 첫 카드에 같은 이름 버튼이 있어 첫 화면 표시(onboarding-option)가 붙은 것만 고른다.
+    private func pickOnboarding(_ title: String) -> Bool {
+        let b = app.buttons.matching(NSPredicate(format: "identifier == 'onboarding-option' AND label BEGINSWITH %@", title)).firstMatch
+        guard b.waitForExistence(timeout: 5) else { return false }
+        b.tap(); sleep(1); return true
+    }
+
+    // 테스트 계층: E2E — 시작 화면을 누르면 첫 질문이 나오고, 하키를 고르면 세 질문(시작·횟수·실력)을 버튼으로 받는다.
+    // 끝나면 홈의 첫 질문 카드는 안 나오고, 설정에 고른 횟수·구력·실력이 보인다.
+    func test_onboarding_hockey_answers_show_in_settings() {
+        launchWithOnboarding(splash: true)
+        let splash = app.descendants(matching: .any)["splash"]
+        XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
+        splash.tap()
+        XCTAssertTrue(app.staticTexts["onboarding-question"].waitForExistence(timeout: 5), "시작 화면 다음에 첫 질문이 안 나온다")
+        XCTAssertEqual(app.staticTexts["onboarding-question"].label, "마하다를 어떻게 쓸까요?")
+        snap("onboarding-1-mode")
+        XCTAssertTrue(pickOnboarding("하키 하고 있어요"), "하키 하고 있어요 버튼이 없다")
+        XCTAssertTrue(app.staticTexts["하키는 언제 처음 시작했나요?"].waitForExistence(timeout: 3), "언제 시작 질문이 없다")
+        snap("onboarding-2-start")
+        XCTAssertTrue(pickOnboarding("1~2년 전에 시작했어요"))
+        XCTAssertTrue(app.staticTexts["하키를 얼마나 자주 하나요?"].waitForExistence(timeout: 3), "횟수 질문이 없다")
+        snap("onboarding-3-frequency")
+        XCTAssertTrue(pickOnboarding("일주일에 1~2번"))
+        XCTAssertTrue(app.staticTexts["스스로 보기에 실력은 어느 정도예요?"].waitForExistence(timeout: 3), "실력 질문이 없다")
+        snap("onboarding-4-level")
+        XCTAssertTrue(pickOnboarding("실력 중급"))
+        XCTAssertTrue(app.staticTexts["onboarding-question"].waitForNonExistence(timeout: 3), "다 골랐는데 첫 화면이 안 닫힌다")
+        XCTAssertNil(find("마하다를 어떻게 쓸까요?", swipes: 1), "다 답했는데 홈에 첫 질문 카드가 또 나온다")
+        XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")
+        XCTAssertNotNil(find("일주일에 1~2번", swipes: 3), "설정에 고른 횟수가 없다")
+        XCTAssertNotNil(find("구력 약 1년", swipes: 2), "설정에 구력이 없다")
+        XCTAssertNotNil(find("중급", swipes: 2), "설정에 고른 실력이 없다")
+        snap("onboarding-5-settings")
+    }
+
+    // 테스트 계층: E2E — 일기·컨디션을 고르면 하키 질문 없이 바로 데일리 기록 홈. '나중에 할게요'는 홈 첫 카드로 다시 묻는다.
+    func test_onboarding_daily_skips_hockey_questions() {
+        launchWithOnboarding(splash: false)
+        XCTAssertTrue(pickOnboarding("일기·컨디션으로 쓸래요"), "일기·컨디션 버튼이 없다")
+        XCTAssertFalse(app.staticTexts["하키는 언제 처음 시작했나요?"].exists, "데일리 기록인데 하키 질문을 한다")
+        XCTAssertTrue(app.buttons["tab-컨디션"].waitForExistence(timeout: 5), "데일리 기록인데 컨디션 탭이 없다")
+        XCTAssertFalse(app.buttons["tab-훈련"].exists, "데일리 기록인데 훈련 탭이 남아 있다")
+
+        launchWithOnboarding(splash: false)   // 시뮬레이터 시험은 띄울 때마다 설정이 처음으로 돌아간다
+        let later = app.buttons["onboarding-later"]
+        XCTAssertTrue(later.waitForExistence(timeout: 5), "나중에 할게요 버튼이 없다"); later.tap(); sleep(1)
+        XCTAssertNotNil(find("하키를 하고 있다면 실력을 골라 주세요", swipes: 2), "건너뛰었는데 홈 첫 카드가 다시 묻지 않는다")
     }
 
     private func relaunch(with args: String...) {

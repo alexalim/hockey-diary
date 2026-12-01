@@ -38,12 +38,24 @@ struct HockeyDiaryApp: App {
 
     /// UI 시험은 `-skipSplash`로 시작 화면을 건너뛴다(시작 화면이 첫 누름을 받아 가므로).
     @State private var showingSplash = !ProcessInfo.processInfo.arguments.contains("-skipSplash")
+    /// 처음 한 번 묻는 화면(쓰는 방식·언제 시작·얼마나 자주·실력). 시작 화면 아래에 깔려 있다가 시작 화면을 누르면 보인다.
+    @AppStorage(Onboarding.doneKey) private var onboardingDone = false
+    private var showingOnboarding: Bool {
+        Onboarding.shouldShow(done: onboardingDone, arguments: ProcessInfo.processInfo.arguments)
+    }
 
     var body: some Scene {
         WindowGroup {
             ZStack {
                 RootView()
                     .tint(Theme.accent)
+                if showingOnboarding {
+                    // 끝내면 done 이 켜져 저절로 사라진다.
+                    OnboardingView { }
+                        .tint(Theme.accent)
+                        .transition(.opacity)
+                        .zIndex(0.5)
+                }
                 if showingSplash {
                     // "누르면 시작": 누를 때까지 기다린다(저절로 넘어가지 않는다).
                     SplashView { dismissSplash() }
@@ -51,6 +63,7 @@ struct HockeyDiaryApp: App {
                         .zIndex(1)
                 }
             }
+            .animation(.easeOut(duration: 0.3), value: onboardingDone)
         }
         .modelContainer(container)
     }
