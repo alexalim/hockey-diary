@@ -90,6 +90,27 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(f8.map(TimeTrial.changeText), "처음보다 1.2초 빨라졌어요.")
     }
 
+    // 지난주 기록이 있으면 돌아보기를 묻고, 쓰거나 건너뛰면(저장) 같은 주를 다시 묻지 않는다.
+    func testPeriodReviewSavedStopsAsking() throws {
+        var cal = Calendar.current
+        cal.firstWeekday = 2
+        let now = Date()
+        let lastWeek = cal.date(byAdding: .day, value: -7, to: now)!
+        context.insert(Session(type: .freePractice, startsAt: lastWeek, minutes: 60))
+        try context.save()
+        let dates = try context.fetch(FetchDescriptor<Session>()).map(\.startsAt)
+        // 달이 막 바뀐 주면 월간이 먼저 나올 수 있다. 어느 쪽이든 하나를 저장하면 그 기간은 다시 안 묻는다.
+        guard let due = PeriodReviewRule.due(now: now, sessionDates: dates, reviewed: [], calendar: cal) else {
+            return XCTFail("지난주 기록이 있는데 돌아보기를 묻지 않는다")
+        }
+        context.insert(PeriodReview(due: due, text: "엣지가 좋아졌다", skipped: false))
+        try context.save()
+        let reviewed = try context.fetch(FetchDescriptor<PeriodReview>()).map { (kind: $0.kind, start: $0.start) }
+        let again = PeriodReviewRule.due(now: now, sessionDates: dates, reviewed: reviewed, calendar: cal)
+        XCTAssertFalse(again?.kind == due.kind && again.map { cal.isDate($0.start, inSameDayAs: due.start) } == true,
+                       "돌아본 기간을 또 묻는다")
+    }
+
     func testJournalWithoutHockey() throws {
         let j = DailyJournal(entryDate: Date())
         j.body = "업무가 바빴고 연인과 다퉜다."

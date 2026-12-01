@@ -177,3 +177,29 @@ final class TimeTrialRecord {
 
     var record: TimeTrial.Record { .init(seconds: seconds, at: at) }
 }
+
+/// 주간·월간 돌아보기 한 번. 건너뛴 것도 남겨 같은 기간을 다시 묻지 않는다.
+@Model
+final class PeriodReview {
+    var id: UUID = UUID()
+    /// PeriodReviewRule.Kind rawValue
+    var kindRaw: String = PeriodReviewRule.Kind.week.rawValue
+    var start: Date = Date()
+    var end: Date = Date()
+    var text: String = ""
+    var skipped: Bool = false
+    var createdAt: Date = Date()
+
+    init(due: PeriodReviewRule.Due, text: String, skipped: Bool) {
+        self.id = UUID()
+        self.kindRaw = due.kind.rawValue
+        self.start = due.start
+        self.end = due.end
+        self.text = text
+        self.skipped = skipped
+        self.createdAt = Date()
+    }
+
+    var kind: PeriodReviewRule.Kind { PeriodReviewRule.Kind(rawValue: kindRaw) ?? .week }
+    var due: PeriodReviewRule.Due { .init(kind: kind, start: start, end: end) }
+}

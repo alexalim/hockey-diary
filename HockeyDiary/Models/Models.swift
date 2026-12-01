@@ -420,7 +420,7 @@ enum AppSchema {
         Team.self, TeamMember.self, TeamEvent.self,
         BodyCheck.self,
         RecordTemplate.self,
-        PracticeGoal.self, TimeTrialRecord.self,
+        PracticeGoal.self, TimeTrialRecord.self, PeriodReview.self,
     ]
 
     static func container(inMemory: Bool = false) throws -> ModelContainer {

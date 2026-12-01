@@ -83,6 +83,8 @@ struct HomeView: View {
                     bodyCard
                     // '이번 주 하키'는 빙판 횟수라 데일리 기록에선 일기·몸 상태 주간 목표로 바꾼다.
                     if useMode.shows(.hockeyQuests) { weekCard } else { dailyQuestCard }
+                    // 끝난 주·달에 기록이 있고 아직 안 돌아봤을 때만 보인다(평소엔 자리를 차지하지 않는다).
+                    if useMode.shows(.hockeyEntries) { PeriodReviewPromptCard() }
                 }
                 if !sessions.isEmpty { levelCard }
                 ForEach(visibleBlocks.filter(showsBlock)) { b in block(b) }
