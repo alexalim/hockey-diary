@@ -437,7 +437,7 @@ struct LockerInside: View {
                         filled([.helmet], art: nil, Spot.helmet, in: g.size)
                         filled([.jersey, .pants, .shoulder, .elbow, .shin, .pads], art: "gear-jersey", Spot.uniform, in: g.size)
                         filled([.neck, .gloves, .tape], art: "gear-gloves", Spot.gloves, in: g.size)
-                        filled([.stick], art: "gear-stick", Spot.stick, in: g.size)
+                        stickSlot(in: g.size)
                         if skateCount > 0 { picture(photo: skatePhoto, art: "gear-skate").placed(Spot.skates, in: g.size) }
                         zone(.top, Spot.helmet, in: g.size)
                         zone(.middle, Spot.uniform, in: g.size)
@@ -457,6 +457,26 @@ struct LockerInside: View {
         let photo = items.first { $0.photo != nil }?.photo
         if !items.isEmpty, photo != nil || art != nil {
             picture(photo: photo, art: art).placed(spot, in: size)
+        }
+    }
+
+    /// 스틱 칸: 세로로 긴 스틱을 칸 높이만큼 세우고, 사진이 있으면 칸 너비만 한 폴라로이드로 아래쪽에 붙인다.
+    @ViewBuilder
+    private func stickSlot(in size: CGSize) -> some View {
+        let items = gear.filter { $0.kind == .stick }
+        if !items.isEmpty {
+            let photo = items.first { $0.photo != nil }?.photo
+            ZStack(alignment: .bottom) {
+                StandingStickArt()
+                if let photo, let ui = UIImage(data: photo) {
+                    polaroid(ui, side: Spot.stick.width * size.width * 0.82)
+                        .rotationEffect(.degrees(5))
+                        .padding(.bottom, Spot.stick.height * size.height * 0.16)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .placed(Spot.stick, in: size)
         }
     }
 
@@ -527,6 +547,52 @@ struct LockerInside: View {
                         .padding(4)
                 }
             }
+    }
+}
+
+/// 락커 오른쪽 세로 칸에 세워 두는 스틱. 그림(gear-stick)은 비스듬한 정사각형이라 좁고 긴 칸에선
+/// 손가락만 하게 줄어 안 보였다(빌드 123 피드백 "길게 세로로"). 칸 높이를 거의 채우게 직접 그린다.
+struct StandingStickArt: View {
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let shaftW = max(6, min(w * 0.26, 16))
+            let shaftH = h * 0.86
+            let shaftX = w * 0.38
+            let top = h * 0.04
+            ZStack(alignment: .topLeading) {
+                // 몸통(위에서 아래까지)
+                RoundedRectangle(cornerRadius: shaftW / 2, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(hex: 0x1E4FB8), Theme.cobalt], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: shaftW, height: shaftH)
+                    .offset(x: shaftX - shaftW / 2, y: top)
+                // 위 끝 그립 테이프(흰 줄 몇 겹)
+                VStack(spacing: 2) {
+                    ForEach(0..<4, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: 1).fill(.white).frame(width: shaftW * 1.08, height: max(3, h * 0.018))
+                    }
+                }
+                .offset(x: shaftX - shaftW * 0.54, y: top + h * 0.03)
+                // 분홍 줄
+                RoundedRectangle(cornerRadius: 1).fill(Theme.neonPink)
+                    .frame(width: shaftW, height: max(3, h * 0.022))
+                    .offset(x: shaftX - shaftW / 2, y: top + shaftH * 0.62)
+                RoundedRectangle(cornerRadius: 1).fill(.white)
+                    .frame(width: shaftW, height: max(2, h * 0.01))
+                    .offset(x: shaftX - shaftW / 2, y: top + shaftH * 0.62 + max(3, h * 0.022) + 2)
+                // 날: 몸통 아래에서 오른쪽으로 살짝 들린 흰 테이프 감은 블레이드
+                let bladeW = w * 0.78, bladeH = max(8, h * 0.05)
+                RoundedRectangle(cornerRadius: bladeH / 2, style: .continuous)
+                    .fill(.white)
+                    .overlay(RoundedRectangle(cornerRadius: bladeH / 2, style: .continuous).stroke(Theme.cobalt, lineWidth: 1.5))
+                    .frame(width: bladeW, height: bladeH)
+                    .rotationEffect(.degrees(-10), anchor: .leading)
+                    .offset(x: shaftX - shaftW / 2, y: top + shaftH - bladeH * 0.7)
+            }
+            .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -326,6 +326,25 @@ final class ComponentDriveTests: XCTestCase {
         sleep(1); snap("locker-open-skate-filled")   // 빈 윤곽 대신 스케이트 그림이 올라와야 한다
     }
 
+    // MARK: 락커: 스틱을 등록하면 오른쪽 세로 칸에 길게 선다(빌드 123 피드백: 너무 작아 안 보였다)
+    // 테스트 계층: E2E — 스틱 등록 → 락커 칸이 '1개' → 캡처로 세로 스틱 확인.
+
+    func test_stick_register_shows_standing_stick() {
+        tab("락커")
+        XCTAssertTrue(tapButton("문 열기"), "문 열기 버튼이 없다"); sleep(2)
+        let zone = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "스틱 · 테이프")).firstMatch
+        XCTAssertTrue(zone.waitForExistence(timeout: 5), "락커 안 스틱 칸이 없다"); zone.tap()
+        XCTAssertTrue(tapButton("스틱 추가"), "스틱 추가 버튼이 없다")
+        guard let brand = formField("브랜드") else { XCTFail("브랜드 칸이 없다"); return }
+        brand.tap(); brand.typeText("CCM")
+        XCTAssertTrue(tapButton("저장"))
+        sleep(1)
+        back()
+        let one = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "스틱 · 테이프 1개")).firstMatch
+        XCTAssertTrue(one.waitForExistence(timeout: 5), "락커 스틱 칸이 1개로 안 바뀐다")
+        sleep(1); snap("locker-standing-stick")
+    }
+
     // MARK: 팀: 만들기 → 팀원 추가 → 명단에 보임
 
     func test_team_create_and_member() {
