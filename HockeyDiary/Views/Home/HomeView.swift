@@ -276,7 +276,8 @@ struct HomeView: View {
                 Text("하키를 하고 있다면 실력을 골라 주세요").font(.subheadline.bold()).foregroundStyle(Theme.title)
                 Text("레벨에 따라 입력 칸이 간단해지거나 자세해져요. 구력은 참고만 하세요. 나중에 설정에서 바꿀 수 있어요.")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
-                HStack(spacing: 8) {
+                // 레벨이 4개라 한 줄이면 글자가 잘린다. 두 칸씩 놓는다.
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     ForEach(PlayerLevel.allCases, id: \.rawValue) { l in
                         Button { levelRaw = l.rawValue } label: {
                             VStack(spacing: 2) {
