@@ -325,7 +325,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, minHeight: 52)
                 }
                 .buttonStyle(.bordered).tint(Theme.neonPink)
-                .accessibilityLabel("실력 하키 배워 보고 싶어요")
+                .accessibilityLabel("하키 배워 보고 싶어요, 아직 얼음에 서 본 적 없어요")
                 // 하키 없이 하루 일기·몸 상태만 쓰는 사람. 실력은 정하지 않는다(가짜 레벨이 남지 않게).
                 Button {
                     useMode = .daily
@@ -858,7 +858,7 @@ struct SettingsView: View {
                 Text("나의 하키")
             } footer: {
                 Text((startYear > 0 ? HockeyStart.careerText(startYear: startYear) + ". " : "")
-                     + "하키 하는 횟수에 맞춰 이달 퀘스트 목표가 정해집니다. 퀘스트에서 직접 바꾸면 그 값이 먼저입니다.")
+                     + "하키 하는 횟수에 맞춰 이달 퀘스트 목표가 정해집니다. 퀘스트에서 직접 바꾸면 그 값이 우선입니다.")
             }
             Section {
                 Picker("실력 레벨", selection: $levelRaw) {

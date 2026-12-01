@@ -36,7 +36,7 @@ struct FirstIceCard: View {
                     .frame(width: 30, height: 30)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(done ? "\(s.title) 했어요, 체크 풀기" : "\(s.title) 했다고 체크")
+            .accessibilityLabel(done ? "\(s.title) 완료, 체크 풀기" : "\(s.title) 완료로 표시")
             Button {
                 // 기록하기는 저장해야 끝난다(저장하면 이 카드 자체가 사라진다). 나머지는 가 보면 한 걸로 친다.
                 if s != .firstSkate { doneRaw = FirstIce.marking(doneRaw, s) }

@@ -106,7 +106,7 @@ public enum StarterGear {
         Item(key: "jock", name: "낭심 보호대", plan: .buyFirst, why: "몸에 바로 닿아서 내 것으로 써요."),
         Item(key: "socks-tape", name: "하키 양말·테이프", plan: .buyFirst, why: "싸고, 정강이 보호대를 고정할 때 써요."),
         Item(key: "skates", name: "스케이트", plan: .tryOn, why: "처음엔 링크장에서 빌려 타도 돼요. 살 땐 매장에서 꼭 신어 보고요."),
-        Item(key: "helmet", name: "헬멧(케이지 달린 것)", plan: .rent, why: "강습처에서 빌려주는 곳이 많아요. 살 땐 머리 둘레를 재요."),
+        Item(key: "helmet", name: "헬멧(케이지 달린 것)", plan: .rent, why: "빌려주는 강습처가 많아요. 살 땐 머리 둘레를 재요."),
         Item(key: "stick", name: "스틱", plan: .rent, why: "키에 맞는 길이가 있어요. 빌려 써 보며 왼손·오른손을 정해요."),
         Item(key: "shins", name: "정강이 보호대", plan: .rent, why: "무릎부터 스케이트 위까지 덮는 길이로요."),
         Item(key: "pants", name: "하키 팬츠", plan: .rent, why: "넘어질 때 엉덩이·허벅지를 지켜 줘요."),

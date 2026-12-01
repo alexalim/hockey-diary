@@ -37,7 +37,7 @@ enum RecordPrefs {
         case .detailed: what = "모든 항목을 처음부터 펼칩니다."
         case .normal, .auto: what = "기본 항목만 보이고, 나머지는 '더 적기'로 펼칩니다."
         }
-        let hint = mode(defaults) == .auto && level(defaults) == nil ? " 실력 레벨을 정하면 거기에 맞춰집니다." : ""
+        let hint = mode(defaults) == .auto && level(defaults) == nil ? " 실력 레벨을 정하면 레벨에 맞는 입력 칸으로 바뀝니다." : ""
         return "지금은 '\(m.title)' 방식입니다. \(what)\(hint)"
     }
 }

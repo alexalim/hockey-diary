@@ -1107,7 +1107,7 @@ final class ComponentDriveTests: XCTestCase {
     // 테스트 계층: E2E — '하키 배워 보고 싶어요' → 홈이 첫 빙판까지로 바뀌고, 단계·장비·뭐할까·락커가 이어진다
     // 테스트 계층: E2E — 입문: '처음 탄 날 남기기'는 첫날 질문만 있는 기록을 열고, 저장하면 입문 안내가 끝나고 기록에 '처음 탄 날'이 남는다.
     func test_prestarter_first_skate_record() {
-        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        guard let pick = find("하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)
         guard let row = find("처음 탄 날 남기기, 기록하기", swipes: 4) else { XCTFail("처음 탄 날 단계가 없다"); return }
         row.tap(); sleep(1)
@@ -1138,7 +1138,7 @@ final class ComponentDriveTests: XCTestCase {
 
     // 테스트 계층: E2E — 기록이 하나도 없을 때 성장 탭: 빈 카드 대신 '예시' 표가 달린 미리보기, 입문 전이면 처음 탄 날로 바로 간다.
     func test_growth_empty_preview() {
-        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        guard let pick = find("하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)
         tab("성장")
         XCTAssertNotNil(find("기록이 쌓이면 이렇게 보여요", swipes: 0), "빈 성장 탭에 미리보기가 없다")
@@ -1151,7 +1151,7 @@ final class ComponentDriveTests: XCTestCase {
     }
 
     func test_prestarter_first_ice_mode() {
-        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
+        guard let pick = find("하키 배워 보고 싶어요", swipes: 2) else { XCTFail("입문 전 선택지가 없다"); return }
         pick.tap(); sleep(1)
         app.swipeDown(); app.swipeDown()
         XCTAssertNotNil(find("첫 빙판까지", swipes: 1), "홈에 첫 빙판까지 카드가 없다")
@@ -1187,7 +1187,7 @@ final class ComponentDriveTests: XCTestCase {
     }
 
     func test_prestarter_walkthrough() {
-        guard let pick = find("실력 하키 배워 보고 싶어요", swipes: 2) else { XCTFail("홈에 '하키 배워 보고 싶어요'가 없다"); return }
+        guard let pick = find("하키 배워 보고 싶어요", swipes: 2) else { XCTFail("홈에 '하키 배워 보고 싶어요'가 없다"); return }
         pick.tap(); sleep(1); app.swipeDown(); app.swipeDown()
         XCTAssertNotNil(find("첫 빙판까지", swipes: 2), "입문 준비를 골랐는데 첫 빙판까지 안내가 없다")
         snap("P01-home")

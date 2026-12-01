@@ -366,7 +366,7 @@ struct TeamEventEditor: View {
                 }
             } footer: {
                 if event == nil && weeks > 1 {
-                    Text("같은 요일·시간으로 \(weeks)개를 만들어요. 마지막은 \(CoachTools.weeklyDates(from: at, weeks: weeks).last!.formatted(.dateTime.month().day().weekday(.abbreviated)))이에요.")
+                    Text("같은 요일·시간으로 \(weeks)개를 만들어요. 마지막 날: \(CoachTools.weeklyDates(from: at, weeks: weeks).last!.formatted(.dateTime.month().day().weekday(.abbreviated))).")
                 }
             }
             Section("어디서") { RinkNameField(text: $rinkName) }

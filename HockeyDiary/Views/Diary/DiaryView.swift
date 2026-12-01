@@ -92,7 +92,7 @@ struct DiaryView: View {
                 HStack(spacing: 12) {
                     AppIcon("flame.fill").font(.title).foregroundStyle(st.current > 0 ? Theme.neonPink : Theme.inkTertiary)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(st.current > 0 ? "\(st.current)주 연속 탔어요" : "이번 주 한 번 타면 다시 시작해요")
+                        Text(st.current > 0 ? "\(st.current)주 연속 탔어요" : "이번 주에 한 번 타면 연속 기록이 다시 시작돼요")
                             .font(.headline).foregroundStyle(Theme.title)
                         Text(streakSubtitle(st)).font(.caption).foregroundStyle(Theme.inkSecondary)
                     }

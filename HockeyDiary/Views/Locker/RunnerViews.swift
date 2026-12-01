@@ -179,7 +179,7 @@ struct RunnerEditorView: View {
                     PaperTitle(text: "러너(날)", systemImage: "skateblade")
                     TextField("이름 (예: A세트, 스텔스)", text: $name).runnerField()
                     TextField("모델 (예: Step Blacksteel)", text: $model).runnerField()
-                    RunnerNote(text: "러너는 부츠에 끼우는 날이에요. 연마는 이 날을 가는 거예요. 그래서 연마 기록과 알림도 러너마다 따로 세요.")
+                    RunnerNote(text: "러너는 부츠에 끼우는 날이에요. 연마는 이 날을 가는 거예요. 그래서 연마 기록과 알림도 러너마다 따로 관리해요.")
                 }
                 PaperCard(tape: Theme.tapeMint, tapeAngle: 3) {
                     PaperTitle(text: "연마 점검", systemImage: "wrench.and.screwdriver")
