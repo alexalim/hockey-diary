@@ -11,6 +11,7 @@ public enum PeriodReviewRule {
         public var start: Date
         /// 끝(포함하지 않음).
         public var end: Date
+        public init(kind: Kind, start: Date, end: Date) { self.kind = kind; self.start = start; self.end = end }
     }
 
     /// - reviewed: 이미 돌아본(건너뛴 것 포함) 기간들의 (종류, 시작).
