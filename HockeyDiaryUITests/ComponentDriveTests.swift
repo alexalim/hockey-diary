@@ -125,6 +125,27 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "고른 뒤 저장되지 않았다")
     }
 
+    // MARK: 장비 정리: 기록 상세에서 '날 물기 닦기'를 체크하면 남고, 다시 열어도 체크돼 있다
+    // 테스트 계층: E2E — 기록을 저장하고 상세에서 체크 → 뒤로 갔다 다시 열어 저장됐는지 본다.
+
+    func test_gear_care_check_persists() {
+        XCTAssertTrue(newRecord("자유 연습"))
+        XCTAssertTrue(tapButton("저장"))
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5))
+        tapButton("닫기")
+        tab("기록")
+        XCTAssertTrue(tapText("자유 연습"), "기록 탭에 자유 연습이 없다")
+        guard let check = find("날 물기 닦기 체크", swipes: 8) else { XCTFail("상세에 장비 정리 체크가 없다"); return }
+        check.tap(); sleep(1)
+        XCTAssertNotNil(find("날 물기 닦기 했어요", swipes: 0), "눌렀는데 체크가 안 된다")
+        snap("gear-care-checked")
+        back()
+        tab("기록")
+        XCTAssertTrue(tapText("자유 연습"))
+        XCTAssertNotNil(find("날 물기 닦기 했어요", swipes: 8), "다시 열었더니 체크가 사라졌다")
+        XCTAssertNotNil(find("최근 1번 중 1번", swipes: 1), "최근 횟수가 안 보인다")
+    }
+
     // MARK: 드릴: 고르기 → 세기 → 끝내고 저장 → 최근 드릴에 남음
 
     func test_drill_run_is_logged() {

@@ -25,6 +25,18 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(back.first?.wentWell, "크로스오버 바깥 발이 끝까지 밀렸다")
     }
 
+    // 연습 뒤 장비 정리 체크(문자열 배열 칸)가 저장되고 다시 읽힌다.
+    func testGearCarePersists() throws {
+        let s = Session(type: .lesson, startsAt: Date(), minutes: 60)
+        context.insert(s)
+        XCTAssertEqual(s.gearCare, [])
+        s.gearCare = [GearCare.wipeBlades.rawValue, GearCare.dryGear.rawValue]
+        try context.save()
+        let back = try context.fetch(FetchDescriptor<Session>()).first
+        XCTAssertEqual(back?.gearCare, ["wipeBlades", "dryGear"])
+        XCTAssertEqual(GearCare.recentText(.wipeBlades, history: [back?.gearCare ?? []]), "최근 1번 중 1번")
+    }
+
     func testJournalWithoutHockey() throws {
         let j = DailyJournal(entryDate: Date())
         j.body = "업무가 바빴고 연인과 다퉜다."

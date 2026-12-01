@@ -47,6 +47,7 @@ struct SessionDetailView: View {
                 SessionHealthCard(start: session.startsAt, end: session.endsAt)
                 if !effort.lines.isEmpty { effortCard }
                 if let usage = session.usages.first { equipmentCard(usage) }
+                GearCareCard(session: session)
                 if !session.photos.isEmpty { photosCard }
                 Button {
                     templateName = RecordTemplateStore.defaultName(for: session)

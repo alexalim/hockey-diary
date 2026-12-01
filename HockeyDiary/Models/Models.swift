@@ -28,6 +28,8 @@ final class Session {
     var learnedToday: String = ""
     /// 오늘 잘한 것 하나(돌아보기). 나중에 추가, 기본 빈 값.
     var wentWell: String = ""
+    /// 연습 끝나고 한 장비 정리(GearCare rawValue). 나중에 추가, 기본 빈 배열.
+    var gearCare: [String] = []
 
     // 수업 (LessonLog)
     var coachNotes: String = ""

@@ -70,6 +70,9 @@ struct SessionSavedView: View {
                     .buttonStyle(PinkButtonStyle())
                 Text("공유 이미지에는 종류, 날짜, 시간, 기술 수, 골과 슛 수만 들어가요. 메모와 장소, 사진은 들어가지 않아요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
+                // 연습 끝난 지금이 장비를 정리할 때다(날 닦기·말리기). 누르면 바로 저장된다.
+                // '닫기' 아래에 둔다: 위에 두면 '닫기'가 첫 화면 밖으로 밀린다.
+                GearCareCard(session: session)
             }
             .padding(16)
         }
