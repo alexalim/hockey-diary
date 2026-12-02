@@ -469,9 +469,10 @@ struct LockerInside: View {
         if !items.isEmpty {
             if UIImage(named: "gear-stick-standing") != nil {
                 ZStack(alignment: .bottom) {
+                    // 위에 붙인다: 칸 맨 아래 '스틱' 이름표에 날이 걸치지 않게.
                     Image("gear-stick-standing").resizable().scaledToFit()
                         .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     if let photo, let ui = UIImage(data: photo) {
                         polaroid(ui, side: Spot.stick.width * size.width * 0.82)
                             .rotationEffect(.degrees(5))
