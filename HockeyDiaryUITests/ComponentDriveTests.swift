@@ -345,6 +345,32 @@ final class ComponentDriveTests: XCTestCase {
         sleep(1); snap("locker-standing-stick")
     }
 
+    // MARK: 락커: 칸마다 하나씩 등록해도 장비 그림이 칸 이름표를 덮지 않는다(빌드 129 피드백)
+    // 테스트 계층: E2E — 장갑·스케이트·스틱을 하나씩 등록 → 락커 캡처로 이름표가 보이는지 본다.
+
+    func test_locker_gear_art_keeps_labels_visible() {
+        tab("락커")
+        XCTAssertTrue(tapButton("문 열기"), "문 열기 버튼이 없다"); sleep(2)
+        func add(zone label: String, button: String, brand: String) {
+            let z = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+            XCTAssertTrue(z.waitForExistence(timeout: 5), "\(label) 칸이 없다"); z.tap()
+            XCTAssertTrue(tapButton(button), "\(button) 버튼이 없다")
+            guard let f = formField("브랜드") else { XCTFail("브랜드 칸이 없다"); return }
+            f.tap(); f.typeText(brand)
+            XCTAssertTrue(tapButton("저장")); sleep(1)
+            back(); sleep(1)
+        }
+        add(zone: "헬멧 · 목 · 장갑", button: "장갑 추가", brand: "Bauer")
+        add(zone: "스틱 · 테이프", button: "스틱 추가", brand: "CCM")
+        let skate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "스케이트,")).firstMatch
+        XCTAssertTrue(skate.waitForExistence(timeout: 5)); skate.tap()
+        XCTAssertTrue(tapButton("스케이트 추가"))
+        if let b = formField("브랜드 (예: Bauer)") { b.tap(); b.typeText("Bauer") }
+        XCTAssertTrue(tapButton("저장")); sleep(1)
+        back(); sleep(2)
+        snap("locker-all-gear-labels")
+    }
+
     // MARK: 팀: 만들기 → 팀원 추가 → 명단에 보임
 
     func test_team_create_and_member() {

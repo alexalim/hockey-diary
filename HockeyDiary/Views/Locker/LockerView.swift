@@ -427,6 +427,16 @@ struct LockerInside: View {
         /// 세로 스틱 그림을 놓는 자리: 락커 그림 속 흐린 스틱 윤곽(원본 921×1359에서 x 580~662, y 240~1070)을 덮게.
         /// 높이를 윤곽에 맞추면 그림 폭(높이의 0.148배)이 윤곽보다 넓어 윤곽이 다 가려진다.
         static let stickArt = CGRect(x: 0.606, y: 0.172, width: 0.134, height: 0.618)
+
+        /// 장비 그림을 놓는 자리: 칸에서 아래 이름표 줄을 뺀 위쪽. 그림이 이름표를 덮었다(빌드 129 피드백).
+        /// 이름표가 차지하는 비율은 locker-open 원본에서 잰 값(헬멧 20%·유니폼 12%·장갑 30%·스케이트 22%).
+        static func art(_ spot: CGRect, labelShare: CGFloat) -> CGRect {
+            CGRect(x: spot.minX, y: spot.minY, width: spot.width, height: spot.height * (1 - labelShare))
+        }
+        static let helmetArt = art(helmet, labelShare: 0.20)
+        static let uniformArt = art(uniform, labelShare: 0.12)
+        static let glovesArt = art(gloves, labelShare: 0.30)
+        static let skatesArt = art(skates, labelShare: 0.22)
     }
 
     var body: some View {
@@ -437,11 +447,12 @@ struct LockerInside: View {
                 GeometryReader { g in
                     ZStack(alignment: .topLeading) {
                         // 등록한 장비가 있는 칸은 흐린 윤곽 위에 장비 그림(사진이 있으면 사진)을 얹는다(빌드 94 피드백).
-                        filled([.helmet], art: nil, Spot.helmet, in: g.size)
-                        filled([.jersey, .pants, .shoulder, .elbow, .shin, .pads], art: "gear-jersey", Spot.uniform, in: g.size)
-                        filled([.neck, .gloves, .tape], art: "gear-gloves", Spot.gloves, in: g.size)
+                        // 그림은 이름표 줄 위에만 놓는다(이름표를 덮지 않게). 누르는 자리(zone)는 칸 전체 그대로.
+                        filled([.helmet], art: nil, Spot.helmetArt, in: g.size)
+                        filled([.jersey, .pants, .shoulder, .elbow, .shin, .pads], art: "gear-jersey", Spot.uniformArt, in: g.size)
+                        filled([.neck, .gloves, .tape], art: "gear-gloves", Spot.glovesArt, in: g.size)
                         stickSlot(in: g.size)
-                        if skateCount > 0 { picture(photo: skatePhoto, art: "gear-skate").placed(Spot.skates, in: g.size) }
+                        if skateCount > 0 { picture(photo: skatePhoto, art: "gear-skate").placed(Spot.skatesArt, in: g.size) }
                         zone(.top, Spot.helmet, in: g.size)
                         zone(.middle, Spot.uniform, in: g.size)
                         zone(.top, Spot.gloves, in: g.size, showBadge: false)
@@ -463,7 +474,7 @@ struct LockerInside: View {
         }
     }
 
-    /// 스틱 칸. 세로로 긴 스틱 그림(gear-stick-standing)이 있으면 칸 높이를 채워 세우고, 사진은 아래쪽에 붙인다.
+    /// 스틱 칸. 세로로 긴 스틱 그림(gear-stick-standing)이 있으면 칸 높이를 채워 세우고, 사진은 몸통 가운데쯤에 붙인다.
     /// 그 그림이 아직 없으면 원래 일러스트(gear-stick)를 쓴다 — 좁고 긴 칸이라 작게 보인다(빌드 123 피드백, 세로 그림 받는 중).
     @ViewBuilder
     private func stickSlot(in size: CGSize) -> some View {
@@ -477,14 +488,13 @@ struct LockerInside: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                     .placed(Spot.stickArt, in: size)
+                // 사진은 몸통 가운데쯤에 붙인다. 아래에 붙였더니 날을 가리고 그 밑으로 흐린 윤곽 날이 비쳤다(빌드 129 피드백).
                 if let photo, let ui = UIImage(data: photo) {
                     polaroid(ui, side: Spot.stick.width * size.width * 0.82)
                         .rotationEffect(.degrees(5))
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, Spot.stick.height * size.height * 0.16)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                        .placed(Spot.stick, in: size)
+                        .position(x: Spot.stickArt.midX * size.width, y: (Spot.stickArt.minY + Spot.stickArt.height * 0.55) * size.height)
                 }
             } else {
                 picture(photo: photo, art: "gear-stick").placed(Spot.stick, in: size)
