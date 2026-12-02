@@ -364,6 +364,14 @@ final class ComponentDriveTests: XCTestCase {
         // 장갑만 등록했으면 헬멧 칸은 비어 있어야 한다(같은 목록을 열지만 개수는 칸마다).
         XCTAssertTrue(app.buttons["헬멧, 아직 비어 있어요"].waitForExistence(timeout: 3), "장갑을 등록했는데 헬멧 칸 개수가 올라갔다")
         XCTAssertTrue(app.buttons["장갑 · 넥가드 1개"].exists, "장갑 칸이 1개로 안 바뀐다")
+        // 헬멧 칸을 열면 헬멧 목록만(목 보호대·장갑이 같이 나오지 않는다).
+        app.buttons["헬멧, 아직 비어 있어요"].tap()
+        XCTAssertTrue(app.navigationBars["헬멧"].waitForExistence(timeout: 5), "헬멧 칸 목록 제목이 '헬멧'이 아니다")
+        XCTAssertNotNil(find("헬멧 추가", swipes: 1), "헬멧 추가가 없다")
+        XCTAssertNil(find("장갑 추가", swipes: 2), "헬멧 칸 목록에 장갑이 같이 나온다")
+        XCTAssertNil(find("목 보호대 추가", swipes: 0), "헬멧 칸 목록에 목 보호대가 같이 나온다")
+        snap("locker-helmet-list-only")
+        back(); sleep(1)
         add(zone: "스틱 · 테이프", button: "스틱 추가", brand: "CCM")
         let skate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "스케이트,")).firstMatch
         XCTAssertTrue(skate.waitForExistence(timeout: 5)); skate.tap()

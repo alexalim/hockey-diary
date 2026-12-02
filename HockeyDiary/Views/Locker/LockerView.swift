@@ -549,7 +549,7 @@ struct LockerInside: View {
         let counted = kinds ?? zone.kinds
         let name = title ?? zone.title
         let count = gear.filter { counted.contains($0.kind) }.count
-        return NavigationLink { GearListView(zone: zone) } label: {
+        return NavigationLink { GearListView(zone: zone, kinds: kinds, title: title) } label: {
             hitArea(badge: showBadge ? (count == 0 ? "등록" : "\(count)개") : nil)
         }
         .buttonStyle(.plain)
@@ -950,6 +950,11 @@ struct StickerLibraryView: View {
 /// 헬멧·장갑 / 유니폼·보호대 / 스틱·테이프 목록.
 struct GearListView: View {
     let zone: GearKind.Zone
+    /// 이 목록에 보일 종류·제목. 락커 칸에서 열면 그 칸에 놓인 것만(헬멧 칸 → 헬멧만).
+    /// 예전엔 헬멧 칸을 눌러도 '헬멧 · 목 보호대 · 장갑'이 다 나왔다(12-03 지적).
+    var kinds: [GearKind]? = nil
+    var title: String? = nil
+    private var shownKinds: [GearKind] { kinds ?? zone.kinds }
     @Query(sort: \GearItem.createdAt) private var all: [GearItem]
     @State private var adding: GearKind?
 
@@ -959,7 +964,7 @@ struct GearListView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                ForEach(Array(zone.kinds.enumerated()), id: \.element) { k, kind in
+                ForEach(Array(shownKinds.enumerated()), id: \.element) { k, kind in
                     let items = all.filter { $0.kind == kind }
                     PaperCard(tape: tapes[k % tapes.count], tapeAngle: angles[k % angles.count]) {
                         PaperTitle(text: kind.title, systemImage: kind.symbol)
@@ -995,7 +1000,7 @@ struct GearListView: View {
             .padding(.horizontal, Theme.screenPadding).padding(.vertical, 12)
         }
         .screenBackground()
-        .navigationTitle(zone.title)
+        .navigationTitle(title ?? zone.title)
         .sheet(item: $adding) { kind in NavigationStack { GearEditorView(kind: kind, item: nil) } }
     }
 
