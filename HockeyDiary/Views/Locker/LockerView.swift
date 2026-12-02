@@ -448,11 +448,12 @@ struct LockerInside: View {
                     ZStack(alignment: .topLeading) {
                         // 등록한 장비가 있는 칸은 흐린 윤곽 위에 장비 그림(사진이 있으면 사진)을 얹는다(빌드 94 피드백).
                         // 그림은 이름표 줄 위에만 놓는다(이름표를 덮지 않게). 누르는 자리(zone)는 칸 전체 그대로.
-                        filled([.helmet], art: nil, Spot.helmetArt, in: g.size)
+                        // 칸 모양에 맞춘 그림(헬멧·가로로 긴 장갑·스케이트 한 쌍)이 있으면 그것, 없으면 원래 그림.
+                        filled([.helmet], art: Self.art("gear-helmet"), Spot.helmetArt, in: g.size)
                         filled([.jersey, .pants, .shoulder, .elbow, .shin, .pads], art: "gear-jersey", Spot.uniformArt, in: g.size)
-                        filled([.neck, .gloves], art: "gear-gloves", Spot.glovesArt, in: g.size)
+                        filled([.neck, .gloves], art: Self.art("gear-gloves-wide", else: "gear-gloves"), Spot.glovesArt, in: g.size)
                         stickSlot(in: g.size)
-                        if skateCount > 0 { picture(photo: skatePhoto, art: "gear-skate").placed(Spot.skatesArt, in: g.size) }
+                        if skateCount > 0 { picture(photo: skatePhoto, art: Self.art("gear-skate-pair", else: "gear-skate")).placed(Spot.skatesArt, in: g.size) }
                         zone(.top, Spot.helmet, in: g.size, kinds: [.helmet], title: "헬멧")
                         zone(.middle, Spot.uniform, in: g.size)
                         zone(.top, Spot.gloves, in: g.size, kinds: [.neck, .gloves], title: "장갑 · 넥가드")
@@ -462,6 +463,11 @@ struct LockerInside: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 에셋에 그 그림이 있으면 그 이름, 없으면 대신 쓸 이름(없으면 nil — 사진이 있을 때만 보인다).
+    private static func art(_ name: String, else fallback: String? = nil) -> String? {
+        UIImage(named: name) != nil ? name : fallback
     }
 
     /// 이 종류의 장비가 하나라도 있으면 그 칸에 그림을 얹는다. 그림 파일이 없는 종류(헬멧)는 사진이 있을 때만.
