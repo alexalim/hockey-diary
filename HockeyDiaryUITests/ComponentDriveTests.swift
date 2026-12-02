@@ -360,7 +360,10 @@ final class ComponentDriveTests: XCTestCase {
             XCTAssertTrue(tapButton("저장")); sleep(1)
             back(); sleep(1)
         }
-        add(zone: "헬멧 · 목 · 장갑", button: "장갑 추가", brand: "Bauer")
+        add(zone: "장갑 · 넥가드", button: "장갑 추가", brand: "Bauer")
+        // 장갑만 등록했으면 헬멧 칸은 비어 있어야 한다(같은 목록을 열지만 개수는 칸마다).
+        XCTAssertTrue(app.buttons["헬멧, 아직 비어 있어요"].waitForExistence(timeout: 3), "장갑을 등록했는데 헬멧 칸 개수가 올라갔다")
+        XCTAssertTrue(app.buttons["장갑 · 넥가드 1개"].exists, "장갑 칸이 1개로 안 바뀐다")
         add(zone: "스틱 · 테이프", button: "스틱 추가", brand: "CCM")
         let skate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "스케이트,")).firstMatch
         XCTAssertTrue(skate.waitForExistence(timeout: 5)); skate.tap()

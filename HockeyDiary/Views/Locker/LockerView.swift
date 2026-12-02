@@ -450,12 +450,12 @@ struct LockerInside: View {
                         // 그림은 이름표 줄 위에만 놓는다(이름표를 덮지 않게). 누르는 자리(zone)는 칸 전체 그대로.
                         filled([.helmet], art: nil, Spot.helmetArt, in: g.size)
                         filled([.jersey, .pants, .shoulder, .elbow, .shin, .pads], art: "gear-jersey", Spot.uniformArt, in: g.size)
-                        filled([.neck, .gloves, .tape], art: "gear-gloves", Spot.glovesArt, in: g.size)
+                        filled([.neck, .gloves], art: "gear-gloves", Spot.glovesArt, in: g.size)
                         stickSlot(in: g.size)
                         if skateCount > 0 { picture(photo: skatePhoto, art: "gear-skate").placed(Spot.skatesArt, in: g.size) }
-                        zone(.top, Spot.helmet, in: g.size)
+                        zone(.top, Spot.helmet, in: g.size, kinds: [.helmet], title: "헬멧")
                         zone(.middle, Spot.uniform, in: g.size)
-                        zone(.top, Spot.gloves, in: g.size, showBadge: false)
+                        zone(.top, Spot.gloves, in: g.size, kinds: [.neck, .gloves], title: "장갑 · 넥가드")
                         skates(in: g.size)
                         zone(.side, Spot.stick, in: g.size)
                     }
@@ -536,13 +536,18 @@ struct LockerInside: View {
             .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
     }
 
-    private func zone(_ zone: GearKind.Zone, _ spot: CGRect, in size: CGSize, showBadge: Bool = true) -> some View {
-        let count = gear.filter { zone.kinds.contains($0.kind) }.count
+    /// 칸 하나. kinds·title을 주면 그 칸에 놓인 것만 센다(헬멧 칸과 장갑 칸은 같은 목록을 열지만 개수는 따로 —
+    /// 장갑만 등록했는데 헬멧 칸에 '1개'가 떴다, 빌드 129 피드백 캡처).
+    private func zone(_ zone: GearKind.Zone, _ spot: CGRect, in size: CGSize, showBadge: Bool = true,
+                      kinds: [GearKind]? = nil, title: String? = nil) -> some View {
+        let counted = kinds ?? zone.kinds
+        let name = title ?? zone.title
+        let count = gear.filter { counted.contains($0.kind) }.count
         return NavigationLink { GearListView(zone: zone) } label: {
             hitArea(badge: showBadge ? (count == 0 ? "등록" : "\(count)개") : nil)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(count == 0 ? "\(zone.title), 아직 비어 있어요" : "\(zone.title) \(count)개")
+        .accessibilityLabel(count == 0 ? "\(name), 아직 비어 있어요" : "\(name) \(count)개")
         .placed(spot, in: size)
     }
 
