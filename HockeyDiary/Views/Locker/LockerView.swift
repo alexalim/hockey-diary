@@ -424,6 +424,9 @@ struct LockerInside: View {
         static let gloves = CGRect(x: 0.05, y: 0.60, width: 0.55, height: 0.14)
         static let skates = CGRect(x: 0.05, y: 0.75, width: 0.55, height: 0.19)
         static let stick = CGRect(x: 0.61, y: 0.13, width: 0.13, height: 0.72)
+        /// 세로 스틱 그림을 놓는 자리: 락커 그림 속 흐린 스틱 윤곽(원본 921×1359에서 x 580~662, y 240~1070)을 덮게.
+        /// 높이를 윤곽에 맞추면 그림 폭(높이의 0.148배)이 윤곽보다 넓어 윤곽이 다 가려진다.
+        static let stickArt = CGRect(x: 0.606, y: 0.172, width: 0.134, height: 0.618)
     }
 
     var body: some View {
@@ -468,20 +471,21 @@ struct LockerInside: View {
         let photo = items.first { $0.photo != nil }?.photo
         if !items.isEmpty {
             if UIImage(named: "gear-stick-standing") != nil {
-                ZStack(alignment: .bottom) {
-                    // 위에 붙인다: 칸 맨 아래 '스틱' 이름표에 날이 걸치지 않게.
-                    Image("gear-stick-standing").resizable().scaledToFit()
-                        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    if let photo, let ui = UIImage(data: photo) {
-                        polaroid(ui, side: Spot.stick.width * size.width * 0.82)
-                            .rotationEffect(.degrees(5))
-                            .padding(.bottom, Spot.stick.height * size.height * 0.16)
-                    }
+                // 그림 속 흐린 윤곽 위에 겹쳐 놓는다(어긋나면 스틱이 두 개처럼 보였다).
+                Image("gear-stick-standing").resizable().scaledToFit()
+                    .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .placed(Spot.stickArt, in: size)
+                if let photo, let ui = UIImage(data: photo) {
+                    polaroid(ui, side: Spot.stick.width * size.width * 0.82)
+                        .rotationEffect(.degrees(5))
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, Spot.stick.height * size.height * 0.16)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .placed(Spot.stick, in: size)
                 }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                .placed(Spot.stick, in: size)
             } else {
                 picture(photo: photo, art: "gear-stick").placed(Spot.stick, in: size)
             }
