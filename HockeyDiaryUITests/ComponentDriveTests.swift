@@ -373,6 +373,8 @@ final class ComponentDriveTests: XCTestCase {
         snap("locker-helmet-list-only")
         back(); sleep(1)
         add(zone: "스틱 · 테이프", button: "스틱 추가", brand: "CCM")
+        add(zone: "헬멧", button: "헬멧 추가", brand: "Bauer")
+        XCTAssertTrue(app.buttons["헬멧 1개"].waitForExistence(timeout: 3), "헬멧 칸이 1개로 안 바뀐다")
         let skate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "스케이트,")).firstMatch
         XCTAssertTrue(skate.waitForExistence(timeout: 5)); skate.tap()
         XCTAssertTrue(tapButton("스케이트 추가"))
