@@ -58,6 +58,8 @@ struct HealthConnectView: View {
                 Text("연결 안 해도 기록은 다 쓸 수 있어요. 허용 항목은 아이폰 설정 > 건강에서 바꿔요.")
             }
 
+            if enabled { ReadWorkoutsSection() }
+
             if enabled {
                 Section {
                     Toggle("하키 운동이 들어오면 알려 주기", isOn: Binding(get: { nudgeNotify }, set: { on in
@@ -117,6 +119,72 @@ struct HealthConnectView: View {
                 errorText = "권한 화면을 열지 못했어요. 잠시 뒤 다시 해 주세요."
             }
             requesting = false
+        }
+    }
+}
+
+/// 건강 앱에서 실제로 읽힌 운동(최근 30일). 가민과 Apple 건강을 연동했는데도 마하다에 안 들어올 때,
+/// 고친 뒤 바로 들어오는지 앱 안에서 확인하게 한다(빌드 134 '안 보여요' 알림 뒤 요청).
+/// iOS는 읽기 권한이 없으면 빈 결과만 준다 — 그래서 0개면 단정하지 않고 확인 순서를 보여 준다.
+struct ReadWorkoutsSection: View {
+    @State private var workouts: [HealthWorkout]?
+    @State private var failed = false
+
+    var body: some View {
+        Section {
+            if let workouts {
+                if workouts.isEmpty {
+                    Text("최근 30일에 읽힌 운동이 없어요.").font(.subheadline.bold())
+                    ForEach(Array(Self.checks.enumerated()), id: \.offset) { i, c in
+                        HStack(alignment: .top, spacing: 10) {
+                            Text("\(i + 1)").font(.caption.bold()).foregroundStyle(.white)
+                                .frame(width: 22, height: 22).background(Theme.mint, in: Circle())
+                            Text(c).font(.subheadline)
+                        }
+                    }
+                } else {
+                    ForEach(workouts.prefix(10), id: \.id) { w in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(w.start.formatted(.dateTime.month().day().weekday(.abbreviated))) · \(w.activityName)")
+                                    .font(.subheadline.bold())
+                                Text("\(minutesText(max(1, Int((w.end.timeIntervalSince(w.start) / 60).rounded())))) · \(w.source)")
+                                    .font(.caption).foregroundStyle(Theme.inkSecondary)
+                            }
+                            Spacer()
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    if workouts.count > 10 { Text("외 \(workouts.count - 10)개").font(.caption).foregroundStyle(Theme.inkSecondary) }
+                }
+            } else if failed {
+                Text("건강 앱을 읽지 못했어요. 아이폰 잠금을 풀고 다시 눌러 주세요.").font(.subheadline).foregroundStyle(Theme.danger)
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+            Button { Task { await load() } } label: { Label("건강 앱에서 운동 다시 읽기", icon: "arrow.clockwise") }
+        } header: {
+            Text(workouts.map { "건강 앱에서 읽힌 운동 (최근 30일 · \($0.count)개)" } ?? "건강 앱에서 읽힌 운동 (최근 30일)")
+        } footer: {
+            Text("가민·워치 운동이 여기 보이면 마하다가 읽을 수 있는 거예요. 안 보이면 위 순서대로 확인한 뒤 다시 읽어 보세요.")
+        }
+        .task { await load() }
+    }
+
+    static let checks = [
+        "아이폰 설정 › 건강 › 데이터 접근 및 기기 › 마하다에서 '운동' 읽기 켜기",
+        "Garmin Connect › 설정 › 연결된 앱 › Apple 건강에서 '운동(활동)' 켜기",
+        "운동 뒤 Garmin Connect를 한 번 열기(가민은 연동한 뒤에 잰 운동만 넘겨요)",
+    ]
+
+    private func load() async {
+        failed = false
+        let now = Date()
+        do {
+            workouts = try await HealthService.shared.workouts(from: now.addingTimeInterval(-30 * 24 * 3600), to: now)
+                .sorted { $0.start > $1.start }
+        } catch {
+            failed = true
         }
     }
 }
