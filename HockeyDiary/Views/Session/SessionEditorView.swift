@@ -99,6 +99,9 @@ struct SessionEditorView: View {
     @State private var dayWorkouts: [HealthWorkout] = []
     @State private var showingSettings = false
     @State private var showingSaveHint = false
+    /// '아직 저장할 수 없어요'를 닫으면 채울 칸으로 옮긴다(빌드 135 피드백 "안내 닫으면 포커스 이동시켜줘").
+    @State private var scrollTarget: String?
+    @FocusState private var learnedFocused: Bool
     @State private var userTouchedTime = false
     @State private var linkedEventID: UUID?
     @State private var saved: Session?
@@ -235,6 +238,7 @@ struct SessionEditorView: View {
     }
 
     private var form: some View {
+        ScrollViewReader { proxy in
         Form {
             basicsSection
             goalSection
@@ -258,6 +262,12 @@ struct SessionEditorView: View {
             if let saveHint {
                 Section { Text(saveHint).font(.footnote).foregroundStyle(Theme.danger) }
             }
+        }
+        .onChange(of: scrollTarget) { _, t in
+            guard let t else { return }
+            withAnimation { proxy.scrollTo(t, anchor: .center) }
+            scrollTarget = nil
+        }
         }
         .navigationTitle(isNew ? "\(type.title) 기록" : "기록 고치기")
         .navigationBarTitleDisplayMode(.inline)
@@ -303,7 +313,7 @@ struct SessionEditorView: View {
             Text(askMessage(q))
         }
         .alert("아직 저장할 수 없어요", isPresented: $showingSaveHint) {
-            Button("확인", role: .cancel) {}
+            Button("확인", role: .cancel) { focusMissing() }
         } message: { Text(saveHint ?? "") }
         .sheet(isPresented: $showingSettings) { NavigationStack { SettingsView() } }
         .sheet(isPresented: $showingSkillPicker) {
@@ -514,6 +524,7 @@ struct SessionEditorView: View {
                     }
                 }
                 .padding(.vertical, 4)
+                .id("attempt-\(draft.skillID)")
             }
             Button {
                 showingSkillPicker = true
@@ -539,6 +550,8 @@ struct SessionEditorView: View {
     private var notesSection: some View {
         Section {
             TextField("오늘의 배움 한 줄", text: $learnedToday, axis: .vertical)
+                .focused($learnedFocused)
+                .id("learned")
             // 잘한 것을 따로 묻는다(안 된 것만 적으면 기록이 반성문이 된다).
             TextField("오늘 잘한 것 하나", text: $wentWell, axis: .vertical)
             if expanded && type == .lesson {
@@ -832,6 +845,17 @@ struct SessionEditorView: View {
             for s in picked where !attempts.contains(where: { $0.skillID == s.id }) {
                 attempts.append(AttemptDraft(skillID: s.id, name: s.name))
             }
+        }
+    }
+
+    /// 저장 못 한 까닭이 된 칸으로 옮긴다. 경기: '못 써 봄/써 봤어요'를 안 고른 첫 기술, 수업: 오늘의 배움 칸(키보드까지).
+    private func focusMissing() {
+        if type.isGame, let a = attempts.first(where: { $0.tried == nil }) {
+            scrollTarget = "attempt-\(a.skillID)"
+        } else if type == .lesson {
+            scrollTarget = "learned"
+            // 알림창이 닫힌 뒤에 초점을 준다(닫히기 전에 주면 키보드가 안 뜬다).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { learnedFocused = true }
         }
     }
 

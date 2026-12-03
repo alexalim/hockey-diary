@@ -760,6 +760,11 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS '메모를 한 줄'")).firstMatch.exists, "이유 문구가 없다")
         alert.buttons["확인"].tap()
         XCTAssertFalse(app.staticTexts["저장했어요"].exists, "빈 수업 기록이 저장됐다")
+        // 안내를 닫으면 채울 칸(오늘의 배움 한 줄)으로 옮겨 바로 쓸 수 있게 한다(빌드 135 피드백 "포커스 이동시켜줘").
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "안내를 닫았는데 메모 칸에 초점이 안 간다")
+        app.typeText("크로스오버")
+        XCTAssertNotNil(find("크로스오버", swipes: 0), "초점이 간 칸이 오늘의 배움 칸이 아니다")
+        snap("save-hint-focus-memo")
     }
 
     // MARK: 기술 고르기: 검색 창이 처음부터 보이고, 초성으로 찾고, 없는 기술은 검색어로 바로 추가
