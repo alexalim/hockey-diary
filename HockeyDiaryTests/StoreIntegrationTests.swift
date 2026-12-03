@@ -111,6 +111,35 @@ final class StoreIntegrationTests: XCTestCase {
                        "돌아본 기간을 또 묻는다")
     }
 
+    // 알림함: 같은 알림은 한 번만 생기고, 읽은 뒤 다시 채워도 되살아나지 않는다. 울린 예약은 알림함으로 옮겨진다.
+    func testInboxSyncAddsEachKeyOnceAndKeepsHistory() async throws {
+        let end = Date().addingTimeInterval(-3600)
+        let w = UnloggedWorkout(id: "w1", start: end.addingTimeInterval(-80 * 60), end: end, activityName: "하키", source: "Garmin Connect")
+        await InboxStore.sync(context, pending: [w])
+        await InboxStore.sync(context, pending: [w])
+        var all = try context.fetch(FetchDescriptor<InboxEntry>())
+        XCTAssertEqual(all.filter { $0.key == "workout-w1" }.count, 1, "두 번 채워도 하나")
+        XCTAssertEqual(all.first { $0.key == "workout-w1" }?.workout?.source, "Garmin Connect", "다시 열 수 있게 운동 시간·출처를 담는다")
+
+        InboxStore.markAllRead(context)
+        await InboxStore.sync(context, pending: [w])
+        all = try context.fetch(FetchDescriptor<InboxEntry>())
+        XCTAssertEqual(all.filter { $0.readAt == nil }.count, 0, "읽은 알림이 다시 새 알림으로 살아나면 안 된다")
+
+        // 예약해 둔 기록 알림: 울릴 시각이 지나면 알림함으로, 아직이면 계획에 남는다.
+        let past = InboxRule.Plan(id: "p1", kind: InboxRule.Kind.recordReminder.rawValue, at: Date().addingTimeInterval(-60),
+                                  title: "오늘 하키 했어요?", body: "b")
+        let future = InboxRule.Plan(id: "p2", kind: InboxRule.Kind.recordReminder.rawValue, at: Date().addingTimeInterval(3600),
+                                    title: "오늘 하키 했어요?", body: "b")
+        InboxStore.replacePlans(kind: .recordReminder, with: [past, future], context: context)
+        InboxStore.collectFired(context)
+        all = try context.fetch(FetchDescriptor<InboxEntry>())
+        XCTAssertTrue(all.contains { $0.key == "reminder-p1" }, "울린 예약이 알림함에 없다")
+        XCTAssertFalse(all.contains { $0.key == "reminder-p2" }, "아직 안 울린 예약이 알림함에 들어갔다")
+        XCTAssertEqual(InboxStore.plans().map(\.id).filter { $0.hasPrefix("p") }, ["p2"])
+        InboxStore.replacePlans(kind: .recordReminder, with: [], context: context)   // 다른 시험에 남지 않게
+    }
+
     func testJournalWithoutHockey() throws {
         let j = DailyJournal(entryDate: Date())
         j.body = "업무가 바빴고 연인과 다퉜다."

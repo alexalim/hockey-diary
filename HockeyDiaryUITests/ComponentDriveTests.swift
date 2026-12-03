@@ -214,6 +214,27 @@ final class ComponentDriveTests: XCTestCase {
         snap("time-trial-best")
     }
 
+    // MARK: 알림함: 오른쪽 위 종에 새 알림 수 → 열면 기록 안 한 가민 운동 → 누르면 시간 채운 기록 화면, 숫자는 사라진다
+    // 테스트 계층: E2E — -demoUnloggedWorkout(어제 저녁 가민 하키 80분)으로.
+
+    func test_inbox_bell_shows_unlogged_workout() {
+        relaunch(with: "-demoUnloggedWorkout")
+        let bell = app.buttons["inbox-bell"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 5), "오른쪽 위에 알림 종이 없다")
+        let counted = NSPredicate(format: "label CONTAINS %@", "새 알림")
+        expectation(for: counted, evaluatedWith: bell)
+        waitForExpectations(timeout: 10)
+        snap("inbox-bell-badge")
+        bell.tap()
+        XCTAssertTrue(app.navigationBars["알림"].waitForExistence(timeout: 5), "알림 목록이 안 열린다")
+        guard let item = find("기록할까요?", swipes: 1) else { XCTFail("알림 목록에 기록 안 한 운동이 없다"); return }
+        snap("inbox-list")
+        item.tap()
+        XCTAssertTrue(app.buttons["저장"].waitForExistence(timeout: 5), "알림을 눌렀는데 기록 화면이 안 열린다")
+        tapButton("닫기"); sleep(1)
+        XCTAssertFalse(app.buttons["inbox-bell"].firstMatch.label.contains("새 알림"), "열어 본 뒤에도 새 알림 수가 남아 있다")
+    }
+
     // MARK: 드릴: 고르기 → 세기 → 끝내고 저장 → 최근 드릴에 남음
 
     func test_drill_run_is_logged() {

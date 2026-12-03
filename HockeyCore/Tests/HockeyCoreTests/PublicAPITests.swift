@@ -13,6 +13,7 @@ final class PublicAPITests: XCTestCase {
         _ = SaveAsk.Slot(current: "", guessed: false, recent: [])
         _ = RecordReminder.Slot(weekday: 3, startMinute: 1260, endMinute: 1340)
         _ = RecordReminder.usualSlots([TimeSpan(start: now, end: now)], now: now)
+        _ = InboxRule.Plan(id: "a", kind: "recordReminder", at: now, title: "t", body: "b", eventID: nil)
         XCTAssertFalse(AppHelp.sections.isEmpty)
     }
 }

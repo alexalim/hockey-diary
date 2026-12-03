@@ -22,7 +22,11 @@ enum TeamReminder {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
         center.removePendingNotificationRequests(withIdentifiers: pending)
-        guard isEnabled else { return }
+        guard isEnabled else {
+            InboxStore.replacePlans(kind: .teamReminder, with: [], context: context, now: now)
+            return
+        }
+        var plans: [InboxRule.Plan] = []
         let cal = Calendar.current
         for team in TeamStore.teams(context) {
             let members = TeamStore.members(of: team, context: context).map(\.id)
@@ -40,7 +44,10 @@ enum TeamReminder {
                 let req = UNNotificationRequest(identifier: prefix + e.id.uuidString, content: content,
                                                 trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false))
                 try? await center.add(req)
+                plans.append(.init(id: "team-\(e.id.uuidString)-\(Int(fire.timeIntervalSince1970))", kind: InboxRule.Kind.teamReminder.rawValue,
+                                   at: fire, title: content.title, body: content.body, eventID: e.id.uuidString))
             }
         }
+        InboxStore.replacePlans(kind: .teamReminder, with: plans, context: context, now: now)
     }
 }

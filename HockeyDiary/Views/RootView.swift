@@ -136,6 +136,7 @@ struct RootView: View {
     /// 경기 점수판(전체 화면). 시트 안에서는 화면을 가로로 돌리면 내용이 세로인 채 반만 그려졌다(빌드 84).
     @State private var scoreCover: ScoreCover?
     @State private var showingQuickMenu = false
+    @State private var showingInbox = false
     @State private var jumper = AppJumper()
     @State private var nudge = WorkoutNudgeService.shared
     @Query(sort: \Session.startsAt, order: .reverse) private var sessions: [Session]
@@ -173,7 +174,8 @@ struct RootView: View {
         .onChange(of: jumper.request) { _, r in if let r { handle(r); jumper.request = nil } }
         // 달 배지는 퀘스트·사물함을 안 열어도 앱을 켤 때·앞으로 올 때 준다(안 열고 달을 넘기면 지난달 배지를 놓쳤다).
         .task { await TeamReminder.reschedule(context); await RecordReminderService.reschedule(context); WidgetBridge.refresh(context); QuestStore.awardBadges(context) }
-        .onChange(of: scenePhase) { _, p in if p == .active { Task { await TeamReminder.reschedule(context); await RecordReminderService.reschedule(context); await nudge.refresh() }; WidgetBridge.refresh(context); QuestStore.awardBadges(context) } }
+        // 알림함은 운동 판정(nudge.refresh)과 배지 주기 뒤에 채운다(그 결과를 쓴다).
+        .onChange(of: scenePhase) { _, p in if p == .active { QuestStore.awardBadges(context); Task { await TeamReminder.reschedule(context); await RecordReminderService.reschedule(context); await nudge.refresh(); await InboxStore.sync(context, pending: nudge.pending) }; WidgetBridge.refresh(context) } }
         // 기록 시트를 닫으면 위젯 숫자를 바로 맞춘다. 오늘 기록을 남겼으면 오늘 밤 기록 알림도 지운다(다시 짠다).
         .onChange(of: newEntry == nil) { _, closed in if closed { WidgetBridge.refresh(context); nudge.recheck(); Task { await RecordReminderService.reschedule(context) } } }
         // 기록 알림(팀 일정 끝)을 누르면 그 일정으로 채운 기록 화면을 연다.
@@ -189,7 +191,8 @@ struct RootView: View {
             // 데일리 기록은 운동을 하키 기록 대신 그날 일기로 남긴다.
             jumper.request = .entry(useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start))
         }
-        .task { await nudge.refresh() }
+        .task { await nudge.refresh(); await InboxStore.sync(context, pending: nudge.pending) }
+        .sheet(isPresented: $showingInbox) { NavigationStack { InboxView() }.environment(jumper) }
         // 잠금 화면·다이내믹 아일랜드의 점수판을 누르면 점수판으로 바로 연다.
         .onOpenURL { url in
             guard url.scheme == "mahada" else { return }
@@ -265,6 +268,10 @@ struct RootView: View {
 
     @ToolbarContentBuilder
     private var plusButton: some ToolbarContent {
+        // 알림함 종은 (+) 왼쪽, 모든 탭에 같게(탭마다 묶음 폭이 같아야 한다 — test_top_right_bar_same_size_on_every_tab).
+        ToolbarItem(placement: .topBarTrailing) {
+            InboxBellButton { showingInbox = true }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Button {
                 showingQuickMenu = true

@@ -7,7 +7,7 @@ final class AppHelpTests: XCTestCase {
 
     func testCoversEveryFeatureAddedRecently() {
         for word in ["오늘 잘한 것 하나", "장비 정리", "슛 개수", "목표", "시간 재기", "돌아보기",
-                     "저장 전에 묻기", "기록 알림", "Garmin Connect", "고수", "엘리트", "추천", "생리 기간 보기", "영어 이름", "초성"] {
+                     "저장 전에 묻기", "기록 알림", "알림함", "Garmin Connect", "고수", "엘리트", "추천", "생리 기간 보기", "영어 이름", "초성"] {
             XCTAssertTrue(all.contains(word), "사용법에 '\(word)'가 없다")
         }
     }

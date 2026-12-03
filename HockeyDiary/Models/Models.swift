@@ -421,6 +421,7 @@ enum AppSchema {
         BodyCheck.self,
         RecordTemplate.self,
         PracticeGoal.self, TimeTrialRecord.self, PeriodReview.self,
+        InboxEntry.self,
     ]
 
     static func container(inMemory: Bool = false) throws -> ModelContainer {

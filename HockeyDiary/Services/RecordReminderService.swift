@@ -25,7 +25,12 @@ enum RecordReminderService {
         center.removePendingNotificationRequests(withIdentifiers: old)
         let d = UserDefaults.standard
         let mode = UseMode.resolve(raw: d.string(forKey: UseMode.key) ?? "", legacyPrestarter: false)
-        guard isEnabled, mode.shows(.hockeyEntries), !RestPrefs.isResting(d.string(forKey: RestPrefs.key) ?? "[]") else { return }
+        // 바꾸기 전에 이미 울린 예약은 알림함으로 옮긴다(지우면 이력이 사라진다).
+        guard isEnabled, mode.shows(.hockeyEntries), !RestPrefs.isResting(d.string(forKey: RestPrefs.key) ?? "[]") else {
+            InboxStore.replacePlans(kind: .recordReminder, with: [], context: context, now: now)
+            return
+        }
+        var plans: [InboxRule.Plan] = []
 
         let sessions = (try? context.fetch(FetchDescriptor<Session>())) ?? []
         let spans = sessions.map { TimeSpan(start: $0.startsAt, end: $0.endsAt) }
@@ -47,6 +52,8 @@ enum RecordReminderService {
             let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: f.at)
             try? await center.add(UNNotificationRequest(identifier: prefix + "event-" + f.id, content: c,
                                                         trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+            plans.append(.init(id: "record-event-\(f.id)-\(Int(f.at.timeIntervalSince1970))", kind: InboxRule.Kind.recordReminder.rawValue,
+                               at: f.at, title: c.title, body: c.body, eventID: f.id))
         }
         for at in usual {
             let c = UNMutableNotificationContent()
@@ -56,6 +63,9 @@ enum RecordReminderService {
             let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: at)
             try? await center.add(UNNotificationRequest(identifier: prefix + "usual-\(Int(at.timeIntervalSince1970))", content: c,
                                                         trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+            plans.append(.init(id: "record-usual-\(Int(at.timeIntervalSince1970))", kind: InboxRule.Kind.recordReminder.rawValue,
+                               at: at, title: c.title, body: c.body))
         }
+        InboxStore.replacePlans(kind: .recordReminder, with: plans, context: context, now: now)
     }
 }
