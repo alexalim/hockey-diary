@@ -433,10 +433,18 @@ struct LockerInside: View {
         static func art(_ spot: CGRect, labelShare: CGFloat) -> CGRect {
             CGRect(x: spot.minX, y: spot.minY, width: spot.width, height: spot.height * (1 - labelShare))
         }
-        static let helmetArt = art(helmet, labelShare: 0.20)
+        /// 원본(921×1359) 픽셀 좌표를 비율로.
+        static func px(_ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat) -> CGRect {
+            CGRect(x: x0 / 921, y: y0 / 1359, width: (x1 - x0) / 921, height: (y1 - y0) / 1359)
+        }
+        /// 헬멧·스케이트는 락커 그림 속 흐린 윤곽 위에 겹친다(윤곽이 새 그림 뒤로 비쳤다).
+        /// 헬멧 윤곽 x 232~430·y 126~296(그림 비율 1.13 ≈ 윤곽 1.16) — 조금 넓게 덮고 아래는 이름표(y 297~) 위에서 멈춘다.
+        static let helmetArt = px(222, 118, 440, 296)
         static let uniformArt = art(uniform, labelShare: 0.12)
         static let glovesArt = art(gloves, labelShare: 0.30)
-        static let skatesArt = art(skates, labelShare: 0.22)
+        /// 스케이트 두 짝 윤곽 x 117~475·y 1044~1227. 새 그림(1.72)이 윤곽(1.96)보다 덜 넓어 폭을 윤곽에 맞추고
+        /// 남는 높이는 위로(칸 윗선 y 1014까지) 뺀다. 아래는 '스케이트' 이름표(y 1217~) 위에서 멈춘다.
+        static let skatesArt = px(112, 1014, 480, 1220)
     }
 
     var body: some View {
@@ -449,11 +457,11 @@ struct LockerInside: View {
                         // 등록한 장비가 있는 칸은 흐린 윤곽 위에 장비 그림(사진이 있으면 사진)을 얹는다(빌드 94 피드백).
                         // 그림은 이름표 줄 위에만 놓는다(이름표를 덮지 않게). 누르는 자리(zone)는 칸 전체 그대로.
                         // 칸 모양에 맞춘 그림(헬멧·가로로 긴 장갑·스케이트 한 쌍)이 있으면 그것, 없으면 원래 그림.
-                        filled([.helmet], art: Self.art("gear-helmet"), Spot.helmetArt, in: g.size)
+                        filled([.helmet], art: Self.art("gear-helmet"), Spot.helmetArt, in: g.size, fill: 1)
                         filled([.jersey, .pants, .shoulder, .elbow, .shin, .pads], art: "gear-jersey", Spot.uniformArt, in: g.size)
                         filled([.neck, .gloves], art: Self.art("gear-gloves-wide", else: "gear-gloves"), Spot.glovesArt, in: g.size)
                         stickSlot(in: g.size)
-                        if skateCount > 0 { picture(photo: skatePhoto, art: Self.art("gear-skate-pair", else: "gear-skate")).placed(Spot.skatesArt, in: g.size) }
+                        if skateCount > 0 { picture(photo: skatePhoto, art: Self.art("gear-skate-pair", else: "gear-skate"), fill: 1).placed(Spot.skatesArt, in: g.size) }
                         zone(.top, Spot.helmet, in: g.size, kinds: [.helmet], title: "헬멧")
                         zone(.middle, Spot.uniform, in: g.size)
                         zone(.top, Spot.gloves, in: g.size, kinds: [.neck, .gloves], title: "장갑 · 넥가드")
@@ -472,11 +480,11 @@ struct LockerInside: View {
 
     /// 이 종류의 장비가 하나라도 있으면 그 칸에 그림을 얹는다. 그림 파일이 없는 종류(헬멧)는 사진이 있을 때만.
     @ViewBuilder
-    private func filled(_ kinds: [GearKind], art: String?, _ spot: CGRect, in size: CGSize) -> some View {
+    private func filled(_ kinds: [GearKind], art: String?, _ spot: CGRect, in size: CGSize, fill: CGFloat = 0.88) -> some View {
         let items = gear.filter { kinds.contains($0.kind) }
         let photo = items.first { $0.photo != nil }?.photo
         if !items.isEmpty, photo != nil || art != nil {
-            picture(photo: photo, art: art).placed(spot, in: size)
+            picture(photo: photo, art: art, fill: fill).placed(spot, in: size)
         }
     }
 
@@ -511,12 +519,13 @@ struct LockerInside: View {
     /// 칸 안에 놓는 그림: 락커 그림체에 맞게 장비 그림을 크게 두고, 내 사진이 있으면 모서리에 작은 폴라로이드로 붙인다.
     /// 그림이 없는 종류(헬멧)는 사진을 크게 둔다.
     @ViewBuilder
-    private func picture(photo: Data?, art: String?) -> some View {
+    /// fill: 자리에서 그림이 차지할 비율. 윤곽 위에 정확히 겹쳐 놓는 칸(헬멧·스케이트)은 1.
+    private func picture(photo: Data?, art: String?, fill: CGFloat = 0.88) -> some View {
         GeometryReader { g in
             ZStack(alignment: .bottomTrailing) {
                 if let art {
                     Image(art).resizable().scaledToFit()
-                        .frame(width: g.size.width * 0.88, height: g.size.height * 0.88)
+                        .frame(width: g.size.width * fill, height: g.size.height * fill)
                         .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                         .frame(width: g.size.width, height: g.size.height)
                     if let photo, let ui = UIImage(data: photo) {
