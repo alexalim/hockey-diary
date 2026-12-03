@@ -287,7 +287,8 @@ final class ComponentDriveTests: XCTestCase {
         snap("classday-2-break-timer")
         XCTAssertTrue(tapButton("그만하기"), "그만하기 버튼이 없다")
         sleep(1)
-        XCTAssertNotNil(find("아직 드릴 기록이 없어요", swipes: 2), "쉬는 시간이 연습 기록으로 남았다")
+        // 드릴 탭 카드(슛 연습 등)가 늘어 빈 기록 안내가 더 아래에 있다. 끝까지 내려 찾는다(빌드 136 전체 시험에서 탭 막대 밑에 가려 실패).
+        XCTAssertNotNil(find("아직 드릴 기록이 없어요"), "쉬는 시간이 연습 기록으로 남았다")
     }
 
     // MARK: 팀 탭 → 만들기 화면이 바로 보인다 / 뭐할까 탭 → 드릴 카드의 '지금 시작'이 러너를 띄운다
@@ -1006,6 +1007,8 @@ final class ComponentDriveTests: XCTestCase {
             sleep(2); snap("B19-locker-open")
             let zone = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "스케이트")).firstMatch
             if zone.waitForExistence(timeout: 3) {
+                // 스케이트 칸은 락커 맨 아래라 하단 탭 막대에 반쯤 가린다. 가운데를 누르면 막대가 받는다(빌드 136 전체 시험).
+                for _ in 0..<4 where zone.frame.maxY > barTop { nudgeUp() }
                 zone.tap(); sleep(1); snap("B20-skates-empty")
                 if tapButton("스케이트 추가") {
                     sleep(1); snap("B21-skate-editor")
@@ -1637,10 +1640,17 @@ final class ComponentDriveTests: XCTestCase {
     }
 
     /// 숨은 탭 스택의 제목 줄 버튼이 먼저 잡힐 수 있다. 보이는 제목 줄의 첫 버튼(뒤로)을 누른다.
+    /// 오른쪽 위 알림 종(inbox-bell)은 뒤로가 아니다 — 빌드 136 전체 시험에서 종이 먼저 잡혀 알림함이 화면을 덮었다.
     private func back() {
+        let named = app.navigationBars.buttons.matching(identifier: "BackButton")
+        for i in 0..<min(named.count, 6) {
+            let b = named.element(boundBy: i)
+            if b.exists && b.isHittable { b.tap(); sleep(1); return }
+        }
         let all = app.navigationBars.buttons
         for i in 0..<min(all.count, 12) {
             let b = all.element(boundBy: i)
+            if b.identifier == "inbox-bell" { continue }
             if b.exists && b.isHittable { b.tap(); sleep(1); return }
         }
     }

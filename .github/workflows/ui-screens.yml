@@ -17,7 +17,7 @@ on:
 jobs:
   screens:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120  # 전체 63개가 약 97분(12-03 실측) — 90분에 끊겼다
     env:
       TEAM_ID: ""
       PROFILE_NAME: ""

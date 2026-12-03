@@ -64,6 +64,13 @@ final class ScreenTourTests: XCTestCase {
             if lineView.waitForExistence(timeout: 3) {
                 lineView.tap(); lineView.typeText("스톱 왼쪽이 잘 됐음")
                 XCTAssertTrue(tapButton("저장"), "저장 버튼이 없다")
+                // 지난 기록으로 짐작해 채운 장소·스케이트는 저장 전에 묻는다(SaveAsk). 짐작한 대로 고르고 넘어간다.
+                for _ in 0..<4 {
+                    let ask = app.alerts.firstMatch
+                    guard ask.waitForExistence(timeout: 2) else { break }
+                    snap("02g-save-ask")
+                    ask.buttons.firstMatch.tap(); sleep(1)
+                }
                 XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "저장 후 완료 화면이 안 나왔다")
                 snap("02h-saved")
                 tapButton("닫기")
@@ -295,10 +302,17 @@ final class ScreenTourTests: XCTestCase {
     }
 
     /// 숨은 탭 스택의 제목 줄 버튼이 먼저 잡힐 수 있다. 보이는 제목 줄의 첫 버튼(뒤로)을 누른다.
+    /// 오른쪽 위 알림 종(inbox-bell)은 뒤로가 아니다 — 빌드 136 전체 시험에서 종이 먼저 잡혀 알림함이 화면을 덮었다.
     private func back() {
+        let named = app.navigationBars.buttons.matching(identifier: "BackButton")
+        for i in 0..<min(named.count, 6) {
+            let b = named.element(boundBy: i)
+            if b.exists && b.isHittable { b.tap(); sleep(1); return }
+        }
         let all = app.navigationBars.buttons
         for i in 0..<min(all.count, 12) {
             let b = all.element(boundBy: i)
+            if b.identifier == "inbox-bell" { continue }
             if b.exists && b.isHittable { b.tap(); sleep(1); return }
         }
     }
