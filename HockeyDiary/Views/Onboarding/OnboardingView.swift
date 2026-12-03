@@ -1,7 +1,7 @@
 import SwiftUI
 import HockeyCore
 
-/// 처음 한 번, 시작 화면 다음에 묻는다: 쓰는 방식 → (하키를 하면) 언제 시작했는지 · 얼마나 자주 · 실력.
+/// 처음 한 번, 시작 화면 다음에 묻는다: 쓰는 방식 → (하키를 하면) 언제 시작했는지 · 얼마나 자주 · 실력 → 생리 주기 칸을 보일지.
 /// 모두 버튼으로 고르고, 누르면 다음 질문으로 넘어간다. '나중에 할게요'로 언제든 빠져나간다(홈 첫 카드가 다시 묻는다).
 /// 답은 설정에서 다시 고칠 수 있다.
 struct OnboardingView: View {
@@ -12,8 +12,10 @@ struct OnboardingView: View {
     @AppStorage(HockeyStart.yearKey) private var startYear = 0
     @AppStorage(PlayFrequency.key) private var frequencyRaw = ""
     @AppStorage(Onboarding.doneKey) private var done = false
+    @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
+    @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
 
-    private enum Step: Int, CaseIterable { case mode, start, frequency, level }
+    private enum Step: Int, CaseIterable { case mode, start, frequency, level, cycle }
     @State private var step: Step = .mode
 
     var body: some View {
@@ -26,6 +28,7 @@ struct OnboardingView: View {
                     case .start: startStep
                     case .frequency: frequencyStep
                     case .level: levelStep
+                    case .cycle: cycleStep
                     }
                 }
                 .padding(.horizontal, Theme.screenPadding).padding(.vertical, 16)
@@ -41,12 +44,12 @@ struct OnboardingView: View {
     private var topBar: some View {
         HStack {
             if step != .mode {
-                Button { go(Step(rawValue: step.rawValue - 1) ?? .mode) } label: { Label("이전", icon: "chevron.left") }
+                Button { go(previous) } label: { Label("이전", icon: "chevron.left") }
                     .font(.subheadline.bold()).tint(Theme.accentText)
             }
             Spacer()
-            if step != .mode {
-                // 하키 질문은 세 개(시작·자주·실력). 첫 질문(쓰는 방식)은 세지 않는다.
+            if [.start, .frequency, .level].contains(step) {
+                // 하키 질문은 세 개(시작·자주·실력). 첫 질문(쓰는 방식)과 마지막(생리 주기)은 세지 않는다.
                 Text("\(step.rawValue) / 3").font(.caption.bold()).foregroundStyle(Theme.inkSecondary)
                 Spacer()
             }
@@ -67,11 +70,11 @@ struct OnboardingView: View {
                 useMode = .hockey; go(.start)
             }
             option("하키 배워 보고 싶어요", "아직 얼음에 서 본 적 없어요", tint: Theme.neonPink, selected: false) {
-                levelRaw = PlayerLevel.starter.rawValue; useMode = .prestarter; finish()
+                levelRaw = PlayerLevel.starter.rawValue; useMode = .prestarter; go(.cycle)
             }
             // 하키 질문은 하지 않는다. 실력도 정하지 않는다(가짜 레벨이 남지 않게).
             option("일기·컨디션으로 쓸래요", "하루 기록과 몸 상태를 관리해요", tint: Theme.mintText, selected: false) {
-                useMode = .daily; finish()
+                useMode = .daily; go(.cycle)
             }
         }
     }
@@ -104,8 +107,22 @@ struct OnboardingView: View {
             question("스스로 보기에 실력은 어느 정도예요?", "실력에 맞춰 기록 칸이 간단해지거나 자세해져요.")
             ForEach(PlayerLevel.allCases, id: \.rawValue) { l in
                 option(l.title, l.abilityText, tint: Theme.cobalt, selected: levelRaw == l.rawValue) {
-                    levelRaw = l.rawValue; finish()
+                    levelRaw = l.rawValue; go(.cycle)
                 }
+            }
+        }
+    }
+
+    /// 성별은 묻지 않는다. 필요한 건 그 칸을 보일지뿐이다(필요 없는 사람에겐 칸 자체가 안 보이게).
+    private var cycleStep: some View {
+        let picked = CycleFeature(raw: cycleFeatureRaw)
+        return Group {
+            question("생리 주기 칸을 보여 드릴까요?", "성별은 묻지 않아요. 숨기면 컨디션·건강·성장 화면에서 생리 주기 칸이 모두 사라져요. 설정에서 언제든 바꿀 수 있어요.")
+            option("생리 주기 칸 보이기", "원할 때 생리 기간을 켜서 컨디션과 같이 볼 수 있어요", tint: Theme.neonPink, selected: picked == .shown) {
+                cycleFeatureRaw = CycleFeature.shown.rawValue; finish()
+            }
+            option("생리 주기 칸 숨기기", "생리 주기 얘기가 화면에 안 나와요", tint: Theme.cobalt, selected: picked == .hidden) {
+                cycleFeatureRaw = CycleFeature.hidden.rawValue; cycleEnabled = false; finish()
             }
         }
     }
@@ -147,6 +164,12 @@ struct OnboardingView: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         // 홈 첫 카드에도 같은 이름의 버튼(일기·컨디션으로 쓸래요 등)이 뒤에 깔려 있어, 시험이 이쪽만 고르게 표시한다.
         .accessibilityIdentifier("onboarding-option")
+    }
+
+    /// '이전': 생리 주기 질문은 하키면 실력 질문, 아니면 첫 질문(쓰는 방식)에서 왔다.
+    private var previous: Step {
+        if step == .cycle { return useMode == .hockey ? .level : .mode }
+        return Step(rawValue: step.rawValue - 1) ?? .mode
     }
 
     private func go(_ s: Step) { withAnimation(.easeInOut(duration: 0.25)) { step = s } }

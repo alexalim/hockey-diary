@@ -12,7 +12,10 @@ struct ConditionView: View {
     @Query(sort: \BodyCheck.day, order: .reverse) private var checks: [BodyCheck]
     @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
     @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
-    @AppStorage(HealthPrefs.cycleKey) private var cycleOn = false
+    @AppStorage(HealthPrefs.cycleKey) private var cycleStored = false
+    @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
+    /// 켜 뒀어도 '생리 주기 칸 숨기기'를 골랐으면 안 보인다.
+    private var cycleOn: Bool { cycleStored && CycleFeature(raw: cycleFeatureRaw).isVisible }
     @Environment(\.scenePhase) private var scenePhase
     /// 생리 기간을 지금 보여 주는지. 켜 둔 사람도 처음엔 가린다(CycleRevealButton).
     @State private var cycleRevealed = false
@@ -384,9 +387,14 @@ struct CycleRevealButton: View {
 /// 생리 주기 토글(건강 연결 뒤). 컨디션 화면과 건강 화면이 같이 쓴다.
 struct CycleConsentToggle: View {
     @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
+    @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
     @State private var errorText: String?
 
     var body: some View {
+        if CycleFeature(raw: cycleFeatureRaw).isVisible { toggle }
+    }
+
+    @ViewBuilder private var toggle: some View {
         Toggle(isOn: Binding(get: { cycleEnabled }, set: { on in
             if on {
                 Task {

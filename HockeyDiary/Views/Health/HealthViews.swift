@@ -306,9 +306,14 @@ struct SleepGrowthCard: View {
 /// 생리 주기: 따로 동의한 사람만. 켤 때 그 항목 권한만 따로 요청한다.
 struct CycleConsentSection: View {
     @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
+    @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
     @State private var errorText: String?
 
     var body: some View {
+        if CycleFeature(raw: cycleFeatureRaw).isVisible { section }
+    }
+
+    private var section: some View {
         Section {
             Toggle("생리 주기와 컨디션 같이 보기", isOn: Binding(get: { cycleEnabled }, set: { on in
                 if on {
@@ -333,13 +338,14 @@ struct CycleGrowthCard: View {
     let periodTitle: String
     @AppStorage(HealthPrefs.enabledKey) private var enabled = false
     @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
+    @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
     @State private var comparison: CycleFatigueComparison?
     @Environment(\.scenePhase) private var scenePhase
     /// 처음엔 가려 둔다. 누를 때만 건강 앱을 읽어 보여 주고, 앱을 내렸다 오면 다시 가린다.
     @State private var revealed = false
 
     var body: some View {
-        if enabled && cycleEnabled {
+        if enabled && cycleEnabled && CycleFeature(raw: cycleFeatureRaw).isVisible {
             Card(tint: Theme.mintSoft) {
                 CardHeader(title: "주기와 컨디션", systemImage: "drop.fill")
                 CycleRevealButton(revealed: $revealed)

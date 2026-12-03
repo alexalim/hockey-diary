@@ -95,6 +95,18 @@ public extension PlayerLevel {
     }
 }
 
+/// 생리 주기 칸을 보일지. 처음 설치 때 묻고 설정에서 바꾼다. 성별은 묻지 않는다(필요한 건 칸을 보일지뿐).
+/// 숨기면 컨디션·건강·성장 화면의 생리 주기 칸(켜기 스위치·보기 버튼·비교 카드)이 모두 사라진다.
+public enum CycleFeature: String, CaseIterable, Sendable {
+    case unasked = "", shown = "on", hidden = "off"
+    public static let key = "cycle.feature"
+
+    /// 묻기 전(이 질문이 생기기 전에 설치한 사람)은 지금처럼 보인다. 숨기기를 고른 사람에게만 감춘다.
+    public var isVisible: Bool { self != .hidden }
+
+    public init(raw: String) { self = CycleFeature(rawValue: raw) ?? .unasked }
+}
+
 /// 첫 화면(질문) 표시 규칙.
 public enum Onboarding {
     public static let doneKey = "onboarding.done"

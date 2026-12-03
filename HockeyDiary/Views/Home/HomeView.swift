@@ -787,6 +787,8 @@ struct SettingsView: View {
     @AppStorage(RestPrefs.key) private var restJSON = "[]"
     @AppStorage(TeamReminder.enabledKey) private var teamReminder = false
     @AppStorage(RecordReminderService.enabledKey) private var recordReminder = false
+    @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
+    @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
     @State private var reminderDenied = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
@@ -844,6 +846,14 @@ struct SettingsView: View {
                 Text("나")
             } footer: {
                 Text("홈 인사말에 나옵니다. 이 아이폰에만 저장됩니다.")
+            }
+            // 처음 설치 때 고른 답을 바꾸는 자리. 끄면 생리 기간 같이 보기도 함께 꺼진다.
+            Section("보이는 칸") {
+                Toggle(isOn: Binding(get: { CycleFeature(raw: cycleFeatureRaw).isVisible }, set: { on in
+                    cycleFeatureRaw = (on ? CycleFeature.shown : CycleFeature.hidden).rawValue
+                    if !on { cycleEnabled = false }
+                })) { fact("drop.fill", "생리 주기 칸 보이기", "끄면 컨디션·건강·성장 화면에서 생리 주기 칸이 모두 사라집니다.") }
+                .accessibilityIdentifier("cycle-feature")
             }
             if useMode.shows(.hockeyEntries) {
             // 첫 화면에서 고른 답(언제 시작·얼마나 자주)을 고치는 자리. 저장만 하고 못 고치면 잘못 누른 답이 그대로 남는다.

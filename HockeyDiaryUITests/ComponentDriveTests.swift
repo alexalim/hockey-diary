@@ -1452,6 +1452,7 @@ final class ComponentDriveTests: XCTestCase {
     }
 
     // 테스트 계층: E2E — 시작 화면을 누르면 첫 질문이 나오고, 하키를 고르면 세 질문(시작·횟수·실력)을 버튼으로 받는다.
+    // 마지막으로 생리 주기 칸을 보일지 묻는다(성별은 묻지 않는다). 숨기기를 고르면 설정의 '생리 주기 칸 보이기'가 꺼져 있다.
     // 끝나면 홈의 첫 질문 카드는 안 나오고, 설정에 고른 횟수·구력·실력이 보인다.
     func test_onboarding_hockey_answers_show_in_settings() {
         launchWithOnboarding(splash: true)
@@ -1471,6 +1472,9 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["스스로 보기에 실력은 어느 정도예요?"].waitForExistence(timeout: 3), "실력 질문이 없다")
         snap("onboarding-4-level")
         XCTAssertTrue(pickOnboarding("중급"))
+        XCTAssertTrue(app.staticTexts["생리 주기 칸을 보여 드릴까요?"].waitForExistence(timeout: 3), "실력 다음에 생리 주기 질문이 없다")
+        snap("onboarding-4b-cycle")
+        XCTAssertTrue(pickOnboarding("생리 주기 칸 숨기기"), "생리 주기 칸 숨기기 버튼이 없다")
         XCTAssertTrue(app.staticTexts["onboarding-question"].waitForNonExistence(timeout: 3), "다 골랐는데 첫 화면이 안 닫힌다")
         XCTAssertNil(find("마하다를 어떻게 쓸까요?", swipes: 1), "다 답했는데 홈에 첫 질문 카드가 또 나온다")
         XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")
@@ -1478,6 +1482,14 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNotNil(find("구력 약 1년", swipes: 2), "설정에 구력이 없다")
         XCTAssertNotNil(find("중급", swipes: 2), "설정에 고른 실력이 없다")
         snap("onboarding-5-settings")
+        // 처음에 숨기기를 골랐으니 꺼져 있다. 설정에서 다시 켤 수 있다.
+        let cycle = app.switches["cycle-feature"].firstMatch
+        for _ in 0..<6 where !(cycle.exists && cycle.isHittable) { app.swipeDown() }
+        XCTAssertTrue(cycle.waitForExistence(timeout: 3), "설정에 생리 주기 칸 보이기 스위치가 없다")
+        XCTAssertEqual(cycle.value as? String, "0", "처음에 숨기기를 골랐는데 설정 스위치가 켜져 있다")
+        cycle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); sleep(1)
+        XCTAssertEqual(cycle.value as? String, "1", "설정에서 생리 주기 칸을 다시 켤 수 없다")
+        snap("onboarding-6-cycle-setting")
     }
 
     // 테스트 계층: E2E — 고른 실력에 따라 홈이 눈에 띄게 달라진다(레벨 표시·추천 카드·바로 기록하기 순서).
@@ -1489,6 +1501,7 @@ final class ComponentDriveTests: XCTestCase {
             XCTAssertTrue(pickOnboarding("5년도 더 전에 시작했어요"))
             XCTAssertTrue(pickOnboarding("일주일에 3번 이상"))
             XCTAssertTrue(pickOnboarding(level), "\(level) 버튼이 없다")
+            XCTAssertTrue(pickOnboarding("생리 주기 칸 숨기기"), "실력 다음에 생리 주기 질문이 없다")
             XCTAssertTrue(app.staticTexts["onboarding-question"].waitForNonExistence(timeout: 3))
         }
         onboard("고수")
@@ -1509,11 +1522,13 @@ final class ComponentDriveTests: XCTestCase {
         snap("level-home-starter")
     }
 
-    // 테스트 계층: E2E — 일기·컨디션을 고르면 하키 질문 없이 바로 데일리 기록 홈. '나중에 할게요'는 홈 첫 카드로 다시 묻는다.
+    // 테스트 계층: E2E — 일기·컨디션을 고르면 하키 질문 없이 생리 주기 질문만 하고 데일리 기록 홈. '나중에 할게요'는 홈 첫 카드로 다시 묻는다.
     func test_onboarding_daily_skips_hockey_questions() {
         launchWithOnboarding(splash: false)
         XCTAssertTrue(pickOnboarding("일기·컨디션으로 쓸래요"), "일기·컨디션 버튼이 없다")
         XCTAssertFalse(app.staticTexts["하키는 언제 처음 시작했나요?"].exists, "데일리 기록인데 하키 질문을 한다")
+        XCTAssertTrue(app.staticTexts["생리 주기 칸을 보여 드릴까요?"].waitForExistence(timeout: 3), "데일리 기록인데 생리 주기 질문이 없다")
+        XCTAssertTrue(pickOnboarding("생리 주기 칸 보이기"), "생리 주기 칸 보이기 버튼이 없다")
         XCTAssertTrue(app.buttons["tab-컨디션"].waitForExistence(timeout: 5), "데일리 기록인데 컨디션 탭이 없다")
         XCTAssertFalse(app.buttons["tab-훈련"].exists, "데일리 기록인데 훈련 탭이 남아 있다")
 
