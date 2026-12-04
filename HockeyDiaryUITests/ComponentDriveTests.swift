@@ -235,6 +235,27 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertFalse(app.buttons["inbox-bell"].firstMatch.label.contains("새 알림"), "열어 본 뒤에도 새 알림 수가 남아 있다")
     }
 
+    // 테스트 계층: E2E — 알림함을 열기만 해서는 읽음이 아니다. 눌러 본 알림만 읽음이 되고, 안 누른 건 종 숫자에 남는다.
+    func test_inbox_read_only_when_tapped() {
+        relaunch(with: "-demoUnloggedWorkout")
+        let bell = app.buttons["inbox-bell"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 5))
+        expectation(for: NSPredicate(format: "label CONTAINS %@", "새 알림"), evaluatedWith: bell)
+        waitForExpectations(timeout: 10)
+        bell.tap()
+        XCTAssertTrue(app.navigationBars["알림"].waitForExistence(timeout: 5))
+        XCTAssertNotNil(find("안 읽음", swipes: 0), "안 누른 알림에 '안 읽음' 표시가 없다")
+        snap("inbox-unread")
+        XCTAssertTrue(tapButton("닫기")); sleep(1)
+        XCTAssertTrue(bell.label.contains("새 알림"), "열기만 했는데 읽음이 되어 종 숫자가 사라졌다")
+        bell.tap()
+        guard let item = find("기록할까요?", swipes: 1) else { XCTFail("알림 목록에 운동이 없다"); return }
+        item.tap()
+        XCTAssertTrue(app.buttons["저장"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tapButton("닫기")); sleep(1)
+        XCTAssertFalse(bell.label.contains("새 알림"), "눌러 본 알림인데 종 숫자가 남아 있다")
+    }
+
     // 테스트 계층: E2E — 알림함에서 이미 기록한 운동을 누르면 아무 반응이 없었다(빌드 139 사용자 제보).
     // 기록한 운동은 '기록' 탭으로 데려가 남긴 기록을 보게 한다. 누름이 조용히 버려지면 안 된다.
     func test_inbox_logged_workout_still_responds() {
