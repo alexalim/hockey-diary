@@ -285,6 +285,13 @@ final class ComponentDriveTests: XCTestCase {
         expectation(for: NSPredicate(format: "exists == true AND hittable == true"), evaluatedWith: header)
         waitForExpectations(timeout: 5)
         XCTAssertFalse(app.navigationBars["알림"].exists, "기록한 운동을 눌렀는데 알림함이 그대로다(아무 반응 없음)")
+        // 오늘이 아니라 운동한 날(어제)이 골라져 있어야 '이날의 기록'에 그 운동이 바로 보인다.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        // 시험 쪽 지역 설정은 앱(ko_KR)과 다를 수 있어 날짜 글은 직접 만든다. 앱 라벨은 "12월 3일, 하키 1개".
+        let c = Calendar.current.dateComponents([.month, .day], from: yesterday)
+        let dayCell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(c.month!)월 \(c.day!)일,")).firstMatch
+        XCTAssertTrue(dayCell.waitForExistence(timeout: 3), "달력에 어제 칸이 없다")
+        XCTAssertTrue(dayCell.isSelected, "기록한 운동을 눌렀는데 운동한 날이 아니라 다른 날이 골라져 있다")
         snap("inbox-logged-to-record")
     }
 
