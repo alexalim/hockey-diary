@@ -105,6 +105,17 @@ public enum CycleFeature: String, CaseIterable, Sendable {
     public var isVisible: Bool { self != .hidden }
 
     public init(raw: String) { self = CycleFeature(rawValue: raw) ?? .unasked }
+
+    /// 설정 스위치를 바꾼 뒤의 값. 숨기기는 보이는 것만 바꾸고 '생리 기간 같이 보기' 동의는 그대로 둔다
+    /// (빌드 141: 끌 때 동의까지 지워서 다시 켜도 안 보였다).
+    public static func toggled(on: Bool, consent: Bool) -> (raw: String, consent: Bool) {
+        ((on ? CycleFeature.shown : .hidden).rawValue, consent)
+    }
+
+    /// 생리 기간을 실제로 읽고 보여 주는지: 칸을 숨기지 않았고 동의도 했을 때만.
+    public static func showsCycle(raw: String, consent: Bool) -> Bool {
+        consent && CycleFeature(raw: raw).isVisible
+    }
 }
 
 /// 첫 화면(질문) 표시 규칙.

@@ -789,6 +789,7 @@ struct SettingsView: View {
     @AppStorage(RecordReminderService.enabledKey) private var recordReminder = false
     @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
     @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
+    @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
     @State private var reminderDenied = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
@@ -849,11 +850,21 @@ struct SettingsView: View {
             }
             // 처음 설치 때 고른 답을 바꾸는 자리. 끄면 생리 기간 같이 보기도 함께 꺼진다.
             Section("보이는 칸") {
+                // 숨기기는 보이는 것만 바꾼다. '같이 보기' 동의는 남겨서 다시 켜면 전처럼 보인다(빌드 141 제보).
                 Toggle(isOn: Binding(get: { CycleFeature(raw: cycleFeatureRaw).isVisible }, set: { on in
-                    cycleFeatureRaw = (on ? CycleFeature.shown : CycleFeature.hidden).rawValue
-                    if !on { cycleEnabled = false }
+                    let next = CycleFeature.toggled(on: on, consent: cycleEnabled)
+                    cycleFeatureRaw = next.raw; cycleEnabled = next.consent
                 })) { fact("drop.fill", "생리 주기 칸 보이기", "끄면 컨디션·건강·성장 화면에서 생리 주기 칸이 모두 사라집니다.") }
                 .accessibilityIdentifier("cycle-feature")
+                // 켠 자리에서 바로 다음 할 일: 칸만 보여서는 기록이 안 나온다(같이 보기를 켜야 건강 앱에서 읽는다).
+                if CycleFeature(raw: cycleFeatureRaw).isVisible {
+                    if healthOn {
+                        CycleConsentToggle()
+                    } else {
+                        Text("Apple 건강을 연결하면 '생리 기간 같이 보기'를 켤 수 있어요. 켜면 컨디션 그래프에서 '생리 기간 보기'를 눌러 볼 수 있어요.")
+                            .font(.caption).foregroundStyle(Theme.inkSecondary)
+                    }
+                }
             }
             if useMode.shows(.hockeyEntries) {
             // 첫 화면에서 고른 답(언제 시작·얼마나 자주)을 고치는 자리. 저장만 하고 못 고치면 잘못 누른 답이 그대로 남는다.

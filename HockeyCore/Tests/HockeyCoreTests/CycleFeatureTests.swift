@@ -15,6 +15,18 @@ final class CycleFeatureTests: XCTestCase {
         XCTAssertEqual(CycleFeature(raw: "이상한 값"), .unasked, "모르는 값은 묻기 전과 같게")
     }
 
+    func testHidingThenShowingAgainRestoresWhatWasOn() {
+        // 빌드 141 제보: 설정에서 껐다 다시 켰더니 생리 기간이 안 보였다(끌 때 '같이 보기' 동의까지 지웠다).
+        // 숨기기는 보이는 것만 바꾸고 동의는 그대로 둔다. 다시 켜면 전처럼 보인다.
+        let off = CycleFeature.toggled(on: false, consent: true)
+        XCTAssertEqual(off.raw, "off")
+        XCTAssertTrue(off.consent, "숨겨도 동의는 남는다")
+        XCTAssertFalse(CycleFeature.showsCycle(raw: off.raw, consent: off.consent), "숨긴 동안엔 안 보인다")
+        let on = CycleFeature.toggled(on: true, consent: off.consent)
+        XCTAssertTrue(CycleFeature.showsCycle(raw: on.raw, consent: on.consent), "다시 켜면 전처럼 보인다")
+        XCTAssertFalse(CycleFeature.showsCycle(raw: "on", consent: false), "동의한 적 없으면 칸을 보여도 기록은 안 읽는다")
+    }
+
     func testStoredValuesStayStable() {
         // UserDefaults 에 그대로 남는 값이라 바꾸면 이미 고른 답이 사라진다.
         XCTAssertEqual(CycleFeature.key, "cycle.feature")

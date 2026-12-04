@@ -16,7 +16,7 @@ struct ConditionView: View {
     @AppStorage(HealthPrefs.cycleKey) private var cycleStored = false
     @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
     /// 켜 뒀어도 '생리 주기 칸 숨기기'를 골랐으면 안 보인다.
-    private var cycleOn: Bool { cycleStored && CycleFeature(raw: cycleFeatureRaw).isVisible }
+    private var cycleOn: Bool { CycleFeature.showsCycle(raw: cycleFeatureRaw, consent: cycleStored) }
     @Environment(\.scenePhase) private var scenePhase
     /// 생리 기간을 지금 보여 주는지. 켜 둔 사람도 처음엔 가린다(CycleRevealButton).
     @State private var cycleRevealed = false
