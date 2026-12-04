@@ -381,7 +381,8 @@ struct CycleRevealButton: View {
     @Binding var revealed: Bool
     var body: some View {
         Button { withAnimation { revealed.toggle() } } label: {
-            Label(revealed ? "생리 기간 가리기" : "생리 기간 보기", icon: revealed ? "eye.slash" : "eye")
+            // 아이콘은 지금 상태(가려짐 = 눈에 빗금, 보임 = 눈), 글은 누르면 할 일. 빌드 139까지 아이콘이 반대여서 헷갈렸다.
+            Label(revealed ? "생리 기간 가리기" : "생리 기간 보기", icon: revealed ? "eye" : "eye.slash")
                 .font(.footnote.weight(.semibold))
                 .frame(minHeight: Theme.touch)
         }

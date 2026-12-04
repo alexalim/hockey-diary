@@ -235,6 +235,26 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertFalse(app.buttons["inbox-bell"].firstMatch.label.contains("새 알림"), "열어 본 뒤에도 새 알림 수가 남아 있다")
     }
 
+    // 테스트 계층: E2E — 알림함에서 이미 기록한 운동을 누르면 아무 반응이 없었다(빌드 139 사용자 제보).
+    // 기록한 운동은 '기록' 탭으로 데려가 남긴 기록을 보게 한다. 누름이 조용히 버려지면 안 된다.
+    func test_inbox_logged_workout_still_responds() {
+        relaunch(with: "-demoUnloggedWorkout")
+        let bell = app.buttons["inbox-bell"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 5))
+        bell.tap()
+        guard let item = find("기록할까요?", swipes: 1) else { XCTFail("알림 목록에 기록 안 한 운동이 없다"); return }
+        item.tap()
+        XCTAssertTrue(app.buttons["저장"].waitForExistence(timeout: 5), "알림을 눌렀는데 기록 화면이 안 열린다")
+        XCTAssertTrue(tapButton("저장")); sleep(2)
+        bell.tap()
+        guard let again = find("기록할까요?", swipes: 1) else { XCTFail("기록한 뒤 알림함에서 운동 줄이 사라졌다"); return }
+        XCTAssertNotNil(find("기록했어요", swipes: 0), "기록한 운동인데 '기록했어요' 표시가 없다")
+        snap("inbox-logged")
+        again.tap()
+        XCTAssertTrue(app.staticTexts["달력, 일기, 컨디션을 한눈에."].waitForExistence(timeout: 5), "기록한 운동을 눌렀는데 아무 반응이 없다")
+        snap("inbox-logged-to-record")
+    }
+
     // MARK: 드릴: 고르기 → 세기 → 끝내고 저장 → 최근 드릴에 남음
 
     func test_drill_run_is_logged() {
