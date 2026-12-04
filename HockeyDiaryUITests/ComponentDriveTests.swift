@@ -1549,6 +1549,9 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertEqual(cycle.value as? String, "0", "처음에 숨기기를 골랐는데 설정 스위치가 켜져 있다")
         cycle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); sleep(1)
         XCTAssertEqual(cycle.value as? String, "1", "설정에서 생리 주기 칸을 다시 켤 수 없다")
+        // 켠 자리에서 다음 할 일이 보여야 한다(빌드 141: 켜도 아무것도 안 보여 반영이 안 된 줄 알았다).
+        // 시뮬레이터는 Apple 건강 연결 전이라 연결 안내가 나온다.
+        XCTAssertNotNil(find("Apple 건강을 연결하면", swipes: 2), "생리 주기 칸을 켰는데 다음에 무엇을 하면 보이는지 안내가 없다")
         snap("onboarding-6-cycle-setting")
     }
 
