@@ -182,7 +182,8 @@ public struct BackupRestore {
         let stem = storeURL.deletingPathExtension().lastPathComponent
         return [name, name + "-wal", name + "-shm", "." + stem + "_SUPPORT"]
     }
-    var supportFolder: String { liveItems[3] }
+    /// 큰 사진 폴더 이름(저장소 옆 숨은 폴더).
+    public var supportFolderName: String { liveItems[3] }
 
     public var hasPending: Bool {
         FileManager.default.fileExists(atPath: pendingDir.appendingPathComponent(BackupArchive.storeFilePath).path)
@@ -213,6 +214,12 @@ public struct BackupRestore {
         return m
     }
 
+    /// 고른 뒤 마음이 바뀌었을 때(앱을 다시 열기 전).
+    public func cancelPending() throws {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: pendingDir.path) { try fm.removeItem(at: pendingDir) }
+    }
+
     /// 예약이 있으면 지금 저장소를 BeforeRestore로 옮기고 백업을 그 자리에 놓는다. 저장소를 열기 전에만 부른다.
     public func applyPending() throws -> Applied? {
         guard hasPending else { return nil }
@@ -228,7 +235,7 @@ public struct BackupRestore {
         try fm.moveItem(at: pendingDir.appendingPathComponent(BackupArchive.storeFilePath), to: storeURL)
         let external = pendingDir.appendingPathComponent(BackupArchive.externalFolderPath)
         if fm.fileExists(atPath: external.path) {
-            try fm.moveItem(at: external, to: dir.appendingPathComponent(supportFolder))
+            try fm.moveItem(at: external, to: dir.appendingPathComponent(supportFolderName))
         }
         var settings: [String: Any] = [:]
         if let data = try? Data(contentsOf: pendingDir.appendingPathComponent(BackupArchive.settingsPath)),

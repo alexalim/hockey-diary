@@ -118,6 +118,11 @@ final class BackupTests: XCTestCase {
         XCTAssertTrue(r.hasPending)
         XCTAssertEqual(read("default.store", in: dir), "지금 저장소")
         XCTAssertEqual(read("default.store-wal", in: dir), "남은 쓰기 기록")
+        // 다시 열기 전에 마음이 바뀌면 취소한다. 그러면 다음 실행 때 아무것도 안 바뀐다.
+        try r.cancelPending()
+        XCTAssertFalse(r.hasPending)
+        XCTAssertNil(try r.applyPending())
+        XCTAssertEqual(read("default.store", in: dir), "지금 저장소")
     }
 
     func testRefusesBackupsMadeByANewerApp() throws {
