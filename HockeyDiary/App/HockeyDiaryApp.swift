@@ -21,12 +21,31 @@ struct HockeyDiaryApp: App {
             let mode = UseMode.resolve(raw: "", legacyPrestarter: defaults.bool(forKey: FirstIce.prestarterKey))
             defaults.set(mode.rawValue, forKey: UseMode.key)
         }
+        // 설정에서 백업 파일을 골라 두었으면 저장소를 열기 전에 바꿔 넣는다(열린 저장소는 덮어쓸 수 없다).
+        let restore = BackupService.restore
+        var restored: BackupRestore.Applied?
+        if !inMemory {
+            do { restored = try restore.applyPending() } catch {
+                try? restore.rollback()
+                StoreHealth.shared.restoreFailed = true
+            }
+        }
         do {
             container = try AppSchema.container(inMemory: inMemory)
+            if let restored {
+                for (k, v) in BackupSettings.portable(restored.settings) { defaults.set(v, forKey: k) }
+                StoreHealth.shared.restoredFrom = restored.manifest.createdAt
+            }
         } catch {
-            // 저장소를 못 열면 앱이 꺼지는 대신 임시 저장소로 띄우고 화면에서 알린다.
-            StoreHealth.shared.openFailed = true
-            container = try! AppSchema.container(inMemory: true)
+            // 바꿔 넣은 백업이 안 열리면 빈 임시 저장소로 띄우지 않고 원래 기록으로 되돌린다.
+            if restored != nil, (try? restore.rollback()) != nil, let back = try? AppSchema.container() {
+                container = back
+                StoreHealth.shared.restoreFailed = true
+            } else {
+                // 저장소를 못 열면 앱이 꺼지는 대신 임시 저장소로 띄우고 화면에서 알린다.
+                StoreHealth.shared.openFailed = true
+                container = try! AppSchema.container(inMemory: true)
+            }
         }
         DiaryStore.seedIfNeeded(container.mainContext)
         if DemoData.isEnabled { DemoData.seed(container.mainContext) }
@@ -80,6 +99,10 @@ final class StoreHealth {
     static let shared = StoreHealth()
     var openFailed = false
     var lastSaveFailed = false
+    /// 이번 실행에서 백업을 불러왔으면 그 백업을 만든 때(홈에 한 번 알린다).
+    var restoredFrom: Date?
+    /// 백업을 불러오지 못해 원래 기록으로 되돌렸다.
+    var restoreFailed = false
 }
 
 

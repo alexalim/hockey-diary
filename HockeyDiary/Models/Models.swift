@@ -424,9 +424,17 @@ enum AppSchema {
         InboxEntry.self,
     ]
 
-    static func container(inMemory: Bool = false) throws -> ModelContainer {
+    /// - Parameter url: 시험에서만 쓴다(임시 폴더의 저장소). 없으면 앱 기본 자리.
+    static func container(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
         let schema = Schema(models)
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+        let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) }
+            ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [config])
+    }
+
+    /// 앱 기본 저장소 파일 자리. 저장소를 열기 전에(백업 바꿔 넣기) 알아야 해서 같은 설정으로 계산만 한다.
+    /// 경로를 짐작해 적지 않는다: 틀리면 빈 새 저장소가 생겨 기록이 사라진 것처럼 보인다.
+    static var storeURL: URL {
+        ModelConfiguration(schema: Schema(models), isStoredInMemoryOnly: false, cloudKitDatabase: .none).url
     }
 }
