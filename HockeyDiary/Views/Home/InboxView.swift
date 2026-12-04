@@ -26,7 +26,7 @@ struct InboxBellButton: View {
 }
 
 /// 알림함: 기록 안 한 운동·보낸 알림(팀 경기·기록 알림)·돌아보기·목표·배지·건강 연결 점검. 최근 것부터.
-/// 열면 모두 읽음으로 바꾼다. 누르면 그 일로 바로 간다.
+/// 눌러 본 알림만 읽음이 된다(열기만 해선 안 바뀐다). 누르면 그 일로 바로 간다. '모두 읽음'으로 한꺼번에 바꿀 수도 있다.
 struct InboxView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -36,7 +36,6 @@ struct InboxView: View {
     @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     private var nudge = WorkoutNudgeService.shared
     @State private var reviewing: PeriodReviewRule.Due?
-    @State private var openedAt = Date()
 
     var body: some View {
         List {
@@ -51,18 +50,29 @@ struct InboxView: View {
         }
         .navigationTitle("알림")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } } }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } }
+            if entries.contains(where: isNew) {
+                ToolbarItem(placement: .primaryAction) { Button("모두 읽음") { InboxStore.markAllRead(context) } }
+            }
+        }
         .sheet(item: $reviewing) { d in NavigationStack { PeriodReviewWriteView(due: d) } }
-        // 연 순간 안 읽음 표시를 기억해 두고(이 화면에선 새 것으로 보이게) 모두 읽음으로 바꾼다.
-        .onAppear { openedAt = Date(); InboxStore.markAllRead(context, now: openedAt) }
     }
 
-    private func isNew(_ e: InboxEntry) -> Bool { e.readAt.map { abs($0.timeIntervalSince(openedAt)) < 2 } ?? true }
+    private func isNew(_ e: InboxEntry) -> Bool { e.readAt == nil }
 
-    /// 기록 안 한 운동이 그 뒤에 기록됐으면 '기록했어요'로 보여 준다(다시 묻지 않는다).
+    /// 기록 안 한 운동이 그 뒤에 기록됐거나 '아니에요'로 넘겼으면 더는 묻지 않는다.
     private func handled(_ e: InboxEntry) -> Bool {
         guard e.kind == .workout, let id = e.workoutID else { return false }
         return !nudge.pending.contains { $0.id == id } && e.workoutEnd.map { Date().timeIntervalSince($0) < WorkoutNudge.lookback } == true
+    }
+
+    /// '아니에요'로 넘긴 운동인지(기록한 것과 구분해 보여 준다).
+    private func skipped(_ e: InboxEntry) -> Bool { e.workoutID.map(nudge.wasSkipped) ?? false }
+
+    private func stateText(_ e: InboxEntry) -> String {
+        guard handled(e) else { return ElapsedText.since(e.at) }
+        return (skipped(e) ? "넘긴 운동 · 눌러서 기록" : "기록했어요 · 눌러서 보기") + " · \(ElapsedText.since(e.at))"
     }
 
     private func row(_ e: InboxEntry) -> some View {
@@ -70,14 +80,15 @@ struct InboxView: View {
             AppIcon(icon(e.kind)).font(.title3).foregroundStyle(Theme.accent).frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(e.title).font(.subheadline.bold()).foregroundStyle(Theme.title)
+                    // 안 읽은 건 굵게, 읽은 건 옅게.
+                    Text(e.title).font(isNew(e) ? .subheadline.bold() : .subheadline).foregroundStyle(isNew(e) ? Theme.title : Theme.inkSecondary)
                     if isNew(e) {
-                        Text("새 알림").font(.caption2.bold()).foregroundStyle(.white)
+                        Text("안 읽음").font(.caption2.bold()).foregroundStyle(.white)
                             .padding(.horizontal, 6).padding(.vertical, 2).background(Theme.neonPink, in: Capsule())
                     }
                 }
                 Text(e.body).font(.caption).foregroundStyle(Theme.inkSecondary).fixedSize(horizontal: false, vertical: true)
-                Text(handled(e) ? "기록했어요 · \(ElapsedText.since(e.at))" : ElapsedText.since(e.at))
+                Text(stateText(e))
                     .font(.caption2).foregroundStyle(Theme.inkTertiary)
             }
             Spacer(minLength: 0)
@@ -101,9 +112,13 @@ struct InboxView: View {
 
     /// 누르면 그 일로 간다.
     private func open(_ e: InboxEntry) {
+        if e.readAt == nil { e.readAt = Date(); context.saveOrReport() }
         switch e.kind {
         case .workout:
-            guard let w = e.workout, !handled(e) else { return }
+            // 누름을 조용히 버리지 않는다(빌드 139: 기록한 운동을 누르면 아무 반응이 없었다).
+            // 기록한 운동은 '기록' 탭에서 남긴 걸 보고, 넘긴 운동은 마음이 바뀌었을 수 있으니 기록 화면을 연다.
+            if handled(e) && !skipped(e) { go(.tab(.record)); return }
+            guard let w = e.workout else { go(.tab(.record)); return }
             go(.entry(useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start)))
         case .teamReminder, .recordReminder:
             if let id = e.eventID.flatMap(UUID.init(uuidString:)) { go(.entry(.event(id))) } else { go(.tab(.home)) }
@@ -118,8 +133,10 @@ struct InboxView: View {
         }
     }
 
+    /// 알림함 시트가 다 닫힌 뒤에 간다(RootView의 onDismiss). 시간을 재서 기다리면, 닫히는 중에 다음 시트를 띄워
+    /// 조용히 무시될 수 있다.
     private func go(_ j: AppJump) {
+        jumper?.afterInbox = j
         dismiss()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { jumper?.go(j) }
     }
 }

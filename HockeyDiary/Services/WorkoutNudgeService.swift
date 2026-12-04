@@ -129,6 +129,9 @@ final class WorkoutNudgeService {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.idPrefix + w.id])
     }
 
+    /// '아니에요'로 넘긴 운동인지.
+    func wasSkipped(_ id: String) -> Bool { Self.ids(Self.skippedKey).contains(id) }
+
     /// 기록을 저장했거나 지웠을 때 카드를 다시 맞춘다.
     func recheck() {
         guard let container else { return }

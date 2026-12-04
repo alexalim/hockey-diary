@@ -33,6 +33,8 @@ final class AppJumper {
     var pendingSettings = false
     /// 홈이 다음에 열어야 할 화면.
     var pendingHome: HomeScreen?
+    /// 알림함을 닫은 뒤에 갈 곳. 알림함 시트가 완전히 닫히면(onDismiss) RootView가 보낸다.
+    var afterInbox: AppJump?
 
     func go(_ jump: AppJump) { request = jump }
 }

@@ -192,7 +192,9 @@ struct RootView: View {
             jumper.request = .entry(useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start))
         }
         .task { await nudge.refresh(); await InboxStore.sync(context, pending: nudge.pending) }
-        .sheet(isPresented: $showingInbox) { NavigationStack { InboxView() }.environment(jumper) }
+        .sheet(isPresented: $showingInbox, onDismiss: {
+            if let j = jumper.afterInbox { jumper.afterInbox = nil; jumper.go(j) }
+        }) { NavigationStack { InboxView() }.environment(jumper) }
         // 잠금 화면·다이내믹 아일랜드의 점수판을 누르면 점수판으로 바로 연다.
         .onOpenURL { url in
             guard url.scheme == "mahada" else { return }
