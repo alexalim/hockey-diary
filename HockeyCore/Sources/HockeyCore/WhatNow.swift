@@ -56,6 +56,8 @@ public enum WhatNow {
         public var routines: [RoutineFact] = []
         /// 아직 얼음에 서 본 적 없는 사람(입문 전). 몸 상태·퀘스트 대신 흥미를 붙일 것부터 권한다.
         public var prestarter: Bool = false
+        /// 어젯밤 평소보다 1시간 넘게 덜 잤는지(ConditionTrack.sleptShort). 오늘 몸 상태를 남겼으면 그 답이 우선.
+        public var shortSleepToday: Bool = false
 
         public init(now: Date, resting: Bool = false, events: [HomePrompt.Event] = [], conditionOn: Bool = true,
                     bodyCheckedToday: Bool = false, journaledToday: Bool = false, quests: [QuestProgress] = [],
@@ -132,10 +134,15 @@ public enum WhatNow {
             drillDetail = "최근 \(drillWindowDays)일 \(drill.skillName) 연습이 제일 적었어요. \(drill.targetText())만 해 봐요."
         }
         var drillCard = Suggestion(kind: .drill, title: "드릴 하나: \(drill.title)", detail: drillDetail, action: "지금 시작", key: drill.key)
-        if let body = f.bodyToday, body <= lowBody, let light = DrillCatalog.drill(lightDrillKey) {
-            // 몸이 무거운 날: 가장 가벼운 집 드릴 하나만. 쉬어도 된다고 먼저 말한다.
+        // 몸이 무거운 날, 또는 몸 상태를 안 남겼는데 어젯밤 잠이 짧았던 날. 직접 남긴 몸 상태가 잠 기록보다 우선한다.
+        let lightReason: String? = {
+            if let body = f.bodyToday { return body <= lowBody ? "몸이 무거운 날이에요." : nil }
+            return f.shortSleepToday ? "어젯밤 평소보다 1시간 넘게 덜 잤어요." : nil
+        }()
+        if let reason = lightReason, let light = DrillCatalog.drill(lightDrillKey) {
+            // 가장 가벼운 집 드릴 하나만. 쉬어도 된다고 먼저 말한다.
             drillCard = Suggestion(kind: .drill, title: "오늘은 가볍게: \(light.title)",
-                                   detail: "몸이 무거운 날이에요. 쉬어도 돼요. 하고 싶으면 \(light.targetText())만요.", action: "지금 시작", key: light.key)
+                                   detail: "\(reason) 쉬어도 돼요. 하고 싶으면 \(light.targetText())만요.", action: "지금 시작", key: light.key)
         } else if let free = f.minutesFree {
             if let r = f.routines.filter({ $0.minutes > 0 && $0.minutes <= free }).max(by: { $0.minutes < $1.minutes }), free >= routineMinMinutes {
                 drillCard = Suggestion(kind: .routine, title: "루틴: \(r.name)",

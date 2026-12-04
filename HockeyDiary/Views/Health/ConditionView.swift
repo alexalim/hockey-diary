@@ -7,6 +7,7 @@ import HockeyCore
 /// 항목은 사용자가 고른 것만 보여준다. 건강 값은 볼 때마다 다시 읽고 저장하지 않는다. 의료 판단은 하지 않는다.
 struct ConditionView: View {
     @Environment(\.modelContext) private var context
+    @Environment(AppJumper.self) private var jumper: AppJumper?
     @Query(sort: \Session.startsAt, order: .reverse) private var sessions: [Session]
     @Query(sort: \DailyJournal.entryDate, order: .reverse) private var journals: [DailyJournal]
     @Query(sort: \BodyCheck.day, order: .reverse) private var checks: [BodyCheck]
@@ -174,6 +175,12 @@ struct ConditionView: View {
                 CardHeader(title: "평소와 다른 점", systemImage: "exclamationmark.bubble")
                 ForEach(lines, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(Theme.title) }
                 Text("최근 7일을 그 앞 4주와 비교한 거예요. 이유는 본인이 가장 잘 알 거예요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+                // 여기선 하라·말라 하지 않는다. 오늘 무엇을 할지는 '뭐 할까'가 이 사실까지 보고 고른다.
+                Button { jumper?.go(.homeScreen(.whatNow)) } label: {
+                    Label("뭐 할까에서 오늘 할 것 보기", icon: "sparkles").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                }
+                .buttonStyle(CobaltButtonStyle())
+                .accessibilityIdentifier("unusual-whatnow")
             }
         }
     }

@@ -124,4 +124,16 @@ public enum ConditionTrack {
         }
         return out
     }
+
+    /// 어젯밤(오늘 깬 잠)이 평소보다 1시간 넘게 짧았는지. 평소 = 오늘 앞 28일의 중앙값, 7일 이상 있어야 판단한다.
+    /// 이 화면은 사실만 말한다. 이 값으로 권하는 건 '뭐할까'(WhatNow.Facts.shortSleepToday)가 맡는다.
+    public static func sleptShort(_ days: [ConditionDay], now: Date, calendar: Calendar = .current) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        guard let baseStart = calendar.date(byAdding: .day, value: -28, to: today),
+              let last = days.first(where: { calendar.isDate($0.day, inSameDayAs: today) })?.sleepMinutes else { return false }
+        let base = days.filter { $0.day >= baseStart && $0.day < today }.compactMap(\.sleepMinutes).sorted()
+        guard base.count >= 7 else { return false }
+        let usual = base.count % 2 == 1 ? Double(base[base.count / 2]) : Double(base[base.count / 2 - 1] + base[base.count / 2]) / 2
+        return Double(last) < usual - 60
+    }
 }

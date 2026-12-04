@@ -27,6 +27,9 @@ struct WhatNowView: View {
     @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     /// 지금 쓸 수 있는 시간(분). 고르면 그 안에 끝나는 드릴·루틴을 권한다. 다시 누르면 해제.
     @State private var minutesFree: Int?
+    @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
+    /// 어젯밤 평소보다 1시간 넘게 덜 잤는지. 건강 값은 볼 때마다 읽고 저장하지 않는다.
+    @State private var shortSleep = false
 
     private var introMode: Bool { FirstIce.isActive(prestarter: useMode.shows(.firstIce), hasSessions: !sessions.isEmpty) }
     private var todayCheck: BodyCheck? { checks.first { Calendar.current.isDateInToday($0.day) } }
@@ -54,6 +57,7 @@ struct WhatNowView: View {
         f.bodyToday = todayCheck?.value
         f.minutesFree = minutesFree
         f.prestarter = useMode.shows(.firstIce)
+        f.shortSleepToday = shortSleep
         f.routines = routines.filter { !$0.items.isEmpty }
             .map { WhatNow.RoutineFact(name: $0.name, minutes: StarterRoutine.estimatedMinutes($0.items)) }
         return f
@@ -96,7 +100,7 @@ struct WhatNowView: View {
                     card(s, first: i == 0)
                 }
                 Text(introMode ? "아직 얼음에 서 보기 전이라 집에서 할 것과 알아 둘 것부터 골랐어요. 첫 기록을 남기면 그날그날 맞춰 드려요."
-                               : "팀 일정, 몸 상태, 드릴, 수업 목표를 보고 골라요. 기록이 쌓일수록 더 잘 맞춰요.")
+                               : "팀 일정, 몸 상태, 잠, 드릴, 수업 목표를 보고 골라요. 기록이 쌓일수록 더 잘 맞춰요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -110,6 +114,17 @@ struct WhatNowView: View {
         .fullScreenCover(item: $running) { run in
             NavigationStack { RoutineRunView(run: run) }
         }
+        .task(id: healthOn) { await loadSleep() }
+    }
+
+    /// 지난 4주 잠과 어젯밤을 견준다. 건강 연결·수면 항목이 꺼져 있으면 보지 않는다.
+    private func loadSleep() async {
+        guard healthOn, ConditionPrefs.isOn(.sleep), HealthService.shared.isAvailable else { shortSleep = false; return }
+        let cal = Calendar.current, now = Date()
+        let from = cal.date(byAdding: .day, value: -29, to: cal.startOfDay(for: now))!
+        guard let segs = try? await HealthService.shared.sleepSegments(from: from, to: now) else { shortSleep = false; return }
+        let days = ConditionTrack.sleepByWakeDay(segs).map { day, minutes in ConditionDay(day: day, sleepMinutes: minutes) }
+        shortSleep = ConditionTrack.sleptShort(days, now: now)
     }
 
     private func card(_ s: WhatNow.Suggestion, first: Bool) -> some View {
