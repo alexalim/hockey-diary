@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 import HockeyCore
 
 /// 홈 (S01). 오늘 카드, 빠른 기록, 다음 목표, 최근 피드백, 연마 점검.
@@ -58,6 +59,7 @@ struct HomeView: View {
                 greetingHeader
                     .toolbar { BarAction(icon: "gearshape.fill", label: "설정") { showingSettings = true } }
                 if health.openFailed || health.lastSaveFailed { storeWarning }
+                if health.restoredFrom != nil || health.restoreFailed { restoreNotice }
                 // 매일 여는 화면이라 '다음 경기 → 오늘 할 일 → 바로 기록'을 먼저 둔다. 한 번만 묻는 실력 질문은 아래로.
                 // 팀·뭐할까는 하단 탭에서 빠져 여기로 왔다. 다른 카드(다음 경기·운동·오늘 할 일)에 밀려 첫 화면 밖으로
                 // 내려가면 '없어졌다'고 느낀다(빌드 80 실기기). 그래서 인사말 바로 아래 맨 위에 둔다.
@@ -487,6 +489,23 @@ struct HomeView: View {
         }
     }
 
+    /// 백업 불러오기 결과. 앱을 다시 연 뒤 첫 화면에서 한 번 알리고, 닫으면 사라진다.
+    private var restoreNotice: some View {
+        Card(tint: health.restoreFailed ? Theme.dangerSoft : Theme.successSoft) {
+            HStack(alignment: .top) {
+                Label(health.restoreFailed
+                      ? "백업 파일을 불러오지 못해 원래 기록 그대로 두었어요."
+                      : "\(health.restoredFrom?.formatted(date: .long, time: .shortened) ?? "") 백업에서 기록을 불러왔어요.",
+                      systemImage: health.restoreFailed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .font(.subheadline).foregroundStyle(Theme.title)
+                Spacer()
+                Button("알림 닫기") { health.restoredFrom = nil; health.restoreFailed = false }
+                    .font(.caption)
+            }
+        }
+        .accessibilityIdentifier("restore-notice")
+    }
+
     /// 다음 경기(팀 일정) 히어로. 일정이 없으면 보이지 않는다.
     @ViewBuilder
     private var nextGameHero: some View {
@@ -800,6 +819,15 @@ struct SettingsView: View {
     @AppStorage(UseMode.key) private var useMode: UseMode = .hockey
     @AppStorage(HockeyStart.yearKey) private var startYear = 0
     @AppStorage(PlayFrequency.key) private var frequencyRaw = ""
+    // 백업 파일
+    @State private var backupFile: URL?
+    @State private var backupSummary = ""
+    @State private var backupBusy = false
+    @State private var backupError: String?
+    @State private var pickingBackup = false
+    @State private var pickedBackup: URL?
+    @State private var pickedManifest: BackupArchive.Manifest?
+    @State private var restorePending = BackupService.restore.hasPending
     /// 데일리 기록의 '나' 탭에 그대로 띄울 때. 탭 첫 화면이라 '닫기'가 없다.
     private let inTab: Bool
 
@@ -815,6 +843,50 @@ struct SettingsView: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// 기록은 이 아이폰에만 있어서 앱을 지우거나 새 폰으로 옮기면 사라졌다. 파일 한 개로 옮긴다.
+    @ViewBuilder
+    private var backupRows: some View {
+        Button {
+            backupBusy = true; backupError = nil; backupFile = nil
+            Task { @MainActor in
+                await Task.yield()   // '만드는 중'이 먼저 보이게
+                do {
+                    let (file, m) = try BackupService.makeBackup(container: context.container)
+                    backupFile = file
+                    backupSummary = BackupService.countsText(m.counts)
+                } catch { backupError = BackupService.message(for: error) }
+                backupBusy = false
+            }
+        } label: {
+            fact("arrow.down.doc.fill", "기록 백업 파일 만들기", "기록·사진·고른 설정을 파일 한 개로 만듭니다.")
+        }
+        .disabled(backupBusy)
+        .accessibilityIdentifier("backup-make")
+        if backupBusy { ProgressView("백업 파일 만드는 중…").font(.caption) }
+        if let backupFile {
+            ShareLink(item: backupFile) { Label("백업 파일 저장하기 (\(backupSummary))", icon: "square.and.arrow.up") }
+                .accessibilityIdentifier("backup-share")
+            Text("파일 앱의 iCloud Drive나 컴퓨터처럼 이 아이폰 밖에 저장해야 폰을 바꿔도 남아요.")
+                .font(.caption).foregroundStyle(Theme.inkSecondary)
+        }
+        Button { pickingBackup = true } label: {
+            fact("arrow.up.doc.fill", "백업 파일에서 기록 불러오기", "지금 기록을 백업 내용으로 바꿉니다. 바꾸기 전 기록은 한 벌 남겨 둡니다.")
+        }
+        .accessibilityIdentifier("backup-restore")
+        if restorePending {
+            Text("불러오기를 예약했어요. 앱을 완전히 닫았다가 다시 열면 끝나요. 그 전에 새로 적은 기록은 불러온 기록에 들어가지 않아요.")
+                .font(.caption).foregroundStyle(Theme.title)
+                .accessibilityIdentifier("restore-pending")
+            Button("불러오기 예약 취소", role: .destructive) {
+                try? BackupService.restore.cancelPending()
+                restorePending = BackupService.restore.hasPending
+            }
+        }
+        if let backupError {
+            Text(backupError).font(.caption).foregroundStyle(.red).accessibilityIdentifier("backup-error")
+        }
     }
 
     var body: some View {
@@ -929,8 +1001,10 @@ struct SettingsView: View {
                 fact("iphone", "이 아이폰에만 저장", "서버나 iCloud로 보내지 않습니다.")
                 fact("heart.text.square", "건강·AI는 켰을 때만", "읽은 건강 값은 따로 저장하지 않습니다.")
                 fact("photo", "사진은 고른 것만", "복사해 두고 위치 정보는 지웁니다.")
+                backupRows
                 DisclosureGroup("자세히", isExpanded: $showingStorageDetail) {
                     VStack(alignment: .leading, spacing: 8) {
+                        Text("• 백업 파일은 직접 고른 곳(파일 앱·에어드롭 등)에만 저장됩니다. 건강 앱·알림 권한은 새 아이폰에서 다시 켜 주세요.")
                         Text("• 링크장 검색어만 Apple 지도로 전달됩니다.")
                         Text("• AI 요약은 아이폰 안에서 하키 기록만 사용합니다.")
                         Text("• Apple Watch로 잰 운동은 건강 앱에도 저장됩니다.")
@@ -957,6 +1031,26 @@ struct SettingsView: View {
         }
         .navigationTitle("설정")
         .navigationBarTitleDisplayMode(.inline)
+        .fileImporter(isPresented: $pickingBackup, allowedContentTypes: [.data]) { result in
+            backupError = nil
+            do {
+                let (local, m) = try BackupService.inspect(picked: try result.get())
+                pickedBackup = local; pickedManifest = m
+            } catch { backupError = BackupService.message(for: error) }
+        }
+        .alert("이 백업으로 바꿀까요?", isPresented: Binding(get: { pickedManifest != nil }, set: { if !$0 { pickedManifest = nil } })) {
+            Button("백업으로 바꾸기") {
+                guard let url = pickedBackup else { return }
+                do { try BackupService.stage(url); restorePending = true } catch { backupError = BackupService.message(for: error) }
+                pickedBackup = nil
+            }
+            Button("취소", role: .cancel) { pickedBackup = nil }
+        } message: {
+            if let m = pickedManifest {
+                Text("\(m.createdAt.formatted(date: .long, time: .shortened)) 백업 · \(BackupService.countsText(m.counts))\n\n"
+                     + "지금 기록(\(BackupService.countsText(BackupService.counts(context))))은 이 백업으로 바뀌어요. 바꾸기 전 기록은 아이폰 안에 한 벌 남겨 둡니다.")
+            }
+        }
         .toolbar { if !inTab { ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } } } }
         // 아이폰 설정에서 알림을 끄면 스위치는 켜진 채 알림만 안 왔다. 화면이 보일 때·앞으로 올 때 다시 본다.
         .task(id: scenePhase) {

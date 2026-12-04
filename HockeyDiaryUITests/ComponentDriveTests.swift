@@ -579,6 +579,26 @@ final class ComponentDriveTests: XCTestCase {
         snap("settings-3-details")
     }
 
+    // MARK: 백업 파일: 설정에서 실제 저장소로 백업 파일을 만들면 저장하기 버튼이 나온다
+
+    func test_settings_backup_file_is_made_from_real_store() {
+        // 다른 시험은 메모리 저장소라 저장소 파일이 없다. 이 시험만 실제 파일 저장소로 띄운다.
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-inMemoryStore" }
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-홈"].waitForExistence(timeout: 15), "홈 탭이 보여야 한다")
+        XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")
+        guard let make = find("기록 백업 파일 만들기") else { XCTFail("설정에 백업 파일 만들기 줄이 없다"); return }
+        snap("backup-1-rows")
+        make.tap()
+        let saved = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "백업 파일 저장하기")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 15), "백업 파일을 만들어도 저장하기 버튼이 안 나온다")
+        XCTAssertTrue(saved.label.contains("활동"), "저장하기 버튼에 무엇이 들었는지(개수)가 없다: \(saved.label)")
+        XCTAssertFalse(app.staticTexts["backup-error"].exists, "백업 파일 만들기가 실패했다: \(app.staticTexts["backup-error"].label)")
+        XCTAssertNotNil(find("백업 파일에서 기록 불러오기", swipes: 2), "불러오기 줄이 없다")
+        snap("backup-2-made")
+    }
+
     // MARK: 닉네임: 설정에서 적으면 홈 인사말에 나온다
 
     func test_nickname_shows_in_home_greeting() {
