@@ -266,7 +266,15 @@ final class ComponentDriveTests: XCTestCase {
         guard let item = find("기록할까요?", swipes: 1) else { XCTFail("알림 목록에 기록 안 한 운동이 없다"); return }
         item.tap()
         XCTAssertTrue(app.buttons["저장"].waitForExistence(timeout: 5), "알림을 눌렀는데 기록 화면이 안 열린다")
-        XCTAssertTrue(tapButton("저장")); sleep(2)
+        XCTAssertTrue(tapButton("저장"))
+        // 짐작해 채운 칸은 저장 전에 묻는다(SaveAsk). 고르고 넘어간 뒤 완료 화면을 닫는다.
+        for _ in 0..<4 {
+            let ask = app.alerts.firstMatch
+            guard ask.waitForExistence(timeout: 2) else { break }
+            ask.buttons.firstMatch.tap(); sleep(1)
+        }
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "저장 완료 화면이 안 나왔다")
+        tapButton("닫기"); sleep(1)
         bell.tap()
         guard let again = find("기록할까요?", swipes: 1) else { XCTFail("기록한 뒤 알림함에서 운동 줄이 사라졌다"); return }
         XCTAssertNotNil(find("기록했어요", swipes: 0), "기록한 운동인데 '기록했어요' 표시가 없다")
