@@ -117,7 +117,7 @@ struct InboxView: View {
         case .workout:
             // 누름을 조용히 버리지 않는다(빌드 139: 기록한 운동을 누르면 아무 반응이 없었다).
             // 기록한 운동은 '기록' 탭에서 남긴 걸 보고, 넘긴 운동은 마음이 바뀌었을 수 있으니 기록 화면을 연다.
-            if handled(e) && !skipped(e) { go(.tab(.record)); return }
+            if handled(e) && !skipped(e) { go(e.workoutStart.map(AppJump.recordDay) ?? .tab(.record)); return }
             guard let w = e.workout else { go(.tab(.record)); return }
             go(.entry(useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start)))
         case .teamReminder, .recordReminder:

@@ -13,6 +13,8 @@ enum AppJump: Hashable {
     case settings
     /// 홈 탭으로 가서 그 안의 화면(팀·뭐할까)을 연다.
     case homeScreen(HomeScreen)
+    /// 기록 탭을 그 날짜로 연다(달력도 그 달로).
+    case recordDay(Date)
 }
 
 /// 하단 메뉴에서 빠지고 홈에서 들어가는 화면.
@@ -35,6 +37,8 @@ final class AppJumper {
     var pendingHome: HomeScreen?
     /// 알림함을 닫은 뒤에 갈 곳. 알림함 시트가 완전히 닫히면(onDismiss) RootView가 보낸다.
     var afterInbox: AppJump?
+    /// 기록 탭이 다음에 보일 때 골라야 할 날.
+    var pendingDay: Date?
 
     func go(_ jump: AppJump) { request = jump }
 }

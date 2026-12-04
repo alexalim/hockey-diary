@@ -23,6 +23,16 @@ struct DiaryView: View {
     @State private var filter: Filter = .all
 
     private let calendar = Calendar.current
+    @Environment(AppJumper.self) private var jumper: AppJumper?
+
+    /// 알림함 같은 곳에서 '그날 보기'를 요청하면 그 날과 그 달을 고른다.
+    private func consumeDay() {
+        guard let d = jumper?.pendingDay else { return }
+        selectedDay = calendar.startOfDay(for: d)
+        month = calendar.dateInterval(of: .month, for: d)?.start ?? month
+        filter = .all
+        jumper?.pendingDay = nil
+    }
 
     var body: some View {
         ScrollView {
@@ -60,6 +70,8 @@ struct DiaryView: View {
         .searchable(text: $search, prompt: "일기·메모·기술 찾기")
         // 데일리 기록으로 바꾸면 '하키' 필터가 사라진다. 골라 둔 채면 전체로.
         .onChange(of: useMode) { _, _ in if !filters.contains(filter) { filter = .all } }
+        .onAppear { consumeDay() }
+        .onChange(of: jumper?.pendingDay) { _, _ in consumeDay() }
     }
 
     /// "하키 5": 보고 있는 달의 개수. 전체는 글자만.
@@ -177,6 +189,7 @@ struct DiaryView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(dayLabel(day, sessions: daySessions.count, mood: mood, hasJournal: !dayJournals.isEmpty))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func dayLabel(_ day: Date, sessions: Int, mood: Int?, hasJournal: Bool) -> String {

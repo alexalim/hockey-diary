@@ -125,6 +125,11 @@ struct RootView: View {
         case .homeScreen(let d):
             tab = .home
             jumper.pendingHome = d
+        case .recordDay(let d):
+            resets[.record, default: 0] += 1
+            tab = .record
+            // 갈래 넘기기와 같은 이유로 스택을 새로 만든 다음에 건넨다.
+            DispatchQueue.main.async { jumper.pendingDay = d }
         case .settings:
             // 데일리 기록은 설정이 '나' 탭에 있다.
             if tabs.contains(.me) { resets[.me, default: 0] += 1; tab = .me; return }
