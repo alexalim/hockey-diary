@@ -280,7 +280,11 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNotNil(find("기록했어요", swipes: 0), "기록한 운동인데 '기록했어요' 표시가 없다")
         snap("inbox-logged")
         again.tap()
-        XCTAssertTrue(app.staticTexts["달력, 일기, 컨디션을 한눈에."].waitForExistence(timeout: 5), "기록한 운동을 눌렀는데 아무 반응이 없다")
+        // 탭 화면은 숨은 채로도 살아 있어(겹쳐 둔 스택) '있다'만 보면 언제나 참이다. 실제로 보이는지(hittable)를 본다.
+        let header = app.staticTexts["달력, 일기, 컨디션을 한눈에."].firstMatch
+        expectation(for: NSPredicate(format: "exists == true AND hittable == true"), evaluatedWith: header)
+        waitForExpectations(timeout: 5)
+        XCTAssertFalse(app.navigationBars["알림"].exists, "기록한 운동을 눌렀는데 알림함이 그대로다(아무 반응 없음)")
         snap("inbox-logged-to-record")
     }
 
