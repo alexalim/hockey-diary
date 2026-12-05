@@ -198,6 +198,7 @@ public struct BackupRestore {
     @discardableResult
     public func stage(archive: URL, appBuild: Int) throws -> BackupArchive.Manifest {
         let fm = FileManager.default
+        if hasPendingUndo { try fm.removeItem(at: undoMarker) }   // 둘 중 하나만
         let m = try BackupArchive.readManifest(archive)
         if appBuild > 0, m.appBuild > appBuild { throw BackupArchive.Failure.newerApp }
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -225,14 +226,66 @@ public struct BackupRestore {
     }
 
     /// 예약이 있으면 지금 저장소를 BeforeRestore로 옮기고 백업을 그 자리에 놓는다. 저장소를 열기 전에만 부른다.
-    public var canUndo: Bool { false }
-    public var hasPendingUndo: Bool { false }
-    public func stageUndo() throws {}
-    public func swapBack() throws {}
+    var undoMarker: URL { dir.appendingPathComponent("PendingUndo") }
+    var previousSettings: URL { previousDir.appendingPathComponent("settings.plist") }
 
-    public func applyPending(currentSettings: [String: Any] = [:]) throws -> Applied? {
-        guard hasPending else { return nil }
+    /// 불러오기 전 기록 한 벌이 있으면 되돌릴 수 있다.
+    public var canUndo: Bool {
+        FileManager.default.fileExists(atPath: previousDir.appendingPathComponent(storeURL.lastPathComponent).path)
+    }
+    public var hasPendingUndo: Bool { FileManager.default.fileExists(atPath: undoMarker.path) }
+
+    /// 다음 실행 때 불러오기 전 기록으로 되돌린다. 고른 백업 예약은 취소한다(둘 중 하나만).
+    public func stageUndo() throws {
+        guard canUndo else { throw BackupArchive.Failure.nothingToUndo }
+        try cancelPending()
+        try Data().write(to: undoMarker)
+    }
+
+    /// 지금 한 벌과 BeforeRestore 한 벌을 맞바꾼다. 어느 쪽도 지우지 않는다.
+    func swapSets() throws {
         let fm = FileManager.default
+        let hold = dir.appendingPathComponent("SwapRestore.tmp")
+        if fm.fileExists(atPath: hold.path) { try fm.removeItem(at: hold) }
+        try fm.createDirectory(at: hold, withIntermediateDirectories: true)
+        for item in liveItems where fm.fileExists(atPath: dir.appendingPathComponent(item).path) {
+            try fm.moveItem(at: dir.appendingPathComponent(item), to: hold.appendingPathComponent(item))
+        }
+        for item in liveItems where fm.fileExists(atPath: previousDir.appendingPathComponent(item).path) {
+            try fm.moveItem(at: previousDir.appendingPathComponent(item), to: dir.appendingPathComponent(item))
+        }
+        let heldSettings = hold.appendingPathComponent("settings.plist")
+        if fm.fileExists(atPath: previousSettings.path) { try fm.moveItem(at: previousSettings, to: heldSettings) }
+        try fm.removeItem(at: previousDir)
+        try fm.moveItem(at: hold, to: previousDir)
+    }
+
+    /// 되돌린 저장소가 안 열릴 때: 다시 맞바꾼다. rollback 처럼 지금 것을 지우면 그게 원래 기록이라 사라진다.
+    public func swapBack() throws { try swapSets() }
+
+    private func writeSettings(_ settings: [String: Any], to url: URL) throws {
+        let data = try PropertyListSerialization.data(fromPropertyList: settings, format: .binary, options: 0)
+        try data.write(to: url)
+    }
+
+    private func readSettings(_ url: URL) -> [String: Any] {
+        guard let data = try? Data(contentsOf: url),
+              let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return [:] }
+        return dict
+    }
+
+    /// - Parameter currentSettings: 지금 설정(되돌릴 때 돌려줄 것). 불러오기 전 기록 옆에 함께 남긴다.
+    public func applyPending(currentSettings: [String: Any] = [:]) throws -> Applied? {
+        let fm = FileManager.default
+        if hasPendingUndo {
+            try fm.removeItem(at: undoMarker)
+            guard canUndo else { return nil }
+            let back = readSettings(previousSettings)
+            try swapSets()
+            try writeSettings(currentSettings, to: previousSettings)
+            return Applied(manifest: nil, settings: back, isUndo: true)
+        }
+        guard hasPending else { return nil }
         let manifest = try JSONDecoder().decode(BackupArchive.Manifest.self,
                                                 from: Data(contentsOf: pendingDir.appendingPathComponent("manifest.json")))
         if fm.fileExists(atPath: previousDir.path) { try fm.removeItem(at: previousDir) }
@@ -246,6 +299,7 @@ public struct BackupRestore {
         if fm.fileExists(atPath: external.path) {
             try fm.moveItem(at: external, to: dir.appendingPathComponent(supportFolderName))
         }
+        try writeSettings(currentSettings, to: previousSettings)
         var settings: [String: Any] = [:]
         if let data = try? Data(contentsOf: pendingDir.appendingPathComponent(BackupArchive.settingsPath)),
            let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
