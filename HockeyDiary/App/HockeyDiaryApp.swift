@@ -25,7 +25,9 @@ struct HockeyDiaryApp: App {
         let restore = BackupService.restore
         var restored: BackupRestore.Applied?
         if !inMemory {
-            do { restored = try restore.applyPending() } catch {
+            // 지금 설정을 불러오기 전 기록 옆에 남긴다(되돌리면 이 설정이 돌아온다).
+            let now = Bundle.main.bundleIdentifier.flatMap { defaults.persistentDomain(forName: $0) } ?? [:]
+            do { restored = try restore.applyPending(currentSettings: BackupSettings.portable(now)) } catch {
                 try? restore.rollback()
                 StoreHealth.shared.restoreFailed = true
             }
@@ -33,14 +35,25 @@ struct HockeyDiaryApp: App {
         do {
             container = try AppSchema.container(inMemory: inMemory)
             if let restored {
-                for (k, v) in BackupSettings.portable(restored.settings) { defaults.set(v, forKey: k) }
-                StoreHealth.shared.restoredFrom = restored.manifest.createdAt
+                let picked = BackupSettings.portable(restored.settings)
+                for (k, v) in picked { defaults.set(v, forKey: k) }
+                if restored.isUndo {
+                    // 되돌리기는 그때 설정 그대로: 그때 없던 값은 지운다(백업에서 온 이름 등이 남지 않게).
+                    for k in BackupSettings.portableKeys where picked[k] == nil { defaults.removeObject(forKey: k) }
+                    StoreHealth.shared.restoreUndone = true
+                } else {
+                    StoreHealth.shared.restoredFrom = restored.manifest?.createdAt
+                }
             }
         } catch {
             // 바꿔 넣은 백업이 안 열리면 빈 임시 저장소로 띄우지 않고 원래 기록으로 되돌린다.
-            if restored != nil, (try? restore.rollback()) != nil, let back = try? AppSchema.container() {
+            // 되돌리기였으면 지우지 않고 다시 맞바꾼다(지금 것이 원래 기록이라 rollback 하면 사라진다).
+            var putBack = false
+            if let r = restored { putBack = (try? (r.isUndo ? restore.swapBack() : restore.rollback())) != nil }
+            if putBack, let back = try? AppSchema.container() {
                 container = back
                 StoreHealth.shared.restoreFailed = true
+                StoreHealth.shared.undoFailed = restored?.isUndo == true
             } else {
                 // 저장소를 못 열면 앱이 꺼지는 대신 임시 저장소로 띄우고 화면에서 알린다.
                 StoreHealth.shared.openFailed = true
@@ -103,6 +116,10 @@ final class StoreHealth {
     var restoredFrom: Date?
     /// 백업을 불러오지 못해 원래 기록으로 되돌렸다.
     var restoreFailed = false
+    /// 이번 실행에서 불러오기 전 기록으로 되돌렸다.
+    var restoreUndone = false
+    /// 되돌리려 했지만 그 기록이 열리지 않아 지금 기록 그대로 두었다.
+    var undoFailed = false
 }
 
 

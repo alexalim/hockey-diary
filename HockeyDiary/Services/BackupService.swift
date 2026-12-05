@@ -36,41 +36,65 @@ enum BackupService {
         "활동 \(c["활동"] ?? 0)개 · 일기 \(c["일기"] ?? 0)개 · 사진 \(c["사진"] ?? 0)장"
     }
 
-    /// 백업 파일을 임시 폴더에 만든다. 사용자가 공유 시트로 원하는 곳에 저장한다.
-    static func makeBackup(container: ModelContainer, now: Date = Date()) throws -> (URL, BackupArchive.Manifest) {
+    /// 백업에 필요한 것 중 화면 쪽(메인)에서만 읽을 수 있는 것: 저장 직후 저장소 위치·개수·설정.
+    struct Prepared: Sendable {
+        let store: URL
+        let settings: Data?
+        let manifest: BackupArchive.Manifest
+    }
+
+    static func prepare(container: ModelContainer, now: Date = Date()) throws -> Prepared {
         let context = container.mainContext
         try context.save()
         guard let store = container.configurations.first?.url, FileManager.default.fileExists(atPath: store.path) else {
             throw Failure.noStoreFile
         }
+        var settings: Data?
+        if let id = Bundle.main.bundleIdentifier, let all = UserDefaults.standard.persistentDomain(forName: id) {
+            settings = try PropertyListSerialization.data(fromPropertyList: BackupSettings.portable(all), format: .binary, options: 0)
+        }
+        return Prepared(store: store, settings: settings,
+                        manifest: BackupArchive.Manifest(createdAt: now, appBuild: appBuild, counts: counts(context)))
+    }
+
+    /// 무거운 일(저장소 사본·사진 복사·묶기). 화면을 멈추지 않게 메인 밖에서 돌릴 수 있다.
+    nonisolated static func write(_ p: Prepared) throws -> URL {
         let fm = FileManager.default
         let base = fm.temporaryDirectory.appendingPathComponent("Backup", isDirectory: true)
         if fm.fileExists(atPath: base.path) { try fm.removeItem(at: base) }   // 지난번 만든 파일은 치운다
         let work = base.appendingPathComponent("work", isDirectory: true)
         let storeCopy = work.appendingPathComponent(BackupArchive.storeFilePath)
         try fm.createDirectory(at: storeCopy.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try snapshot(store: store, to: storeCopy)
+        try snapshot(store: p.store, to: storeCopy)
         // 큰 사진은 저장소 옆 숨은 폴더에 따로 있다(저장소 사본에는 이름만 들어 있다).
-        let restore = BackupRestore(storeURL: store)
-        let support = store.deletingLastPathComponent().appendingPathComponent(restore.supportFolderName)
+        let support = p.store.deletingLastPathComponent().appendingPathComponent(BackupRestore(storeURL: p.store).supportFolderName)
         if fm.fileExists(atPath: support.path) {
             try fm.copyItem(at: support, to: work.appendingPathComponent(BackupArchive.externalFolderPath))
         }
-        if let id = Bundle.main.bundleIdentifier, let all = UserDefaults.standard.persistentDomain(forName: id) {
-            let data = try PropertyListSerialization.data(fromPropertyList: BackupSettings.portable(all), format: .binary, options: 0)
-            try data.write(to: work.appendingPathComponent(BackupArchive.settingsPath))
-        }
-        let manifest = BackupArchive.Manifest(createdAt: now, appBuild: appBuild, counts: counts(context))
-        let day = now.formatted(.iso8601.year().month().day())
+        if let settings = p.settings { try settings.write(to: work.appendingPathComponent(BackupArchive.settingsPath)) }
+        let day = p.manifest.createdAt.formatted(.iso8601.year().month().day())
         let file = base.appendingPathComponent("마하다 백업 \(day).\(BackupArchive.fileExtension)")
-        try BackupArchive.pack(directory: work, manifest: manifest, to: file)
+        try BackupArchive.pack(directory: work, manifest: p.manifest, to: file)
         try fm.removeItem(at: work)
-        return (file, manifest)
+        return file
+    }
+
+    /// 백업 파일을 임시 폴더에 만든다. 사용자가 공유 시트로 원하는 곳에 저장한다.
+    static func makeBackup(container: ModelContainer, now: Date = Date()) throws -> (URL, BackupArchive.Manifest) {
+        let p = try prepare(container: container, now: now)
+        return (try write(p), p.manifest)
+    }
+
+    /// 화면에서 부르는 판: 무거운 일은 메인 밖에서 한다(사진이 많으면 몇 초 걸려 화면이 멈췄다).
+    static func makeBackupInBackground(container: ModelContainer) async throws -> (URL, BackupArchive.Manifest) {
+        let p = try prepare(container: container)
+        let file = try await Task.detached(priority: .userInitiated) { try write(p) }.value
+        return (file, p.manifest)
     }
 
     /// 쓰기 중이어도 한 시점의 일관된 사본 한 파일을 만든다. 살아 있는 파일을 -wal 과 함께 복사하면
     /// 아직 본 파일에 안 들어간 쓰기가 빠지거나 어긋날 수 있다.
-    static func snapshot(store: URL, to dst: URL) throws {
+    nonisolated static func snapshot(store: URL, to dst: URL) throws {
         var db: OpaquePointer?
         guard sqlite3_open_v2(store.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else {
             sqlite3_close(db)
@@ -108,6 +132,7 @@ enum BackupService {
         case .truncated?: return "파일이 중간에 끊겼어요. 백업 파일을 다시 받아 주세요."
         case .newerFormat?, .newerApp?: return "더 새 버전의 마하다로 만든 백업이에요. 앱을 업데이트한 뒤 불러와 주세요."
         case .badPath?: return "알 수 없는 내용이 들어 있어 불러오지 않았어요."
+        case .nothingToUndo?: return "되돌릴 불러오기 전 기록이 없어요."
         case nil: return (error as? LocalizedError)?.errorDescription ?? "백업 파일을 다루지 못했어요."
         }
     }

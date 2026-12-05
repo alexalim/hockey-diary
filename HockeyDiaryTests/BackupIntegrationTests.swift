@@ -69,6 +69,7 @@ final class BackupIntegrationTests: XCTestCase {
         try restore.stage(archive: file, appBuild: 0)
         XCTAssertNotNil(try restore.applyPending())
 
+        do {   // 앱처럼: 바꿔 넣기·되돌리기는 저장소가 닫혀 있을 때만 한다. 이 블록을 나가면 닫힌다.
         let c = try AppSchema.container(url: newStore)
         let ctx = c.mainContext
         let sessions = try ctx.fetch(FetchDescriptor<Session>())
@@ -80,5 +81,12 @@ final class BackupIntegrationTests: XCTestCase {
         XCTAssertEqual(s.learnings.first?.feedback, "무릎을 더 굽히기")
         XCTAssertEqual(s.photos.first?.imageData, photo, "큰 사진의 바이트가 그대로: \(listing(newDir))")
         XCTAssertTrue(fm.fileExists(atPath: restore.previousDir.appendingPathComponent("default.store").path), "바꾸기 전 기록 한 벌")
+        }
+
+        // 되돌리기: 실제 SwiftData 저장소가 불러오기 전 기록(새 폰의 자유 연습 1개)으로 다시 열린다.
+        try restore.stageUndo()
+        XCTAssertEqual(try restore.applyPending()?.isUndo, true)
+        let undone = try AppSchema.container(url: newStore).mainContext.fetch(FetchDescriptor<Session>())
+        XCTAssertEqual(undone.map(\.type), [.freePractice], "불러오기 전 기록으로 돌아온다")
     }
 }

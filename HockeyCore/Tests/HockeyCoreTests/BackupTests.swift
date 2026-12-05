@@ -232,6 +232,10 @@ final class BackupTests: XCTestCase {
         XCTAssertFalse(r.hasPendingUndo, "백업을 고르면 되돌리기 예약은 취소")
         try r.cancelPending()
         XCTAssertFalse(r.hasPending)
+        try r.stageUndo()
+        try r.cancelUndo()
+        XCTAssertFalse(r.hasPendingUndo)
+        XCTAssertNil(try r.applyPending(), "취소했으면 다음 실행에 아무것도 바꾸지 않는다")
     }
 
     func testFailedUndoSwapsBackWithoutDeletingEitherSet() throws {

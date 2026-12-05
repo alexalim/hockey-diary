@@ -242,6 +242,11 @@ public struct BackupRestore {
         try Data().write(to: undoMarker)
     }
 
+    /// 되돌리기 예약 취소(앱을 다시 열기 전).
+    public func cancelUndo() throws {
+        if hasPendingUndo { try FileManager.default.removeItem(at: undoMarker) }
+    }
+
     /// 지금 한 벌과 BeforeRestore 한 벌을 맞바꾼다. 어느 쪽도 지우지 않는다.
     func swapSets() throws {
         let fm = FileManager.default

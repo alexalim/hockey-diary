@@ -59,7 +59,7 @@ struct HomeView: View {
                 greetingHeader
                     .toolbar { BarAction(icon: "gearshape.fill", label: "설정") { showingSettings = true } }
                 if health.openFailed || health.lastSaveFailed { storeWarning }
-                if health.restoredFrom != nil || health.restoreFailed { restoreNotice }
+                if health.restoredFrom != nil || health.restoreFailed || health.restoreUndone { restoreNotice }
                 // 매일 여는 화면이라 '다음 경기 → 오늘 할 일 → 바로 기록'을 먼저 둔다. 한 번만 묻는 실력 질문은 아래로.
                 // 팀·뭐할까는 하단 탭에서 빠져 여기로 왔다. 다른 카드(다음 경기·운동·오늘 할 일)에 밀려 첫 화면 밖으로
                 // 내려가면 '없어졌다'고 느낀다(빌드 80 실기기). 그래서 인사말 바로 아래 맨 위에 둔다.
@@ -493,13 +493,14 @@ struct HomeView: View {
     private var restoreNotice: some View {
         Card(tint: health.restoreFailed ? Theme.dangerSoft : Theme.successSoft) {
             HStack(alignment: .top) {
-                Label(health.restoreFailed
-                      ? "백업 파일을 불러오지 못해 원래 기록 그대로 두었어요."
+                Label(health.undoFailed ? "불러오기 전 기록을 열지 못해 지금 기록 그대로 두었어요."
+                      : health.restoreFailed ? "백업 파일을 불러오지 못해 원래 기록 그대로 두었어요."
+                      : health.restoreUndone ? "불러오기 전 기록으로 되돌렸어요. 다시 바꾸려면 설정 › 내 기록 보관에서 되돌리기를 한 번 더 누르세요."
                       : "\(health.restoredFrom?.formatted(date: .long, time: .shortened) ?? "") 백업에서 기록을 불러왔어요.",
                       systemImage: health.restoreFailed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .font(.subheadline).foregroundStyle(Theme.title)
                 Spacer()
-                Button("알림 닫기") { health.restoredFrom = nil; health.restoreFailed = false }
+                Button("알림 닫기") { health.restoredFrom = nil; health.restoreFailed = false; health.restoreUndone = false; health.undoFailed = false }
                     .font(.caption)
             }
         }
@@ -828,6 +829,8 @@ struct SettingsView: View {
     @State private var pickedBackup: URL?
     @State private var pickedManifest: BackupArchive.Manifest?
     @State private var restorePending = BackupService.restore.hasPending
+    @State private var undoPending = BackupService.restore.hasPendingUndo
+    @State private var confirmingUndo = false
     /// 데일리 기록의 '나' 탭에 그대로 띄울 때. 탭 첫 화면이라 '닫기'가 없다.
     private let inTab: Bool
 
@@ -851,9 +854,9 @@ struct SettingsView: View {
         Button {
             backupBusy = true; backupError = nil; backupFile = nil
             Task { @MainActor in
-                await Task.yield()   // '만드는 중'이 먼저 보이게
                 do {
-                    let (file, m) = try BackupService.makeBackup(container: context.container)
+                    // 사본 뜨기·사진 복사는 메인 밖에서(사진이 많으면 몇 초 걸려 화면이 멈췄다).
+                    let (file, m) = try await BackupService.makeBackupInBackground(container: context.container)
                     backupFile = file
                     backupSummary = BackupService.countsText(m.counts)
                 } catch { backupError = BackupService.message(for: error) }
@@ -882,6 +885,22 @@ struct SettingsView: View {
             Button("불러오기 예약 취소", role: .destructive) {
                 try? BackupService.restore.cancelPending()
                 restorePending = BackupService.restore.hasPending
+            }
+        }
+        // 불러온 뒤 마음이 바뀌면: 불러오기 전 기록 한 벌로 돌아간다(되돌리기도 다시 되돌릴 수 있다).
+        if BackupService.restore.canUndo && !restorePending && !undoPending {
+            Button { confirmingUndo = true } label: {
+                fact("arrow.uturn.backward.circle.fill", "불러오기 전 기록으로 되돌리기", "백업을 불러오기 직전의 기록·설정으로 돌아갑니다.")
+            }
+            .accessibilityIdentifier("restore-undo")
+        }
+        if undoPending {
+            Text("되돌리기를 예약했어요. 앱을 완전히 닫았다가 다시 열면 끝나요. 그 전에 새로 적은 기록은 되돌린 기록에 들어가지 않아요.")
+                .font(.caption).foregroundStyle(Theme.title)
+                .accessibilityIdentifier("undo-pending")
+            Button("되돌리기 예약 취소", role: .destructive) {
+                try? BackupService.restore.cancelUndo()
+                undoPending = BackupService.restore.hasPendingUndo
             }
         }
         if let backupError {
@@ -1042,6 +1061,7 @@ struct SettingsView: View {
             Button("백업으로 바꾸기") {
                 guard let url = pickedBackup else { return }
                 do { try BackupService.stage(url); restorePending = true } catch { backupError = BackupService.message(for: error) }
+                undoPending = BackupService.restore.hasPendingUndo   // 백업을 고르면 되돌리기 예약은 취소된다
                 pickedBackup = nil
             }
             Button("취소", role: .cancel) { pickedBackup = nil }
@@ -1050,6 +1070,16 @@ struct SettingsView: View {
                 Text("\(m.createdAt.formatted(date: .long, time: .shortened)) 백업 · \(BackupService.countsText(m.counts))\n\n"
                      + "지금 기록(\(BackupService.countsText(BackupService.counts(context))))은 이 백업으로 바뀌어요. 바꾸기 전 기록은 아이폰 안에 한 벌 남겨 둡니다.")
             }
+        }
+        .alert("불러오기 전 기록으로 되돌릴까요?", isPresented: $confirmingUndo) {
+            Button("되돌리기") {
+                do { try BackupService.restore.stageUndo() } catch { backupError = BackupService.message(for: error) }
+                undoPending = BackupService.restore.hasPendingUndo
+                restorePending = BackupService.restore.hasPending
+            }
+            Button("취소", role: .cancel) {}
+        } message: {
+            Text("지금 기록(\(BackupService.countsText(BackupService.counts(context))))은 아이폰 안에 한 벌 남겨 두고, 백업을 불러오기 직전의 기록·설정으로 돌아가요. 앱을 완전히 닫았다가 다시 열면 바뀌어요.")
         }
         .toolbar { if !inTab { ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } } } }
         // 아이폰 설정에서 알림을 끄면 스위치는 켜진 채 알림만 안 왔다. 화면이 보일 때·앞으로 올 때 다시 본다.
