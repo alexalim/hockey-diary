@@ -56,6 +56,8 @@ public struct SleepMoodComparison: Equatable, Sendable {
     public var longAverage: Double?
     public var shortAverage: Double?
     public var sufficiency: Sufficiency
+    /// 비교 문장을 내려면 양쪽에 각각 몇 번 있어야 하는지.
+    public var minimumPerGroup: Int = 3
 
     public static func compute(_ pairs: [(sleepMinutes: Int, moodAfter: Int?)],
                                thresholdMinutes: Int = 420, minimumPerGroup: Int = 3) -> SleepMoodComparison {
@@ -66,7 +68,8 @@ public struct SleepMoodComparison: Equatable, Sendable {
         let smaller = min(long.count, short.count)
         return SleepMoodComparison(thresholdMinutes: thresholdMinutes, longCount: long.count, shortCount: short.count,
                                    longAverage: avg(long), shortAverage: avg(short),
-                                   sufficiency: Sufficiency(count: smaller, minimum: minimumPerGroup))
+                                   sufficiency: Sufficiency(count: smaller, minimum: minimumPerGroup),
+                                   minimumPerGroup: minimumPerGroup)
     }
 
     public var sentence: String? {
@@ -78,7 +81,19 @@ public struct SleepMoodComparison: Equatable, Sendable {
         return "최근 \(total)번 기록이에요. \(hours)시간 넘게 잔 날(\(longCount)번)이 덜 잔 날(\(shortCount)번)보다 운동 후 기분이 \(compare)."
     }
 
-    public var progress: String? { nil }
+    /// 비교 문장이 나오기 전, 모인 것과 남은 것(빌드 144 피드백 — 주기 카드와 같은 약속).
+    public var progress: String? {
+        guard sentence == nil else { return nil }
+        let h = thresholdMinutes / 60
+        switch (longCount, shortCount) {
+        case (0, 0): return "운동 후 기분을 남기면 여기에 모여요."
+        case (_, 0): return "\(h)시간 넘게 잔 날 \(longCount)번 · 덜 잔 날 0번이에요. 덜 잔 날 기록이 생기면 나란히 볼 수 있어요."
+        case (0, _): return "\(h)시간 넘게 잔 날 0번 · 덜 잔 날 \(shortCount)번이에요. \(h)시간 넘게 잔 날 기록이 생기면 나란히 볼 수 있어요."
+        default:
+            let l = String(format: "%.1f", longAverage ?? 0), sh = String(format: "%.1f", shortAverage ?? 0)
+            return "\(h)시간 넘게 잔 날 \(longCount)번 평균 \(l) · 덜 잔 날 \(shortCount)번 평균 \(sh)이에요. 아직 적어서 좋다·나쁘다로 말하진 않아요. \(minimumPerGroup)번씩 모이면 비교해 드릴게요."
+        }
+    }
 }
 
 /// 생리 기간에 한 활동과 다른 날 활동의 피로도(자기평가) 비교. 별도 동의한 사람에게만 보여준다 (F-C04).

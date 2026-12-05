@@ -150,5 +150,10 @@ public enum Period: String, CaseIterable, Sendable {
         return calendar.date(byAdding: .day, value: -(days - 1), to: today)
     }
 
-    public func chartRange(now: Date, calendar: Calendar = .current) -> ClosedRange<Date>? { nil }
+    /// 차트 가로축: 기간 첫날 0시 ~ 내일 0시. 기록이 하루뿐이어도 기간 전체를 그린다(빌드 145: 하루를 시각으로 펼쳐 막대 하나가 꽉 찼다).
+    public func chartRange(now: Date, calendar: Calendar = .current) -> ClosedRange<Date>? {
+        guard let from = start(from: now, calendar: calendar),
+              let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else { return nil }
+        return from...end
+    }
 }
