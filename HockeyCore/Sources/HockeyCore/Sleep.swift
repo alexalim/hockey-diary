@@ -77,6 +77,8 @@ public struct SleepMoodComparison: Equatable, Sendable {
         if l - s >= 0.3 { compare = "더 좋았어요" } else if s - l >= 0.3 { compare = "덜 좋았어요" } else { compare = "비슷했어요" }
         return "최근 \(total)번 기록이에요. \(hours)시간 넘게 잔 날(\(longCount)번)이 덜 잔 날(\(shortCount)번)보다 운동 후 기분이 \(compare)."
     }
+
+    public var progress: String? { nil }
 }
 
 /// 생리 기간에 한 활동과 다른 날 활동의 피로도(자기평가) 비교. 별도 동의한 사람에게만 보여준다 (F-C04).

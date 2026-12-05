@@ -149,4 +149,6 @@ public enum Period: String, CaseIterable, Sendable {
         let today = calendar.startOfDay(for: now)
         return calendar.date(byAdding: .day, value: -(days - 1), to: today)
     }
+
+    public func chartRange(now: Date, calendar: Calendar = .current) -> ClosedRange<Date>? { nil }
 }

@@ -324,6 +324,18 @@ final class SleepTests: XCTestCase {
         XCTAssertEqual(c.shortCount, 3, "기분 없는 기록은 제외")
         XCTAssertEqual(c.sentence, "최근 6번 기록이에요. 7시간 넘게 잔 날(3번)이 덜 잔 날(3번)보다 운동 후 기분이 더 좋았어요.")
         XCTAssertFalse(c.sentence!.contains("때문"))
+        XCTAssertNil(c.progress, "비교 문장이 나오면 모으는 중 안내는 없다")
+    }
+
+    // 빌드 144 피드백의 형제 자리: 주기 카드와 같은 '3번씩 모이면' 약속. 모인 사실은 보여 주고 비교는 아낀다.
+    func testSleepMoodProgress() {
+        XCTAssertEqual(SleepMoodComparison.compute([(480, nil)]).progress, "운동 후 기분을 남기면 여기에 모여요.")
+        XCTAssertEqual(SleepMoodComparison.compute([(480, 5), (450, 4)]).progress,
+                       "7시간 넘게 잔 날 2번 · 덜 잔 날 0번이에요. 덜 잔 날 기록이 생기면 나란히 볼 수 있어요.")
+        XCTAssertEqual(SleepMoodComparison.compute([(300, 3)]).progress,
+                       "7시간 넘게 잔 날 0번 · 덜 잔 날 1번이에요. 7시간 넘게 잔 날 기록이 생기면 나란히 볼 수 있어요.")
+        let few = SleepMoodComparison.compute([(480, 5), (300, 2)])
+        XCTAssertEqual(few.progress, "7시간 넘게 잔 날 1번 평균 5.0 · 덜 잔 날 1번 평균 2.0이에요. 아직 적어서 좋다·나쁘다로 말하진 않아요. 3번씩 모이면 비교해 드릴게요.")
     }
 }
 
@@ -983,6 +995,16 @@ final class ConditionTests: XCTestCase {
     func testProgressNamesTodaysBodyCheck() {
         let r = ConditionTrack.reading([ConditionDay(day: day(0), body: 4)], now: t(11, 12), calendar: cal)
         XCTAssertEqual(r.progress, "지금 견줄 수 있는 건 오늘 몸 상태 한 가지예요. 한 가지 더 모이면 등급이 나와요.")
+    }
+
+    func testChartRangeCoversTheWholePeriodEvenWithOneDay() {
+        // 하루치만 있으면 차트가 그 하루를 시각(오전 12시·6시…)으로 펼쳐 막대 하나가 꽉 찼다(빌드 145 화면).
+        // 가로축은 기록이 아니라 고른 기간 전체(첫날 0시 ~ 내일 0시)여야 한다.
+        let r = Period.month.chartRange(now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r?.lowerBound, day(-29))
+        XCTAssertEqual(r?.upperBound, day(1))
+        XCTAssertEqual(Period.week.chartRange(now: t(11, 12), calendar: cal)?.lowerBound, day(-6))
+        XCTAssertNil(Period.all.chartRange(now: t(11, 12), calendar: cal))
     }
 
     func testNoProgressOnceThereIsAGrade() {
