@@ -42,6 +42,8 @@ public enum BackupArchive {
         case newerApp
         /// 폴더 밖을 가리키는 경로가 들어 있다.
         case badPath
+        /// 되돌릴 '불러오기 전 기록'이 없다.
+        case nothingToUndo
     }
 
     /// 상대 경로이고 위로 올라가지 않을 때만. 남이 만든 파일이 앱 폴더 밖을 덮어쓰지 못하게.
@@ -167,8 +169,10 @@ public struct BackupRestore {
     public init(storeURL: URL) { self.storeURL = storeURL }
 
     public struct Applied {
-        public let manifest: BackupArchive.Manifest
+        /// 백업을 불러왔으면 그 백업의 정보. 되돌리기였으면 nil.
+        public let manifest: BackupArchive.Manifest?
         public let settings: [String: Any]
+        public let isUndo: Bool
     }
 
     var dir: URL { storeURL.deletingLastPathComponent() }
@@ -221,7 +225,12 @@ public struct BackupRestore {
     }
 
     /// 예약이 있으면 지금 저장소를 BeforeRestore로 옮기고 백업을 그 자리에 놓는다. 저장소를 열기 전에만 부른다.
-    public func applyPending() throws -> Applied? {
+    public var canUndo: Bool { false }
+    public var hasPendingUndo: Bool { false }
+    public func stageUndo() throws {}
+    public func swapBack() throws {}
+
+    public func applyPending(currentSettings: [String: Any] = [:]) throws -> Applied? {
         guard hasPending else { return nil }
         let fm = FileManager.default
         let manifest = try JSONDecoder().decode(BackupArchive.Manifest.self,
@@ -243,7 +252,7 @@ public struct BackupRestore {
             settings = dict
         }
         try fm.removeItem(at: pendingDir)
-        return Applied(manifest: manifest, settings: settings)
+        return Applied(manifest: manifest, settings: settings, isUndo: false)
     }
 
     /// 바꿔 넣은 저장소가 안 열릴 때: 원래 기록을 제자리로.

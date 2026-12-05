@@ -187,6 +187,66 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(try r.applyPending()?.settings["myNickname"] as? String, "하키왕")
     }
 
+    // MARK: 불러오기 되돌리기 — BeforeRestore 한 벌로 돌아간다(되돌리기도 다시 되돌릴 수 있다)
+
+    func testUndoPutsTheRecordsAndChoicesFromBeforeTheRestoreBack() throws {
+        let (r, dir) = try liveStore()
+        XCTAssertFalse(r.canUndo, "불러온 적이 없으면 되돌릴 것도 없다")
+        _ = try r.stage(archive: try backupFile(), appBuild: 142)
+        let applied = try r.applyPending(currentSettings: ["myNickname": "지금 이름"])
+        XCTAssertFalse(applied?.isUndo ?? true)
+        XCTAssertTrue(r.canUndo)
+
+        try r.stageUndo()
+        XCTAssertTrue(r.hasPendingUndo)
+        XCTAssertEqual(read("default.store", in: dir), "백업 저장소", "되돌리기도 예약만 한다(열린 저장소는 못 바꾼다)")
+
+        let undone = try XCTUnwrap(try r.applyPending(currentSettings: ["myNickname": "백업 이름"]))
+        XCTAssertTrue(undone.isUndo)
+        XCTAssertNil(undone.manifest)
+        XCTAssertEqual(undone.settings["myNickname"] as? String, "지금 이름", "불러오기 전 설정도 돌아온다")
+        XCTAssertEqual(read("default.store", in: dir), "지금 저장소")
+        XCTAssertEqual(read("default.store-wal", in: dir), "남은 쓰기 기록", "쓰기 기록까지 같이 돌아와야 마지막 기록이 안 빠진다")
+        XCTAssertEqual(read(".default_SUPPORT/_EXTERNAL_DATA/OLD", in: dir), "지금 사진")
+        XCTAssertNil(read(".default_SUPPORT/_EXTERNAL_DATA/ABC", in: dir))
+        XCTAssertFalse(r.hasPendingUndo, "한 번만")
+        // 되돌리기도 다시 되돌릴 수 있게 백업 쪽이 BeforeRestore 에 남는다.
+        XCTAssertTrue(r.canUndo)
+        XCTAssertEqual(read("BeforeRestore/default.store", in: dir), "백업 저장소")
+    }
+
+    func testUndoNeedsSomethingToUndo() throws {
+        let (r, _) = try liveStore()
+        XCTAssertThrowsError(try r.stageUndo()) { XCTAssertEqual($0 as? BackupArchive.Failure, .nothingToUndo) }
+        XCTAssertFalse(r.hasPendingUndo)
+    }
+
+    func testStagingOneCancelsTheOther() throws {
+        let (r, _) = try liveStore()
+        _ = try r.stage(archive: try backupFile(), appBuild: 142)
+        _ = try r.applyPending()
+        _ = try r.stage(archive: try backupFile(), appBuild: 142)
+        try r.stageUndo()
+        XCTAssertFalse(r.hasPending, "되돌리기를 고르면 고른 백업 예약은 취소")
+        _ = try r.stage(archive: try backupFile(), appBuild: 142)
+        XCTAssertFalse(r.hasPendingUndo, "백업을 고르면 되돌리기 예약은 취소")
+        try r.cancelPending()
+        XCTAssertFalse(r.hasPending)
+    }
+
+    func testFailedUndoSwapsBackWithoutDeletingEitherSet() throws {
+        // 되돌린 저장소가 안 열리면 원래(백업) 쪽으로 다시 바꾼다. rollback 처럼 지금 것을 지우면 원래 기록이 사라진다.
+        let (r, dir) = try liveStore()
+        _ = try r.stage(archive: try backupFile(), appBuild: 142)
+        _ = try r.applyPending()
+        try r.stageUndo()
+        _ = try r.applyPending()
+        try r.swapBack()
+        XCTAssertEqual(read("default.store", in: dir), "백업 저장소")
+        XCTAssertEqual(read("BeforeRestore/default.store", in: dir), "지금 저장소")
+        XCTAssertEqual(read("BeforeRestore/default.store-wal", in: dir), "남은 쓰기 기록")
+    }
+
     // MARK: 설정
 
     func testOnlyChoicesTheUserMadeTravelNotPermissionsOfThisPhone() {
