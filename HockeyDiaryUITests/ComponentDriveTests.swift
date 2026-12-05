@@ -385,6 +385,20 @@ final class ComponentDriveTests: XCTestCase {
         }
     }
 
+    // 테스트 계층: E2E — 홈 '오늘 몸 상태' 카드의 이번 주 컨디션 한 줄이 컨디션 흐름과 같은 등급을 보이고, 누르면 그 화면으로 간다.
+    func test_home_shows_condition_grade_and_opens_condition() {
+        guard let line = find("이번 주 컨디션") else { XCTFail("홈에 이번 주 컨디션 줄이 없다"); return }
+        let row = app.descendants(matching: .any)["home-condition-grade"].firstMatch
+        XCTAssertTrue(row.exists, "이번 주 컨디션 줄에 식별자가 없다")
+        XCTAssertTrue(row.label.contains("아직 몰라요") || line.label.contains("아직 몰라요") || find("아직 몰라요", swipes: 0) != nil,
+                      "기록이 없는데 홈이 등급을 말했다: \(row.label)")
+        snap("home-condition-grade")
+        line.tap()
+        let grade = app.descendants(matching: .any)["condition-grade"]
+        XCTAssertTrue(grade.waitForExistence(timeout: 10), "이번 주 컨디션을 눌러도 컨디션 흐름이 안 열린다")
+        XCTAssertTrue(grade.label.contains("아직 몰라요"), "홈과 컨디션 흐름의 등급이 다르다: \(grade.label)")
+    }
+
     // MARK: 락커: 스케이트 등록 → 목록에 보임 → 락커 칸이 1켤레
 
     func test_skate_register() {

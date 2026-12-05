@@ -340,6 +340,21 @@ struct ConditionView: View {
 
     private func load() async {
         loading = true; defer { loading = false }
+        if healthOn && HealthService.shared.isAvailable { errorText = nil }
+        days = await ConditionLoader.days(sessions: sessions, journals: journals, checks: checks, healthOn: healthOn, cycleOn: cycleOn)
+        if !userPickedMetric, !days.contains(where: { metric.value($0) != nil }),
+           let withData = enabledMetrics.first(where: { m in days.contains { m.value($0) != nil } }) {
+            metric = withData
+        }
+    }
+}
+
+/// 컨디션 하루치들을 모은다: 기록(기분·피로도)·일기·오늘 몸 상태 + (켰으면) 건강 앱 값. 건강 값은 저장하지 않는다.
+/// 컨디션 흐름과 홈(이번 주 컨디션 한 줄)이 같은 값으로 등급을 내게 한 곳에서 읽는다.
+@MainActor
+enum ConditionLoader {
+    static func days(sessions: [Session], journals: [DailyJournal], checks: [BodyCheck],
+                     healthOn: Bool, cycleOn: Bool, calendar cal: Calendar = .current) async -> [ConditionDay] {
         let today = cal.startOfDay(for: Date())
         let from = cal.date(byAdding: .day, value: -95, to: today)!   // 평소(4주) 비교까지 되게 넉넉히
         var map: [Date: ConditionDay] = [:]
@@ -361,7 +376,6 @@ struct ConditionView: View {
             var c = at(cal.startOfDay(for: b.day)); c.body = b.value; map[c.day] = c
         }
         if healthOn && HealthService.shared.isAvailable {
-            errorText = nil
             if ConditionPrefs.isOn(.sleep), let segs = try? await HealthService.shared.sleepSegments(from: from.addingTimeInterval(-12 * 3600), to: Date()) {
                 for (d, m) in ConditionTrack.sleepByWakeDay(segs) where d >= from { var c = at(d); c.sleepMinutes = m; map[d] = c }
             }
@@ -375,11 +389,7 @@ struct ConditionView: View {
                 for d in pd { var c = at(d); c.period = true; map[d] = c }
             }
         }
-        days = map.values.sorted { $0.day < $1.day }
-        if !userPickedMetric, !days.contains(where: { metric.value($0) != nil }),
-           let withData = enabledMetrics.first(where: { m in days.contains { m.value($0) != nil } }) {
-            metric = withData
-        }
+        return map.values.sorted { $0.day < $1.day }
     }
 }
 

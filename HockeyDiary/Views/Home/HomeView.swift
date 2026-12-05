@@ -15,6 +15,9 @@ struct HomeView: View {
     @Query(sort: \TeamEvent.at) private var teamEvents: [TeamEvent]
     @Query private var teams: [Team]
     @Query(sort: \BodyCheck.day, order: .reverse) private var checks: [BodyCheck]
+    @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
+    /// 이번 주 컨디션 등급(컨디션 흐름과 같은 규칙·같은 값).
+    @State private var conditionReading: ConditionReading?
 
     @State private var showingSettings = false
     /// 쓰는 방식. 하키 시작 준비(입문 전)면 첫 기록을 남기기 전까지 홈이 '첫 빙판까지'로 바뀐다.
@@ -456,6 +459,25 @@ struct HomeView: View {
                     }
                 }
                 BodyCheckRow(value: todayCheck?.value) { v in BodyCheckStore.set(v, context: context) }
+                if let r = conditionReading {
+                    // 등급만 한 줄. 이유·자세한 건 컨디션 흐름에서(홈이 길어지지 않게).
+                    NavigationLink { ConditionView() } label: {
+                        HStack(spacing: 6) {
+                            Text("이번 주 컨디션").font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                            Text(r.grade.title).font(.subheadline.bold()).foregroundStyle(Theme.title)
+                            Spacer()
+                            AppIcon("chevron.right").font(.caption).foregroundStyle(Theme.inkSecondary)
+                        }
+                        .frame(minHeight: Theme.touch)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home-condition-grade")
+                }
+            }
+            .task(id: "\(checks.count)-\(checks.first?.value ?? 0)-\(sessions.count)-\(journals.count)-\(healthOn)") {
+                let days = await ConditionLoader.days(sessions: sessions, journals: journals, checks: checks, healthOn: healthOn, cycleOn: false)
+                conditionReading = ConditionTrack.reading(days, now: Date())
             }
         }
     }
