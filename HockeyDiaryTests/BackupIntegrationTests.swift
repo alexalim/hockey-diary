@@ -94,13 +94,17 @@ final class BackupIntegrationTests: XCTestCase {
             file = tmp.appendingPathComponent("saved.mahada")
             try fm.copyItem(at: try BackupService.makeBackup(container: c).0, to: file)
         }
-        let newStore = tmp.appendingPathComponent("NewPhone/default.store")
-        try fm.createDirectory(at: newStore.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // 새 폰 저장소는 다른 폴더에서 만든 뒤 '복사'해 둔다. 앱은 다시 열 때(새 프로세스) 바꾸므로 이 시험 안에서
+        // 아직 살아 있을 수 있는 컨테이너가 연 파일을 되돌리기로 다시 여는 일이 없어야 한다(그러면 시뮬레이터에서 멈췄다).
+        let seed = tmp.appendingPathComponent("Seed/default.store")
+        try fm.createDirectory(at: seed.deletingLastPathComponent(), withIntermediateDirectories: true)
         do {
-            let c = try AppSchema.container(url: newStore)
+            let c = try AppSchema.container(url: seed)
             c.mainContext.insert(Session(type: .freePractice))
             try c.mainContext.save()
         }
+        let newStore = tmp.appendingPathComponent("NewPhone/default.store")
+        try fm.copyItem(at: seed.deletingLastPathComponent(), to: newStore.deletingLastPathComponent())
         let restore = BackupRestore(storeURL: newStore)
         try restore.stage(archive: file, appBuild: 0)
         XCTAssertEqual(try restore.applyPending()?.isUndo, false)
