@@ -87,13 +87,16 @@ public struct CycleFatigueComparison: Equatable, Sendable {
     public var periodAverage: Double?
     public var otherAverage: Double?
     public var sufficiency: Sufficiency
+    /// 비교 문장을 내려면 양쪽에 각각 몇 번 있어야 하는지.
+    public var minimumPerGroup: Int = 3
 
     public static func compute(_ pairs: [(inPeriod: Bool, fatigue: Int?)], minimumPerGroup: Int = 3) -> CycleFatigueComparison {
         let valid = pairs.compactMap { p in p.fatigue.flatMap { (1...5).contains($0) ? (p.inPeriod, $0) : nil } }
         let a = valid.filter { $0.0 }.map(\.1), b = valid.filter { !$0.0 }.map(\.1)
         func avg(_ xs: [Int]) -> Double? { xs.isEmpty ? nil : Double(xs.reduce(0, +)) / Double(xs.count) }
         return CycleFatigueComparison(periodCount: a.count, otherCount: b.count, periodAverage: avg(a), otherAverage: avg(b),
-                                      sufficiency: Sufficiency(count: min(a.count, b.count), minimum: minimumPerGroup))
+                                      sufficiency: Sufficiency(count: min(a.count, b.count), minimum: minimumPerGroup),
+                                      minimumPerGroup: minimumPerGroup)
     }
 
     public var sentence: String? {
@@ -102,5 +105,16 @@ public struct CycleFatigueComparison: Equatable, Sendable {
         return "생리 기간에 탄 날(\(periodCount)번)이 다른 날(\(otherCount)번)보다 피로도가 \(compare)."
     }
 
-    public var progress: String? { nil }
+    /// 비교 문장이 나오기 전, 모인 것과 남은 것. 기록 몇 번으로 높다·낮다를 말하지 않되 모인 사실은 보여 준다(빌드 144 피드백).
+    public var progress: String? {
+        guard sentence == nil else { return nil }
+        switch (periodCount, otherCount) {
+        case (0, 0): return "생리 기간과 다른 날에 피로도를 남기면 여기에 모여요."
+        case (_, 0): return "생리 기간 \(periodCount)번 · 다른 날 0번이에요. 다른 날 기록이 생기면 나란히 볼 수 있어요."
+        case (0, _): return "생리 기간 0번 · 다른 날 \(otherCount)번이에요. 생리 기간 기록이 생기면 나란히 볼 수 있어요."
+        default:
+            let p = String(format: "%.1f", periodAverage ?? 0), o = String(format: "%.1f", otherAverage ?? 0)
+            return "생리 기간 \(periodCount)번 평균 \(p) · 다른 날 \(otherCount)번 평균 \(o)이에요. 아직 적어서 높다·낮다로 말하진 않아요. \(minimumPerGroup)번씩 모이면 비교해 드릴게요."
+        }
+    }
 }

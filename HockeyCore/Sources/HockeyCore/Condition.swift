@@ -105,14 +105,16 @@ public enum ConditionTrack {
         var (reasons, measured) = compare(days, now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
         if let body = days.first(where: { calendar.isDate($0.day, inSameDayAs: today) })?.body {
-            measured += 1
+            measured.append("오늘 몸 상태")
             if body <= 2 { reasons.append("오늘 몸 상태를 \(body)로 남겼어요.") }
         }
         let grade: ConditionGrade
         if reasons.count >= 2 { grade = .rest }
-        else if measured < 2 { grade = .unknown }
+        else if measured.count < 2 { grade = .unknown }
         else { grade = reasons.isEmpty ? .usual : .slightlyTired }
-        return ConditionReading(grade: grade, reasons: reasons)
+        let progress = grade == .unknown && measured.count == 1
+            ? "지금 견줄 수 있는 건 \(measured[0]) 한 가지예요. 한 가지 더 모이면 등급이 나와요." : nil
+        return ConditionReading(grade: grade, reasons: reasons, progress: progress)
     }
 
     /// 잠든 구간을 '깬 날' 기준으로 하루씩 합친다. 2시간 안에 이어지면 한 번의 잠, 겹치는 기록은 한 번만 센다.
@@ -140,11 +142,11 @@ public enum ConditionTrack {
         compare(days, now: now, calendar: calendar).lines
     }
 
-    /// 평소와 다른 점 문장과, 평소·최근 자료가 다 있어 견줄 수 있었던 항목 수.
-    private static func compare(_ days: [ConditionDay], now: Date, calendar: Calendar) -> (lines: [String], measured: Int) {
+    /// 평소와 다른 점 문장과, 평소·최근 자료가 다 있어 견줄 수 있었던 항목 이름.
+    private static func compare(_ days: [ConditionDay], now: Date, calendar: Calendar) -> (lines: [String], measured: [String]) {
         let today = calendar.startOfDay(for: now)
         guard let weekStart = calendar.date(byAdding: .day, value: -6, to: today),
-              let baseStart = calendar.date(byAdding: .day, value: -34, to: today) else { return ([], 0) }
+              let baseStart = calendar.date(byAdding: .day, value: -34, to: today) else { return ([], []) }
         let recent = days.filter { $0.day >= weekStart && $0.day <= today }
         let base = days.filter { $0.day >= baseStart && $0.day < weekStart }
         func values(_ list: [ConditionDay], _ m: ConditionMetric) -> [Double] { list.compactMap { m.value($0) } }
@@ -152,30 +154,30 @@ public enum ConditionTrack {
             let s = v.sorted(); return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
         }
         var out: [String] = []
-        var measured = 0
+        var measured: [String] = []
 
         let bSleep = values(base, .sleep), rSleep = values(recent, .sleep)
         if bSleep.count >= 7 {
             let usual = median(bSleep)
             let short = rSleep.filter { $0 < usual - 60 }.count
             if short >= 2 { out.append("최근 7일 중 평소보다 1시간 넘게 덜 잔 날이 \(short)번이에요.") }
-            if short >= 2 || rSleep.count >= 3 { measured += 1 }
+            if short >= 2 || rSleep.count >= 3 { measured.append(ConditionMetric.sleep.title) }
         }
         let bHR = values(base, .restingHR), rHR = values(recent, .restingHR)
         if bHR.count >= 7, rHR.count >= 3 {
-            measured += 1
+            measured.append(ConditionMetric.restingHR.title)
             let diff = rHR.reduce(0, +) / Double(rHR.count) - median(bHR)
             if diff >= 5 { out.append("안정 심박이 평소보다 \(Int(diff.rounded()))bpm 높아요.") }
         }
         let bHRV = values(base, .hrv), rHRV = values(recent, .hrv)
         if bHRV.count >= 7, rHRV.count >= 3 {
-            measured += 1
+            measured.append(ConditionMetric.hrv.title)
             let usual = median(bHRV), avg = rHRV.reduce(0, +) / Double(rHRV.count)
             if avg < usual * 0.8 { out.append("심박 변이도가 평소보다 \(Int(((1 - avg / usual) * 100).rounded()))% 낮아요.") }
         }
         let rF = values(recent, .fatigue)
         if rF.count >= 3 {
-            measured += 1
+            measured.append(ConditionMetric.fatigue.title)
             if rF.reduce(0, +) / Double(rF.count) >= 4 {
                 out.append("최근 7일 피로도가 높은 편이에요(평균 \(String(format: "%.1f", rF.reduce(0, +) / Double(rF.count)))).")
             }
