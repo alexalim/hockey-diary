@@ -124,7 +124,7 @@ struct ConditionView: View {
                     .chartYScale(domain: yDomain(points))
                     // 기록이 며칠 없어도 고른 기간 전체를 날짜로 그린다(하루뿐이면 시각으로 펼쳐 막대 하나가 꽉 찼다, 빌드 145).
                     .chartXScale(domain: period.chartRange(now: Date()) ?? Date()...Date())
-                    .chartXAxis { AxisMarks(values: .stride(by: .day, count: period == .week ? 1 : (period == .month ? 7 : 30))) { _ in
+                    .chartXAxis { AxisMarks(values: xTicks) { _ in
                         AxisGridLine(); AxisValueLabel(format: .dateTime.month(.defaultDigits).day(), centered: false)
                     } }
                     .chartYAxis { AxisMarks(position: .leading) { v in
@@ -142,6 +142,18 @@ struct ConditionView: View {
                 }
             }
         }
+    }
+
+    /// 가로축 눈금: 기간 첫날부터 일정 간격. 오른쪽 끝에 너무 붙은 눈금은 이름이 '1…'로 잘려 뺀다.
+    private var xTicks: [Date] {
+        guard let r = period.chartRange(now: Date()) else { return [] }
+        let step = period == .week ? 1 : (period == .month ? 7 : 30)
+        var out: [Date] = [], d = r.lowerBound
+        while let next = cal.date(byAdding: .day, value: step, to: d), d < r.upperBound {
+            if r.upperBound.timeIntervalSince(d) >= Double(max(step, 2)) * 86_400 / 2 { out.append(d) }
+            d = next
+        }
+        return out
     }
 
     private var emptyReason: String {
