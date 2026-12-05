@@ -611,8 +611,11 @@ final class ComponentDriveTests: XCTestCase {
         snap("condition-grade-unknown")
 
         // 빌드 144 피드백: 한 가지만 모여도 무엇이 모였고 몇 가지가 더 필요한지 말한다.
-        let good = app.buttons["몸 상태 좋음"]
-        XCTAssertTrue(good.waitForExistence(timeout: 5), "오늘 몸 상태 버튼이 없다")
+        // 홈 탭의 같은 줄도 살아 있어 이름이 두 개 잡힌다. 지금 화면에 보이는 것을 누른다.
+        XCTAssertTrue(app.buttons["몸 상태 좋음"].firstMatch.waitForExistence(timeout: 5), "오늘 몸 상태 버튼이 없다")
+        guard let good = app.buttons.matching(identifier: "몸 상태 좋음").allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+            XCTFail("보이는 오늘 몸 상태 버튼이 없다"); return
+        }
         good.tap()
         let progress = app.staticTexts["condition-progress"]
         XCTAssertTrue(progress.waitForExistence(timeout: 10), "몸 상태를 남겨도 모으는 중 안내가 없다")
