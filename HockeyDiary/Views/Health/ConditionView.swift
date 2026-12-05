@@ -200,6 +200,9 @@ struct ConditionView: View {
             .accessibilityIdentifier("condition-grade")
             switch reading.grade {
             case .unknown:
+                if let p = reading.progress {
+                    Text(p).font(.subheadline).foregroundStyle(Theme.title).accessibilityIdentifier("condition-progress")
+                }
                 Text("평소와 견주려면 잠·심박·피로도·오늘 몸 상태 중 두 가지 이상이 필요해요. 최근 1주와 그 앞 4주 기록이 쌓이면 알려 드릴게요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
             case .usual:

@@ -609,6 +609,17 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(grade.waitForExistence(timeout: 10), "컨디션 화면에 등급 카드가 없다")
         XCTAssertTrue(grade.label.contains("아직 몰라요"), "기록이 없는데 등급을 말했다: \(grade.label)")
         snap("condition-grade-unknown")
+
+        // 빌드 144 피드백: 한 가지만 모여도 무엇이 모였고 몇 가지가 더 필요한지 말한다.
+        let good = app.buttons["몸 상태 좋음"]
+        XCTAssertTrue(good.waitForExistence(timeout: 5), "오늘 몸 상태 버튼이 없다")
+        good.tap()
+        let progress = app.staticTexts["condition-progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 10), "몸 상태를 남겨도 모으는 중 안내가 없다")
+        XCTAssertTrue(progress.label.contains("오늘 몸 상태 한 가지"), "안내가 모인 것을 말하지 않는다: \(progress.label)")
+        XCTAssertTrue(grade.label.contains("아직 몰라요"), "한 가지로 등급을 말했다: \(grade.label)")
+        snap("condition-grade-progress")
+        good.tap()   // 다음 시험을 위해 지운다(같은 값을 다시 누르면 지워진다)
     }
 
     // MARK: 닉네임: 설정에서 적으면 홈 인사말에 나온다

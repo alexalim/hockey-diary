@@ -355,9 +355,10 @@ struct CycleGrowthCard: View {
                 } else if let c = comparison {
                     if let s = c.sentence {
                         Text(s).font(.subheadline)
-                    } else {
-                        Text("생리 기간과 다른 날의 피로도 기록이 3번씩 모이면 비교할 수 있어요.")
-                            .font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                    } else if let p = c.progress {
+                        // 몇 번 안 모였어도 모인 사실은 보여 준다(빌드 144 피드백). 높다·낮다는 3번씩 모인 뒤에.
+                        Text(p).font(.subheadline).foregroundStyle(Theme.title)
+                            .accessibilityIdentifier("cycle-progress")
                     }
                     Text("피로도는 직접 고른 값이에요. 운동 강도를 정해 주지는 않아요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                     Text(Insights.footnote(periodTitle: periodTitle, count: c.periodCount + c.otherCount, source: "생리: Apple 건강 · 피로도: 직접 입력"))
