@@ -68,7 +68,36 @@ public enum ConditionMetric: String, CaseIterable, Sendable {
     }
 }
 
+/// 최근 7일 컨디션 등급. 점수를 지어내지 않고 '평소와 다른 점' 신호 개수로 정한다.
+public enum ConditionGrade: String, Sendable {
+    /// 잴 수 있는 것이 두 가지 미만이라 말하지 않는다.
+    case unknown
+    case usual
+    case slightlyTired
+    case rest
+
+    public var title: String {
+        switch self {
+        case .unknown: return "아직 몰라요"
+        case .usual: return "평소대로"
+        case .slightlyTired: return "조금 지친 편"
+        case .rest: return "쉬어 가는 주"
+        }
+    }
+}
+
+/// 등급과 그 이유(평소와 다른 점 문장).
+public struct ConditionReading: Equatable, Sendable {
+    public var grade: ConditionGrade
+    public var reasons: [String]
+    public init(grade: ConditionGrade, reasons: [String]) { self.grade = grade; self.reasons = reasons }
+}
+
 public enum ConditionTrack {
+    public static func reading(_ days: [ConditionDay], now: Date, calendar: Calendar = .current) -> ConditionReading {
+        ConditionReading(grade: .unknown, reasons: [])
+    }
+
     /// 잠든 구간을 '깬 날' 기준으로 하루씩 합친다. 2시간 안에 이어지면 한 번의 잠, 겹치는 기록은 한 번만 센다.
     public static func sleepByWakeDay(_ segments: [SleepSegment], calendar: Calendar = .current) -> [Date: Int] {
         let sorted = segments.sorted { $0.start < $1.start }

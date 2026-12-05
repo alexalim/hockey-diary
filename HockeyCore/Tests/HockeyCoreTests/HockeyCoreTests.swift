@@ -918,6 +918,61 @@ final class ConditionTests: XCTestCase {
         XCTAssertEqual(ConditionMetric.sleep.text(450), "7시간 30분")
         XCTAssertEqual(ConditionMetric.restingHR.text(54.6), "55bpm")
     }
+
+    // MARK: 컨디션 등급 — 신호 개수로 정한다(점수를 지어내지 않는다)
+
+    /// 평소 4주(7~30일 전)와 최근 7일을 채운다. 최근 값은 바꿔 넣는다.
+    private func month(sleep: Int? = 450, hr: Double? = 55, recent: (Int) -> ConditionDay) -> [ConditionDay] {
+        (7...30).map { ConditionDay(day: day(-$0), sleepMinutes: sleep, restingHR: hr) } + (0...6).map(recent)
+    }
+
+    func testGradeUsualWhenTwoAxesAreMeasuredAndNothingIsOff() {
+        let r = ConditionTrack.reading(month { ConditionDay(day: self.day(-$0), sleepMinutes: 450, restingHR: 55) }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .usual)
+        XCTAssertEqual(r.reasons, [])
+    }
+
+    func testGradeSlightlyTiredWithOneSignalAndItsReason() {
+        let r = ConditionTrack.reading(month { ConditionDay(day: self.day(-$0), sleepMinutes: 450, restingHR: 62) }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .slightlyTired)
+        XCTAssertEqual(r.reasons, ["안정 심박이 평소보다 7bpm 높아요."])
+    }
+
+    func testGradeRestWithTwoOrMoreSignals() {
+        let r = ConditionTrack.reading(month { o in
+            ConditionDay(day: self.day(-o), sleepMinutes: o < 3 ? 330 : 450, restingHR: 62)
+        }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .rest)
+        XCTAssertEqual(r.reasons.count, 2)
+    }
+
+    func testGradeUnknownWithOnlyOneAxis() {
+        // 잠만 잰다: 평소와 같아도 한 가지로는 '평소대로'라 말하지 않는다.
+        let r = ConditionTrack.reading(month(hr: nil) { ConditionDay(day: self.day(-$0), sleepMinutes: 450) }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .unknown)
+    }
+
+    func testGradeUnknownWhenTheLastWeekIsEmpty() {
+        // 평소 자료는 넉넉해도 최근 7일이 비어 있으면 비교할 게 없다. 빈칸을 '괜찮은 주'로 읽지 않는다.
+        let r = ConditionTrack.reading(month { ConditionDay(day: self.day(-$0)) }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .unknown)
+    }
+
+    func testTodaysLowBodyCheckIsASignalAndAnAxis() {
+        // 잠(평소대로) + 오늘 몸 상태 2 → 두 가지를 재고 신호 하나.
+        let r = ConditionTrack.reading(month(hr: nil) { o in
+            ConditionDay(day: self.day(-o), sleepMinutes: 450, body: o == 0 ? 2 : nil)
+        }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .slightlyTired)
+        XCTAssertEqual(r.reasons, ["오늘 몸 상태를 2로 남겼어요."])
+    }
+
+    func testTodaysGoodBodyCheckMakesItMeasurableButNotASignal() {
+        let r = ConditionTrack.reading(month(hr: nil) { o in
+            ConditionDay(day: self.day(-o), sleepMinutes: 450, body: o == 0 ? 4 : nil)
+        }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .usual)
+    }
 }
 
 final class RecordModeTests: XCTestCase {
