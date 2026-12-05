@@ -43,8 +43,9 @@ struct ConditionView: View {
                     ForEach([Period.week, .month, .quarter], id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                chartCard
+                // 등급은 화면 전체의 요약이라 맨 위에 둔다.
                 unusualCard
+                chartCard
                 todayBodyCard
                 listCard
                 settingsCard
@@ -121,6 +122,11 @@ struct ConditionView: View {
                         }
                     }
                     .chartYScale(domain: yDomain(points))
+                    // 기록이 며칠 없어도 고른 기간 전체를 날짜로 그린다(하루뿐이면 시각으로 펼쳐 막대 하나가 꽉 찼다, 빌드 145).
+                    .chartXScale(domain: period.chartRange(now: Date()) ?? Date()...Date())
+                    .chartXAxis { AxisMarks(values: .stride(by: .day, count: period == .week ? 1 : (period == .month ? 7 : 30))) { _ in
+                        AxisGridLine(); AxisValueLabel(format: .dateTime.month(.defaultDigits).day(), centered: false)
+                    } }
                     .chartYAxis { AxisMarks(position: .leading) { v in
                         AxisGridLine(); AxisValueLabel { if let d = v.as(Double.self) { Text(metric.text(d)) } }
                     } }
@@ -201,10 +207,12 @@ struct ConditionView: View {
             switch reading.grade {
             case .unknown:
                 if let p = reading.progress {
+                    // 무엇이 모였고 몇 가지가 더 필요한지 이미 말하므로 일반 안내는 생략(같은 말 두 번).
                     Text(p).font(.subheadline).foregroundStyle(Theme.title).accessibilityIdentifier("condition-progress")
+                } else {
+                    Text("평소와 견주려면 잠·심박·피로도·오늘 몸 상태 중 두 가지 이상이 필요해요. 최근 1주와 그 앞 4주 기록이 쌓이면 알려 드릴게요.")
+                        .font(.caption).foregroundStyle(Theme.inkSecondary)
                 }
-                Text("평소와 견주려면 잠·심박·피로도·오늘 몸 상태 중 두 가지 이상이 필요해요. 최근 1주와 그 앞 4주 기록이 쌓이면 알려 드릴게요.")
-                    .font(.caption).foregroundStyle(Theme.inkSecondary)
             case .usual:
                 Text("최근 7일이 평소(그 앞 4주)와 비슷해요.").font(.caption).foregroundStyle(Theme.inkSecondary)
             case .slightlyTired, .rest:

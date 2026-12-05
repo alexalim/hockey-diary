@@ -278,9 +278,9 @@ struct SleepGrowthCard: View {
                     Text("하키 전날 평균 수면 \(minutesText(avg))").font(.headline).foregroundStyle(Theme.title)
                     if let s = comparison.sentence {
                         Text(s).font(.subheadline)
-                    } else {
-                        Text("7시간 넘게 잔 날과 덜 잔 날이 3일씩 모이면 비교할 수 있어요.")
-                            .font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                    } else if let p = comparison.progress {
+                        // 몇 번 안 모였어도 모인 사실은 보여 준다(빌드 144 피드백, 주기 카드와 같은 약속).
+                        Text(p).font(.subheadline).foregroundStyle(Theme.title)
                     }
                     Text("기록을 나란히 놓은 거예요. 수면 때문이라고 말하는 건 아니에요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                 }

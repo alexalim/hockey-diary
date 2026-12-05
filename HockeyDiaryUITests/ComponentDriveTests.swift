@@ -621,6 +621,13 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(progress.waitForExistence(timeout: 10), "몸 상태를 남겨도 모으는 중 안내가 없다")
         XCTAssertTrue(progress.label.contains("오늘 몸 상태 한 가지"), "안내가 모인 것을 말하지 않는다: \(progress.label)")
         XCTAssertTrue(grade.label.contains("아직 몰라요"), "한 가지로 등급을 말했다: \(grade.label)")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "두 가지 이상이 필요해요")).firstMatch.exists,
+                       "모으는 중 안내와 일반 안내가 같은 말을 두 번 한다")
+        // 등급은 화면 요약이라 흐름 차트보다 위에 있어야 한다.
+        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "몸 상태 1일 기록")).firstMatch
+        if chart.waitForExistence(timeout: 5) {
+            XCTAssertLessThan(grade.frame.minY, chart.frame.minY, "등급 카드가 차트 아래에 있다")
+        } else { XCTFail("몸 상태를 남겨도 흐름 차트가 없다") }
         snap("condition-grade-progress")
         good.tap()   // 다음 시험을 위해 지운다(같은 값을 다시 누르면 지워진다)
     }
