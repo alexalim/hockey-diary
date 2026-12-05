@@ -165,16 +165,51 @@ struct ConditionView: View {
 
     private func yFloor(_ pts: [(day: Date, value: Double)]) -> Double { yDomain(pts).lowerBound }
 
-    // MARK: - 평소와 다른 점
+    // MARK: - 이번 주 컨디션 등급 + 평소와 다른 점
+
+    private func gradeTint(_ g: ConditionGrade) -> Color {
+        switch g {
+        case .unknown: return Theme.card
+        case .usual: return Theme.mintSoft
+        case .slightlyTired: return Theme.warningSoft
+        case .rest: return Theme.dangerSoft
+        }
+    }
+
+    private func gradeIcon(_ g: ConditionGrade) -> String {
+        switch g {
+        case .unknown: return "questionmark.circle"
+        case .usual: return "checkmark.circle"
+        case .slightlyTired: return "cloud"
+        case .rest: return "bed.double"
+        }
+    }
 
     @ViewBuilder
     private var unusualCard: some View {
-        let lines = ConditionTrack.unusual(days, now: Date())
-        if !lines.isEmpty {
-            Card(tint: Theme.warningSoft) {
-                CardHeader(title: "평소와 다른 점", systemImage: "exclamationmark.bubble")
-                ForEach(lines, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(Theme.title) }
-                Text("최근 7일을 그 앞 4주와 비교한 거예요. 이유는 본인이 가장 잘 알 거예요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+        let reading = ConditionTrack.reading(days, now: Date())
+        Card(tint: gradeTint(reading.grade)) {
+            HStack(spacing: 10) {
+                Image(systemName: gradeIcon(reading.grade)).font(.title2).foregroundStyle(Theme.title)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("이번 주 컨디션").font(.caption).foregroundStyle(Theme.inkSecondary)
+                    Text(reading.grade.title).font(.title3.bold()).foregroundStyle(Theme.title)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("condition-grade")
+            switch reading.grade {
+            case .unknown:
+                Text("평소와 견주려면 잠·심박·피로도·오늘 몸 상태 중 두 가지 이상이 필요해요. 최근 1주와 그 앞 4주 기록이 쌓이면 알려 드릴게요.")
+                    .font(.caption).foregroundStyle(Theme.inkSecondary)
+            case .usual:
+                Text("최근 7일이 평소(그 앞 4주)와 비슷해요.").font(.caption).foregroundStyle(Theme.inkSecondary)
+            case .slightlyTired, .rest:
+                EmptyView()
+            }
+            if !reading.reasons.isEmpty {
+                ForEach(reading.reasons, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(Theme.title) }
+                Text("평소와 다른 점 개수로 정했어요(1개 조금 지친 편, 2개 이상 쉬어 가는 주). 최근 7일을 그 앞 4주와 비교한 거고, 이유는 본인이 가장 잘 알 거예요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                 // 여기선 하라·말라 하지 않는다. 오늘 무엇을 할지는 '뭐 할까'가 이 사실까지 보고 고른다.
                 Button { jumper?.go(.homeScreen(.whatNow)) } label: {
                     Label("뭐 할까에서 오늘 할 것 보기", icon: "sparkles").frame(maxWidth: .infinity, minHeight: Theme.touch)

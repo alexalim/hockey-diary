@@ -599,6 +599,18 @@ final class ComponentDriveTests: XCTestCase {
         snap("backup-2-made")
     }
 
+    // MARK: 컨디션 등급: 기록이 없으면 '평소대로'라 하지 않는다
+
+    // 테스트 계층: E2E — 빈 메모리 저장소로 성장 › 컨디션 흐름을 열어 등급 카드를 본다.
+    func test_condition_grade_is_unknown_without_records() {
+        tab("성장"); for _ in 0..<3 { app.swipeDown() }
+        XCTAssertTrue(tapText("컨디션 흐름"), "성장에 컨디션 흐름이 없다")
+        let grade = app.descendants(matching: .any)["condition-grade"]
+        XCTAssertTrue(grade.waitForExistence(timeout: 10), "컨디션 화면에 등급 카드가 없다")
+        XCTAssertTrue(grade.label.contains("아직 몰라요"), "기록이 없는데 등급을 말했다: \(grade.label)")
+        snap("condition-grade-unknown")
+    }
+
     // MARK: 닉네임: 설정에서 적으면 홈 인사말에 나온다
 
     func test_nickname_shows_in_home_greeting() {
