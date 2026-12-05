@@ -101,4 +101,6 @@ public struct CycleFatigueComparison: Equatable, Sendable {
         let compare = p - o >= 0.3 ? "더 높았어요" : (o - p >= 0.3 ? "더 낮았어요" : "비슷했어요")
         return "생리 기간에 탄 날(\(periodCount)번)이 다른 날(\(otherCount)번)보다 피로도가 \(compare)."
     }
+
+    public var progress: String? { nil }
 }

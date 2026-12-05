@@ -90,7 +90,11 @@ public enum ConditionGrade: String, Sendable {
 public struct ConditionReading: Equatable, Sendable {
     public var grade: ConditionGrade
     public var reasons: [String]
-    public init(grade: ConditionGrade, reasons: [String]) { self.grade = grade; self.reasons = reasons }
+    /// 아직 몰라요일 때 무엇이 모였고 몇 가지가 더 필요한지. 견줄 수 있는 게 하나도 없거나 등급이 나오면 nil.
+    public var progress: String?
+    public init(grade: ConditionGrade, reasons: [String], progress: String? = nil) {
+        self.grade = grade; self.reasons = reasons; self.progress = progress
+    }
 }
 
 public enum ConditionTrack {

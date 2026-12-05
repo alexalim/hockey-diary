@@ -481,6 +481,25 @@ final class CycleTests: XCTestCase {
         XCTAssertEqual(c.otherCount, 3)
         XCTAssertEqual(c.sentence, "생리 기간에 탄 날(3번)이 다른 날(3번)보다 피로도가 더 높았어요.")
         for banned in ["하면 안", "쉬어", "때문"] { XCTAssertFalse(c.sentence!.contains(banned)) }
+        XCTAssertNil(c.progress, "비교 문장이 나오면 모으는 중 안내는 없다")
+    }
+
+    // 테스터 피드백(빌드 144): '1번이어도 할 수 있는 거 아냐?' — 비교 문장은 3번씩 모일 때까지 아끼고, 모인 사실은 보여 준다.
+    func testCycleProgressWhenNothingYet() {
+        XCTAssertEqual(CycleFatigueComparison.compute([]).progress, "생리 기간과 다른 날에 피로도를 남기면 여기에 모여요.")
+    }
+
+    func testCycleProgressNamesTheMissingSide() {
+        XCTAssertEqual(CycleFatigueComparison.compute([(true, 4)]).progress,
+                       "생리 기간 1번 · 다른 날 0번이에요. 다른 날 기록이 생기면 나란히 볼 수 있어요.")
+        XCTAssertEqual(CycleFatigueComparison.compute([(false, 3), (false, nil)]).progress,
+                       "생리 기간 0번 · 다른 날 1번이에요. 생리 기간 기록이 생기면 나란히 볼 수 있어요.")
+    }
+
+    func testCycleProgressShowsAveragesButDoesNotCompareYet() {
+        let c = CycleFatigueComparison.compute([(true, 4), (false, 2), (false, 4)])
+        XCTAssertNil(c.sentence)
+        XCTAssertEqual(c.progress, "생리 기간 1번 평균 4.0 · 다른 날 2번 평균 3.0이에요. 아직 적어서 높다·낮다로 말하진 않아요. 3번씩 모이면 비교해 드릴게요.")
     }
 }
 
@@ -950,12 +969,25 @@ final class ConditionTests: XCTestCase {
         // 잠만 잰다: 평소와 같아도 한 가지로는 '평소대로'라 말하지 않는다.
         let r = ConditionTrack.reading(month(hr: nil) { ConditionDay(day: self.day(-$0), sleepMinutes: 450) }, now: t(11, 12), calendar: cal)
         XCTAssertEqual(r.grade, .unknown)
+        // 테스터 피드백(빌드 144) 같은 자리: 무엇이 모였고 몇 가지가 더 필요한지 말한다.
+        XCTAssertEqual(r.progress, "지금 견줄 수 있는 건 수면 시간 한 가지예요. 한 가지 더 모이면 등급이 나와요.")
     }
 
     func testGradeUnknownWhenTheLastWeekIsEmpty() {
         // 평소 자료는 넉넉해도 최근 7일이 비어 있으면 비교할 게 없다. 빈칸을 '괜찮은 주'로 읽지 않는다.
         let r = ConditionTrack.reading(month { ConditionDay(day: self.day(-$0)) }, now: t(11, 12), calendar: cal)
         XCTAssertEqual(r.grade, .unknown)
+        XCTAssertNil(r.progress, "견줄 수 있는 게 하나도 없으면 일반 안내만")
+    }
+
+    func testProgressNamesTodaysBodyCheck() {
+        let r = ConditionTrack.reading([ConditionDay(day: day(0), body: 4)], now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.progress, "지금 견줄 수 있는 건 오늘 몸 상태 한 가지예요. 한 가지 더 모이면 등급이 나와요.")
+    }
+
+    func testNoProgressOnceThereIsAGrade() {
+        let r = ConditionTrack.reading(month { ConditionDay(day: self.day(-$0), sleepMinutes: 450, restingHR: 55) }, now: t(11, 12), calendar: cal)
+        XCTAssertNil(r.progress)
     }
 
     func testSleepWithNoRecentNightsIsNotCountedAsMeasured() {
