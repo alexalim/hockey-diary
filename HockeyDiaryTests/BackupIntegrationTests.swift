@@ -94,8 +94,8 @@ final class BackupIntegrationTests: XCTestCase {
             file = tmp.appendingPathComponent("saved.mahada")
             try fm.copyItem(at: try BackupService.makeBackup(container: c).0, to: file)
         }
-        // 새 폰 저장소는 다른 폴더에서 만든 뒤 '복사'해 둔다. 앱은 다시 열 때(새 프로세스) 바꾸므로 이 시험 안에서
-        // 아직 살아 있을 수 있는 컨테이너가 연 파일을 되돌리기로 다시 여는 일이 없어야 한다(그러면 시뮬레이터에서 멈췄다).
+        // 새 폰 저장소는 다른 폴더에서 만든 뒤 '복사'해 둔다. 앱은 다시 열 때(새 프로세스) 바꾸므로, 이 시험 안에서
+        // 아직 살아 있을 수 있는 컨테이너가 연 파일을 되돌리기로 다시 열지 않게 한다.
         let seed = tmp.appendingPathComponent("Seed/default.store")
         try fm.createDirectory(at: seed.deletingLastPathComponent(), withIntermediateDirectories: true)
         do {
@@ -111,7 +111,10 @@ final class BackupIntegrationTests: XCTestCase {
         try restore.stageUndo()
         XCTAssertEqual(try restore.applyPending()?.isUndo, true)
 
-        let sessions = try AppSchema.container(url: newStore).mainContext.fetch(FetchDescriptor<Session>())
+        // 컨테이너를 변수로 붙잡는다. 한 줄로 `container(...).mainContext.fetch` 하면 컨텍스트가 컨테이너를 붙잡지 않아
+        // 읽는 도중 컨테이너가 풀려 시험 프로세스가 죽었다(빌드 확인 2회 크래시의 원인).
+        let reopened = try AppSchema.container(url: newStore)
+        let sessions = try reopened.mainContext.fetch(FetchDescriptor<Session>())
         XCTAssertEqual(sessions.map(\.type), [.freePractice], "불러오기 전 기록(새 폰의 자유 연습)으로 돌아온다")
     }
 }
