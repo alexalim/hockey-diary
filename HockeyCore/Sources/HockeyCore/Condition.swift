@@ -94,8 +94,21 @@ public struct ConditionReading: Equatable, Sendable {
 }
 
 public enum ConditionTrack {
+    /// 최근 7일 등급. 신호 2개 이상 → 쉬어 가는 주. 그 밖엔 잴 수 있는 것(평소·최근 자료가 다 있는 항목)이
+    /// 두 가지 미만이면 아직 몰라요 — 빈칸을 '괜찮은 주'로 읽지 않는다. 신호 1개 → 조금 지친 편, 0개 → 평소대로.
+    /// 이유는 '평소와 다른 점' 문장 + 오늘 몸 상태가 2 이하면 그 한 줄.
     public static func reading(_ days: [ConditionDay], now: Date, calendar: Calendar = .current) -> ConditionReading {
-        ConditionReading(grade: .unknown, reasons: [])
+        var (reasons, measured) = compare(days, now: now, calendar: calendar)
+        let today = calendar.startOfDay(for: now)
+        if let body = days.first(where: { calendar.isDate($0.day, inSameDayAs: today) })?.body {
+            measured += 1
+            if body <= 2 { reasons.append("오늘 몸 상태를 \(body)로 남겼어요.") }
+        }
+        let grade: ConditionGrade
+        if reasons.count >= 2 { grade = .rest }
+        else if measured < 2 { grade = .unknown }
+        else { grade = reasons.isEmpty ? .usual : .slightlyTired }
+        return ConditionReading(grade: grade, reasons: reasons)
     }
 
     /// 잠든 구간을 '깬 날' 기준으로 하루씩 합친다. 2시간 안에 이어지면 한 번의 잠, 겹치는 기록은 한 번만 센다.
@@ -120,9 +133,14 @@ public enum ConditionTrack {
     /// 평소와 다른 점을 한 줄씩. 최근 7일을 그 앞 28일(평소)과 견준다. 평소 자료가 7일 미만이면 말하지 않는다.
     /// 원인을 말하거나 운동을 하라·말라 하지 않는다.
     public static func unusual(_ days: [ConditionDay], now: Date, calendar: Calendar = .current) -> [String] {
+        compare(days, now: now, calendar: calendar).lines
+    }
+
+    /// 평소와 다른 점 문장과, 평소·최근 자료가 다 있어 견줄 수 있었던 항목 수.
+    private static func compare(_ days: [ConditionDay], now: Date, calendar: Calendar) -> (lines: [String], measured: Int) {
         let today = calendar.startOfDay(for: now)
         guard let weekStart = calendar.date(byAdding: .day, value: -6, to: today),
-              let baseStart = calendar.date(byAdding: .day, value: -34, to: today) else { return [] }
+              let baseStart = calendar.date(byAdding: .day, value: -34, to: today) else { return ([], 0) }
         let recent = days.filter { $0.day >= weekStart && $0.day <= today }
         let base = days.filter { $0.day >= baseStart && $0.day < weekStart }
         func values(_ list: [ConditionDay], _ m: ConditionMetric) -> [Double] { list.compactMap { m.value($0) } }
@@ -130,28 +148,35 @@ public enum ConditionTrack {
             let s = v.sorted(); return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
         }
         var out: [String] = []
+        var measured = 0
 
-        let bSleep = values(base, .sleep)
+        let bSleep = values(base, .sleep), rSleep = values(recent, .sleep)
         if bSleep.count >= 7 {
             let usual = median(bSleep)
-            let short = values(recent, .sleep).filter { $0 < usual - 60 }.count
+            let short = rSleep.filter { $0 < usual - 60 }.count
             if short >= 2 { out.append("최근 7일 중 평소보다 1시간 넘게 덜 잔 날이 \(short)번이에요.") }
+            if short >= 2 || rSleep.count >= 3 { measured += 1 }
         }
         let bHR = values(base, .restingHR), rHR = values(recent, .restingHR)
         if bHR.count >= 7, rHR.count >= 3 {
+            measured += 1
             let diff = rHR.reduce(0, +) / Double(rHR.count) - median(bHR)
             if diff >= 5 { out.append("안정 심박이 평소보다 \(Int(diff.rounded()))bpm 높아요.") }
         }
         let bHRV = values(base, .hrv), rHRV = values(recent, .hrv)
         if bHRV.count >= 7, rHRV.count >= 3 {
+            measured += 1
             let usual = median(bHRV), avg = rHRV.reduce(0, +) / Double(rHRV.count)
             if avg < usual * 0.8 { out.append("심박 변이도가 평소보다 \(Int(((1 - avg / usual) * 100).rounded()))% 낮아요.") }
         }
         let rF = values(recent, .fatigue)
-        if rF.count >= 3, rF.reduce(0, +) / Double(rF.count) >= 4 {
-            out.append("최근 7일 피로도가 높은 편이에요(평균 \(String(format: "%.1f", rF.reduce(0, +) / Double(rF.count)))).")
+        if rF.count >= 3 {
+            measured += 1
+            if rF.reduce(0, +) / Double(rF.count) >= 4 {
+                out.append("최근 7일 피로도가 높은 편이에요(평균 \(String(format: "%.1f", rF.reduce(0, +) / Double(rF.count)))).")
+            }
         }
-        return out
+        return (out, measured)
     }
 
     /// 어젯밤(오늘 깬 잠)이 평소보다 1시간 넘게 짧았는지. 평소 = 오늘 앞 28일의 중앙값, 7일 이상 있어야 판단한다.

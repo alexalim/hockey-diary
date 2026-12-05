@@ -958,6 +958,12 @@ final class ConditionTests: XCTestCase {
         XCTAssertEqual(r.grade, .unknown)
     }
 
+    func testSleepWithNoRecentNightsIsNotCountedAsMeasured() {
+        // 심박만 최근 값이 있고 잠은 최근 7일이 비었다(워치를 밤에 안 찼다). 잠을 잰 것으로 치면 '평소대로'가 된다.
+        let r = ConditionTrack.reading(month { ConditionDay(day: self.day(-$0), restingHR: 55) }, now: t(11, 12), calendar: cal)
+        XCTAssertEqual(r.grade, .unknown)
+    }
+
     func testTodaysLowBodyCheckIsASignalAndAnAxis() {
         // 잠(평소대로) + 오늘 몸 상태 2 → 두 가지를 재고 신호 하나.
         let r = ConditionTrack.reading(month(hr: nil) { o in
