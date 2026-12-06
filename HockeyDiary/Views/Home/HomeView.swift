@@ -451,16 +451,11 @@ struct HomeView: View {
     private var bodyCard: some View {
         if ConditionPrefs.isOn(.body) {
             Card {
-                HStack {
-                    Label("오늘 몸 상태", icon: "figure.stand").font(.headline).foregroundStyle(Theme.title)
-                    Spacer()
-                    NavigationLink { ConditionView() } label: {
-                        Text("흐름 보기").font(.caption.bold())
-                    }
-                }
+                Label("오늘 몸 상태", icon: "figure.stand").font(.headline).foregroundStyle(Theme.title)
                 BodyCheckRow(value: todayCheck?.value) { v in BodyCheckStore.set(v, context: context) }
                 if let r = conditionReading {
                     // 등급만 한 줄. 이유·자세한 건 컨디션 흐름에서(홈이 길어지지 않게).
+                    // 컨디션 흐름으로 가는 길은 이 줄 하나(제목 옆 "흐름 보기"와 겹쳐 뺐다).
                     NavigationLink { ConditionView() } label: {
                         HStack(spacing: 6) {
                             Text("이번 주 컨디션").font(.subheadline).foregroundStyle(Theme.inkSecondary)
