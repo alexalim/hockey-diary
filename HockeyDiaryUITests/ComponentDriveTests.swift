@@ -734,9 +734,11 @@ final class ComponentDriveTests: XCTestCase {
 
     // MARK: 화면 손질: 가민 안내는 단계로, 루틴 줄에만 고치기, 스크롤한 홈 캡처
 
+    // 테스트 계층: E2E — 설정 › 연결 › Apple 건강에서 가민 안내 단계, 드릴 루틴 줄, 스크롤한 홈을 본다.
     func test_ux_health_steps_and_routine_header() {
         XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")
-        XCTAssertTrue(tapText("Apple 건강"), "설정에 Apple 건강 줄이 없다")
+        // 줄의 이름은 "제목, 설명"이다. 쉼표까지 넣어야 '보이는 칸'의 "Apple 건강을 연결하면…" 안내 글을 집지 않는다(4aa4ace 이후 실패).
+        XCTAssertTrue(tapText("Apple 건강,"), "설정에 Apple 건강 줄이 없다")
         XCTAssertNotNil(find("Garmin Connect 앱 열기"), "가민 안내가 단계로 안 나온다")
         snap("ux-1-health")
         back()

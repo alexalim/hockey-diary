@@ -133,7 +133,8 @@ final class ScreenTourTests: XCTestCase {
 
         // 설정 → Apple 건강
         tab("홈")
-        if tapButton("설정") { if tapText("Apple 건강") { sleep(1); snap("01h-health-connect"); back() }; tapButton("닫기") }
+        // 쉼표까지: 설정 줄 이름은 "제목, 설명"이라 '보이는 칸'의 "Apple 건강을 연결하면…" 안내 글을 집지 않는다.
+        if tapButton("설정") { if tapText("Apple 건강,") { sleep(1); snap("01h-health-connect"); back() }; tapButton("닫기") }
 
         // 성장: 컨디션 흐름
         tab("성장"); for _ in 0..<3 { app.swipeDown() }
