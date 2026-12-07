@@ -602,7 +602,11 @@ final class ComponentDriveTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["tab-홈"].waitForExistence(timeout: 15), "홈 탭이 보여야 한다")
         XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")
-        guard let make = find("기록 백업 파일 만들기") else { XCTFail("설정에 백업 파일 만들기 줄이 없다"); return }
+        guard find("기록 백업 파일 만들기") != nil else { XCTFail("설정에 백업 파일 만들기 줄이 없다"); return }
+        // 줄이 화면 맨 아래에 반쯤 걸린 채 누르면, 그 아래 생기는 저장하기 줄이 화면 밖이라 만들어지지 않는다(List 는 보이는 줄만 만든다).
+        // 저장하기 줄이 들어갈 자리가 남을 때까지 올린 뒤 줄 자체(버튼)를 누른다(12-07 화면 시험 실패).
+        let make = app.buttons["backup-make"]
+        for _ in 0..<4 where make.frame.maxY > barTop - 160 { nudgeUp() }
         snap("backup-1-rows")
         make.tap()
         let saved = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "백업 파일 저장하기")).firstMatch
