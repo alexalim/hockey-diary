@@ -470,11 +470,23 @@ struct HomeView: View {
                     .accessibilityIdentifier("home-condition-grade")
                 }
             }
-            .task(id: "\(checks.count)-\(checks.first?.value ?? 0)-\(sessions.count)-\(journals.count)-\(healthOn)") {
+            .task(id: conditionInputs) {
                 let days = await ConditionLoader.days(sessions: sessions, journals: journals, checks: checks, healthOn: healthOn, cycleOn: false)
                 conditionReading = ConditionTrack.reading(days, now: Date())
             }
         }
+    }
+
+    /// 이번 주 컨디션 등급이 읽는 값. 개수만 보면 기존 기록의 피로도를 고치거나, 컨디션 흐름에서 항목을 끄거나,
+    /// 날짜가 바뀌어도 홈 등급이 낡은 채 컨디션 흐름과 달라진다.
+    private var conditionInputs: Int {
+        var h = Hasher()
+        h.combine(Calendar.current.startOfDay(for: Date()))
+        h.combine(healthOn)
+        for m in [ConditionMetric.sleep, .restingHR, .hrv] { h.combine(ConditionPrefs.isOn(m)) }
+        for s in sessions { h.combine(s.startsAt); h.combine(s.fatigue) }
+        for b in checks { h.combine(b.day); h.combine(b.value) }
+        return h.finalize()
     }
 
     // MARK: - 오늘 카드의 원 3개
