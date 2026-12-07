@@ -171,7 +171,8 @@ public struct BackupRestore {
     public struct Applied {
         /// 백업을 불러왔으면 그 백업의 정보. 되돌리기였으면 nil.
         public let manifest: BackupArchive.Manifest?
-        public let settings: [String: Any]
+        /// 바꿔 넣을 설정. nil 이면 그때 설정을 모른다(예전 빌드가 남긴 한 벌) — 지금 설정을 건드리지 않는다.
+        public let settings: [String: Any]?
         public let isUndo: Bool
     }
 
@@ -266,7 +267,8 @@ public struct BackupRestore {
     }
 
     /// 되돌린 저장소가 안 열릴 때: 다시 맞바꾼다. rollback 처럼 지금 것을 지우면 그게 원래 기록이라 사라진다.
-    public func swapBack() throws { try swapSets() }
+    /// - Parameter settings: 되돌리기 때 받은 `Applied.settings`(그 한 벌과 짝인 설정을 제자리에 둔다).
+    public func swapBack(settings: [String: Any]?) throws { try swapSets() }
 
     private func writeSettings(_ settings: [String: Any], to url: URL) throws {
         let data = try PropertyListSerialization.data(fromPropertyList: settings, format: .binary, options: 0)

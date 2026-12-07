@@ -184,7 +184,7 @@ final class BackupTests: XCTestCase {
         let file = tmp.appendingPathComponent("s.mahada")
         try BackupArchive.pack(directory: src, manifest: manifest(), to: file)
         _ = try r.stage(archive: file, appBuild: 142)
-        XCTAssertEqual(try r.applyPending()?.settings["myNickname"] as? String, "하키왕")
+        XCTAssertEqual(try r.applyPending()?.settings?["myNickname"] as? String, "하키왕")
     }
 
     // MARK: 불러오기 되돌리기 — BeforeRestore 한 벌로 돌아간다(되돌리기도 다시 되돌릴 수 있다)
@@ -204,7 +204,7 @@ final class BackupTests: XCTestCase {
         let undone = try XCTUnwrap(try r.applyPending(currentSettings: ["myNickname": "백업 이름"]))
         XCTAssertTrue(undone.isUndo)
         XCTAssertNil(undone.manifest)
-        XCTAssertEqual(undone.settings["myNickname"] as? String, "지금 이름", "불러오기 전 설정도 돌아온다")
+        XCTAssertEqual(undone.settings?["myNickname"] as? String, "지금 이름", "불러오기 전 설정도 돌아온다")
         XCTAssertEqual(read("default.store", in: dir), "지금 저장소")
         XCTAssertEqual(read("default.store-wal", in: dir), "남은 쓰기 기록", "쓰기 기록까지 같이 돌아와야 마지막 기록이 안 빠진다")
         XCTAssertEqual(read(".default_SUPPORT/_EXTERNAL_DATA/OLD", in: dir), "지금 사진")
@@ -244,11 +244,93 @@ final class BackupTests: XCTestCase {
         _ = try r.stage(archive: try backupFile(), appBuild: 142)
         _ = try r.applyPending()
         try r.stageUndo()
-        _ = try r.applyPending()
-        try r.swapBack()
+        let undone = try XCTUnwrap(try r.applyPending())
+        try r.swapBack(settings: undone.settings)
         XCTAssertEqual(read("default.store", in: dir), "백업 저장소")
         XCTAssertEqual(read("BeforeRestore/default.store", in: dir), "지금 저장소")
         XCTAssertEqual(read("BeforeRestore/default.store-wal", in: dir), "남은 쓰기 기록")
+    }
+
+    /// 불러오기까지 마친 상태: 앱 폴더 = 백업, BeforeRestore = 지금 저장소 + 그때 설정("지금 이름").
+    private func restored() throws -> (BackupRestore, URL) {
+        let (r, dir) = try liveStore()
+        _ = try r.stage(archive: try backupFile(), appBuild: 142)
+        _ = try r.applyPending(currentSettings: ["myNickname": "지금 이름"])
+        return (r, dir)
+    }
+
+    func testUndoOfASetLeftByAnOlderBuildLeavesTheChoicesAlone() throws {
+        // 빌드 146 이전에 불러온 한 벌에는 설정 파일이 없다. 빈 설정으로 되돌리면 첫 화면 답·이름이 모두 지워진다.
+        let (r, dir) = try restored()
+        try fm.removeItem(at: dir.appendingPathComponent("BeforeRestore/settings.plist"))
+        try r.stageUndo()
+        let undone = try XCTUnwrap(try r.applyPending(currentSettings: ["myNickname": "백업 이름"]))
+        XCTAssertEqual(read("default.store", in: dir), "지금 저장소", "기록은 되돌린다")
+        XCTAssertNil(undone.settings, "그때 설정을 모르면 지금 설정을 건드리지 않는다")
+    }
+
+    func testUndoThatFailsHalfwayPutsBothSetsBackItself() throws {
+        // 맞바꾼 뒤 설정 기록이 실패하면 스스로 다시 맞바꾼다. 앱이 rollback 하면 지금 앱 폴더의 원래 기록이 지워진다.
+        let (r, dir) = try restored()
+        let settings = dir.appendingPathComponent("BeforeRestore/settings.plist")
+        try fm.removeItem(at: settings)
+        try fm.createDirectory(at: settings, withIntermediateDirectories: true)   // 그 자리에 쓸 수 없게
+        try r.stageUndo()
+        XCTAssertThrowsError(try r.applyPending(currentSettings: ["myNickname": "백업 이름"]))
+        XCTAssertEqual(read("default.store", in: dir), "백업 저장소", "되돌리기 전 그대로")
+        XCTAssertEqual(read("BeforeRestore/default.store", in: dir), "지금 저장소")
+        XCTAssertEqual(read("BeforeRestore/default.store-wal", in: dir), "남은 쓰기 기록")
+        XCTAssertTrue(r.canUndo, "다시 해 볼 수 있다")
+    }
+
+    func testSwapBackAlsoPutsTheMatchingChoicesBack() throws {
+        // 되돌린 저장소가 안 열려 다시 맞바꾸면, 불러오기 전 기록 옆에 그 기록의 설정이 다시 놓여야 한다.
+        let (r, _) = try restored()
+        try r.stageUndo()
+        let undone = try XCTUnwrap(try r.applyPending(currentSettings: ["myNickname": "백업 이름"]))
+        try r.swapBack(settings: undone.settings)
+        try r.stageUndo()
+        let again = try XCTUnwrap(try r.applyPending(currentSettings: ["myNickname": "백업 이름"]))
+        XCTAssertEqual(again.settings?["myNickname"] as? String, "지금 이름", "백업 쪽 설정과 짝지어지면 원래 이름을 잃는다")
+    }
+
+    func testSwapBackOfASetWithoutChoicesLeavesNoChoicesBeside() throws {
+        let (r, dir) = try restored()
+        try fm.removeItem(at: dir.appendingPathComponent("BeforeRestore/settings.plist"))
+        try r.stageUndo()
+        let undone = try XCTUnwrap(try r.applyPending(currentSettings: ["myNickname": "백업 이름"]))
+        try r.swapBack(settings: undone.settings)
+        XCTAssertFalse(fm.fileExists(atPath: dir.appendingPathComponent("BeforeRestore/settings.plist").path),
+                       "원래 없던 설정 파일이 백업 쪽 설정으로 생기면 안 된다")
+    }
+
+    func testALeftoverSwapFolderIsNeverDeleted() throws {
+        // 맞바꾸던 중 앱이 죽으면 한쪽 기록이 임시 폴더에 남는다. 다음 맞바꾸기가 그 폴더를 지우면 그 기록이 사라진다.
+        let (r, dir) = try restored()
+        try write("남은 기록", "SwapRestore.tmp/default.store", in: dir)
+        try r.stageUndo()
+        XCTAssertThrowsError(try r.applyPending())
+        XCTAssertEqual(read("SwapRestore.tmp/default.store", in: dir), "남은 기록")
+        XCTAssertEqual(read("default.store", in: dir), "백업 저장소")
+        XCTAssertEqual(read("BeforeRestore/default.store", in: dir), "지금 저장소")
+    }
+
+    func testASwapCutOffAtTheLastStepIsFinishedOnTheNextLaunch() throws {
+        // 두 번 옮기기를 마치고 마지막 이름 바꾸기 전에 죽은 경우: 임시 폴더만 있고 BeforeRestore 가 없다. 어느 쪽인지 분명하니 마무리한다.
+        let (r, dir) = try restored()
+        try fm.moveItem(at: dir.appendingPathComponent("BeforeRestore"), to: dir.appendingPathComponent("SwapRestore.tmp"))
+        XCTAssertNil(try r.applyPending())
+        XCTAssertEqual(read("BeforeRestore/default.store", in: dir), "지금 저장소")
+        XCTAssertTrue(r.canUndo)
+        XCTAssertFalse(fm.fileExists(atPath: dir.appendingPathComponent("SwapRestore.tmp").path))
+    }
+
+    func testPickingABrokenFileKeepsTheUndoThatWasBooked() throws {
+        let (r, _) = try restored()
+        try r.stageUndo()
+        try write("백업 아님", "broken.mahada", in: tmp)
+        XCTAssertThrowsError(try r.stage(archive: tmp.appendingPathComponent("broken.mahada"), appBuild: 142))
+        XCTAssertTrue(r.hasPendingUndo, "고른 파일이 잘못돼 실패하면 되돌리기 예약은 그대로")
     }
 
     // MARK: 설정
