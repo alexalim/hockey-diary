@@ -325,6 +325,16 @@ final class BackupTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: dir.appendingPathComponent("SwapRestore.tmp").path))
     }
 
+    func testABrokenBookingChangesNothingAndKeepsTheEarlierSet() throws {
+        // 예약 정보가 망가져 옮기기 전에 실패하면 아무것도 바뀌지 않아야 한다(앱은 이제 rollback 하지 않는다).
+        let (r, dir) = try restored()
+        _ = try r.stage(archive: try backupFile(), appBuild: 142)
+        try write("망가짐", "PendingRestore/manifest.json", in: dir)
+        XCTAssertThrowsError(try r.applyPending())
+        XCTAssertEqual(read("default.store", in: dir), "백업 저장소")
+        XCTAssertEqual(read("BeforeRestore/default.store", in: dir), "지금 저장소")
+    }
+
     func testPickingABrokenFileKeepsTheUndoThatWasBooked() throws {
         let (r, _) = try restored()
         try r.stageUndo()

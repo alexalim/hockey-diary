@@ -27,19 +27,27 @@ struct HockeyDiaryApp: App {
         if !inMemory {
             // 지금 설정을 불러오기 전 기록 옆에 남긴다(되돌리면 이 설정이 돌아온다).
             let now = Bundle.main.bundleIdentifier.flatMap { defaults.persistentDomain(forName: $0) } ?? [:]
+            let undoing = restore.hasPendingUndo
             do { restored = try restore.applyPending(currentSettings: BackupSettings.portable(now)) } catch {
-                try? restore.rollback()
+                // applyPending 은 실패하면 스스로 제자리로 돌려놓는다. 여기서 rollback 하면 안 된다: 지금 앱 폴더 것을
+                // 지우는데, 되돌리는 중이거나 옮기기 전에 실패했으면 그게 원래 기록이다.
                 StoreHealth.shared.restoreFailed = true
+                StoreHealth.shared.undoFailed = undoing
             }
         }
         do {
             container = try AppSchema.container(inMemory: inMemory)
             if let restored {
-                let picked = BackupSettings.portable(restored.settings)
-                for (k, v) in picked { defaults.set(v, forKey: k) }
+                // 설정을 모르면(예전 빌드가 남긴 한 벌) 지금 설정을 그대로 둔다. 빈 설정으로 지우면 첫 화면 답까지 사라진다.
+                if let settings = restored.settings {
+                    let picked = BackupSettings.portable(settings)
+                    for (k, v) in picked { defaults.set(v, forKey: k) }
+                    if restored.isUndo {
+                        // 되돌리기는 그때 설정 그대로: 그때 없던 값은 지운다(백업에서 온 이름 등이 남지 않게).
+                        for k in BackupSettings.portableKeys where picked[k] == nil { defaults.removeObject(forKey: k) }
+                    }
+                }
                 if restored.isUndo {
-                    // 되돌리기는 그때 설정 그대로: 그때 없던 값은 지운다(백업에서 온 이름 등이 남지 않게).
-                    for k in BackupSettings.portableKeys where picked[k] == nil { defaults.removeObject(forKey: k) }
                     StoreHealth.shared.restoreUndone = true
                 } else {
                     StoreHealth.shared.restoredFrom = restored.manifest?.createdAt
@@ -49,7 +57,7 @@ struct HockeyDiaryApp: App {
             // 바꿔 넣은 백업이 안 열리면 빈 임시 저장소로 띄우지 않고 원래 기록으로 되돌린다.
             // 되돌리기였으면 지우지 않고 다시 맞바꾼다(지금 것이 원래 기록이라 rollback 하면 사라진다).
             var putBack = false
-            if let r = restored { putBack = (try? (r.isUndo ? restore.swapBack() : restore.rollback())) != nil }
+            if let r = restored { putBack = (try? (r.isUndo ? restore.swapBack(settings: r.settings) : restore.rollback())) != nil }
             if putBack, let back = try? AppSchema.container() {
                 container = back
                 StoreHealth.shared.restoreFailed = true

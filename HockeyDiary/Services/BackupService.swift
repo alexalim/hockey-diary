@@ -133,6 +133,7 @@ enum BackupService {
         case .newerFormat?, .newerApp?: return "더 새 버전의 마하다로 만든 백업이에요. 앱을 업데이트한 뒤 불러와 주세요."
         case .badPath?: return "알 수 없는 내용이 들어 있어 불러오지 않았어요."
         case .nothingToUndo?: return "되돌릴 불러오기 전 기록이 없어요."
+        case .interruptedSwap?: return "지난번 되돌리기가 중간에 멈췄어요. 기록은 지우지 않고 그대로 두었어요."
         case nil: return (error as? LocalizedError)?.errorDescription ?? "백업 파일을 다루지 못했어요."
         }
     }
