@@ -19,11 +19,15 @@ final class ScoreboardStore {
         }
     }
 
-    /// 앱을 켤 때 부른다. 앱이 꺼진 사이 잠금 화면에 남은 점수 카드를 다시 붙잡는다.
+    /// 앱을 켜거나 다시 열 때 부른다. 앱이 꺼진 사이 잠금 화면에 남은 점수 카드를 다시 붙잡는다.
     /// 이어 갈 점수판이 있으면 첫 카드를 이어 쓰고 나머지는 내린다. 없으면 모두 내린다(옛 점수로 멈춘 카드가 남았다).
-    func reconcileActivities() {
+    /// 시작하고 4시간이 지난 점수판은 카드만 내린다. 끝내기를 잊은 카드에 워치가 설치 창을 계속 띄웠다(12-08).
+    /// 점수판 자체는 지우지 않는다(끝내기 전 경기 기록을 잃는다). 다시 점수를 바꾸면 그때 카드가 다시 뜬다.
+    func reconcileActivities(now: Date = Date()) {
         var live = Activity<ScoreActivityAttributes>.activities
-        if current != nil, activity == nil, !live.isEmpty { activity = live.removeFirst() }
+        let keep = current.map { !LiveCard.isStale(startedAt: $0.startedAt, now: now) } ?? false
+        if !keep { activity = nil }
+        if keep, activity == nil, !live.isEmpty { activity = live.removeFirst() }
         for a in live where a.id != activity?.id { Task { await a.end(nil, dismissalPolicy: .immediate) } }
     }
 
@@ -67,12 +71,12 @@ final class ScoreboardStore {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let attrs = ScoreActivityAttributes(teamName: b.teamName.isEmpty ? "우리" : b.teamName,
                                             opponent: b.opponent.isEmpty ? "상대" : b.opponent, startedAt: b.startedAt)
-        activity = try? Activity.request(attributes: attrs, content: .init(state: state(b), staleDate: nil), pushType: nil)
+        activity = try? Activity.request(attributes: attrs, content: .init(state: state(b), staleDate: LiveCard.staleDate(startedAt: b.startedAt)), pushType: nil)
     }
 
     private func updateActivity(_ b: Scoreboard) {
         guard let activity else { return }
-        let s = state(b)
-        Task { await activity.update(.init(state: s, staleDate: nil)) }
+        let s = state(b), stale = LiveCard.staleDate(startedAt: b.startedAt)
+        Task { await activity.update(.init(state: s, staleDate: stale)) }
     }
 }

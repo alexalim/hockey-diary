@@ -180,7 +180,8 @@ struct RootView: View {
         // 달 배지는 퀘스트·사물함을 안 열어도 앱을 켤 때·앞으로 올 때 준다(안 열고 달을 넘기면 지난달 배지를 놓쳤다).
         .task { await TeamReminder.reschedule(context); await RecordReminderService.reschedule(context); WidgetBridge.refresh(context); QuestStore.awardBadges(context) }
         // 알림함은 운동 판정(nudge.refresh)과 배지 주기 뒤에 채운다(그 결과를 쓴다).
-        .onChange(of: scenePhase) { _, p in if p == .active { QuestStore.awardBadges(context); Task { await TeamReminder.reschedule(context); await RecordReminderService.reschedule(context); await nudge.refresh(); await InboxStore.sync(context, pending: nudge.pending) }; WidgetBridge.refresh(context) } }
+        // 다시 열 때도 남은 실시간 카드를 정리한다(앱 시작 때만 하면 백그라운드에서 돌아온 앱은 안 거친다).
+        .onChange(of: scenePhase) { _, p in if p == .active { ScoreboardStore.shared.reconcileActivities(); RoutineActivity.shared.endOrphans(); QuestStore.awardBadges(context); Task { await TeamReminder.reschedule(context); await RecordReminderService.reschedule(context); await nudge.refresh(); await InboxStore.sync(context, pending: nudge.pending) }; WidgetBridge.refresh(context) } }
         // 기록 시트를 닫으면 위젯 숫자를 바로 맞춘다. 오늘 기록을 남겼으면 오늘 밤 기록 알림도 지운다(다시 짠다).
         .onChange(of: newEntry == nil) { _, closed in if closed { WidgetBridge.refresh(context); nudge.recheck(); Task { await RecordReminderService.reschedule(context) } } }
         // 기록 알림(팀 일정 끝)을 누르면 그 일정으로 채운 기록 화면을 연다.
