@@ -33,7 +33,7 @@ enum RecordPrefs {
         let m = resolved(defaults)
         let what: String
         switch m {
-        case .simple: what = "핵심만 짧게 적습니다."
+        case .simple: what = "핵심만 짧게 적고, 홈에는 자주 쓰는 카드만 보입니다."
         case .detailed: what = "모든 항목을 처음부터 펼칩니다."
         case .normal, .auto: what = "기본 항목만 보이고, 나머지는 '더 적기'로 펼칩니다."
         }

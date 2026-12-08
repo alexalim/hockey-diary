@@ -92,12 +92,23 @@ struct HomeView: View {
                     if useMode.shows(.hockeyEntries) { PeriodReviewPromptCard() }
                 }
                 if !sessions.isEmpty { levelCard }
-                ForEach(visibleBlocks.filter(showsBlock)) { b in block(b) }
-                Button { showingEdit = true } label: {
-                    Label("홈 꾸미기", icon: "slider.horizontal.3").font(.footnote.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: Theme.touch)
+                // 간단 홈: 홈 꾸미기 카드(퀘스트·목표·피드백·연마·팀·최근 기록)를 빼고, 어디서 바꾸는지 한 줄로 알린다.
+                if simpleHome {
+                    Button { showingSettings = true } label: {
+                        Text("기록 방식이 '간단'이라 자주 쓰는 카드만 보여요. 설정 › 기록 방식에서 바꿀 수 있어요.")
+                            .font(.footnote).foregroundStyle(Theme.inkSecondary).multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity, minHeight: Theme.touch)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home-simple-note")
+                } else {
+                    ForEach(visibleBlocks.filter(showsBlock)) { b in block(b) }
+                    Button { showingEdit = true } label: {
+                        Label("홈 꾸미기", icon: "slider.horizontal.3").font(.footnote.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: Theme.touch)
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Theme.accent)
                 }
-                .buttonStyle(.plain).foregroundStyle(Theme.accent)
             }
             .padding(.horizontal, Theme.screenPadding).padding(.vertical, 12)
         }
@@ -296,6 +307,11 @@ struct HomeView: View {
     /// 처음 한 번 묻는다: 하키 실력(초급·중급·고급) · 하키 배워 보고 싶어요 · 일기·컨디션으로 쓸래요.
     /// 실력을 고르면 기록 입력 방식이 거기에 맞춰지고, 나머지 둘은 쓰는 방식(UseMode)을 바꾼다. 설정에서 언제든 바꾼다.
     @AppStorage(RecordPrefs.levelKey) private var levelRaw = ""
+    @AppStorage(RecordPrefs.modeKey) private var modeRaw = RecordMode.auto.rawValue
+    /// 기록 방식이 '간단'(레벨에 맞춤이면 초급)이면 홈도 간단히.
+    private var simpleHome: Bool {
+        RecordMode.isSimpleHome(RecordMode(rawValue: modeRaw) ?? .auto, level: PlayerLevel(rawValue: levelRaw))
+    }
     /// 하키 시작한 해(0이면 안 정함).
     @AppStorage(HockeyStart.yearKey) private var startYear = 0
     @ViewBuilder
@@ -304,7 +320,7 @@ struct HomeView: View {
             Card {
                 CardHeader(title: "마하다를 어떻게 쓸까요?", systemImage: "person.crop.circle.badge.questionmark")
                 Text("하키를 하고 있다면 실력을 골라 주세요").font(.subheadline.bold()).foregroundStyle(Theme.title)
-                Text("레벨에 따라 입력 칸이 간단해지거나 자세해져요. 구력은 참고만 하세요. 나중에 설정에서 바꿀 수 있어요.")
+                Text("레벨에 따라 입력 칸과 홈 카드가 간단해지거나 자세해져요. 구력은 참고만 하세요. 나중에 설정에서 바꿀 수 있어요.")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                 // 레벨이 4개라 한 줄이면 글자가 잘린다. 두 칸씩 놓는다.
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {

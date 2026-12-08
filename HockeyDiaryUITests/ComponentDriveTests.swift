@@ -884,6 +884,25 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["수업 기록"].waitForExistence(timeout: 5), "설정을 다녀오니 기록 화면이 닫혔다")
     }
 
+    // MARK: 간단 홈: 기록 방식이 '간단'이면 홈 꾸미기 카드가 빠지고, 어디서 바꾸는지 알려 준다
+
+    // 테스트 계층: E2E — 홈 카드가 너무 많았다(12-08). 보통이면 퀘스트가 보이고, '간단'으로 띄우면 퀘스트 대신
+    // 안내 한 줄이 보이며 바로 기록하기·몸 상태는 남는다. 안내를 누르면 설정이 열린다.
+    func test_simple_record_mode_simplifies_home() {
+        XCTAssertNotNil(find("이달의 퀘스트"), "보통 홈에 퀘스트가 없다")
+        relaunch(with: "-record.mode", "simple")
+        for _ in 0..<3 { app.swipeDown() }
+        XCTAssertNotNil(find("바로 기록하기", swipes: 2), "간단 홈에 바로 기록하기가 없다")
+        let note = app.buttons["home-simple-note"]
+        for _ in 0..<8 where !(note.exists && note.isHittable) { nudgeUp() }
+        XCTAssertTrue(note.exists, "간단 홈에 기록 방식 안내가 없다")
+        XCTAssertNil(find("이달의 퀘스트", swipes: 0), "간단 홈인데 퀘스트가 보인다")
+        XCTAssertFalse(app.buttons["홈 꾸미기"].exists, "간단 홈인데 홈 꾸미기가 남아 있다")
+        snap("home-simple")
+        note.tap()
+        XCTAssertTrue(app.navigationBars["설정"].waitForExistence(timeout: 5), "안내를 눌러도 설정이 안 열린다")
+    }
+
     // MARK: 저장할 수 없을 때 저장을 누르면 이유가 뜬다(예전엔 회색 버튼이라 눌러도 반응이 없었다)
 
     func test_save_explains_why_it_cannot_save() {
