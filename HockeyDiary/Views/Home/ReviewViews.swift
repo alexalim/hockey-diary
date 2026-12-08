@@ -8,6 +8,8 @@ struct PeriodReviewPromptCard: View {
     @Query(sort: \Session.startsAt, order: .reverse) private var sessions: [Session]
     @Query private var reviews: [PeriodReview]
     @State private var writing: PeriodReviewRule.Due?
+    /// 간단 홈 요약판에선 한 줄 배너로(카드가 한 화면을 넘겼다, 12-08). 쓰기·건너뛰기는 같다.
+    var compact = false
 
     private var due: PeriodReviewRule.Due? {
         PeriodReviewRule.due(now: Date(), sessionDates: sessions.map(\.startsAt),
@@ -15,7 +17,35 @@ struct PeriodReviewPromptCard: View {
     }
 
     var body: some View {
-        if let due {
+        if let due, compact {
+            let facts = ReviewFacts(due: due, sessions: sessions)
+            HStack(spacing: 8) {
+                Button { writing = due } label: {
+                    HStack(spacing: 8) {
+                        AppIcon("arrow.counterclockwise.circle").foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("\(PeriodReviewRule.title(due)) 돌아보기").font(.subheadline.bold()).foregroundStyle(Theme.title).lineLimit(1)
+                            Text(facts.line).font(.caption2).foregroundStyle(Theme.inkSecondary)
+                        }
+                        Spacer(minLength: 0)
+                        AppIcon("chevron.right").font(.caption).foregroundStyle(Theme.inkSecondary)
+                    }
+                    .frame(minHeight: Theme.touch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Button("건너뛰기") {
+                    context.insert(PeriodReview(due: due, text: "", skipped: true))
+                    context.saveOrReport()
+                }
+                .font(.footnote.weight(.semibold)).buttonStyle(.bordered)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 4)
+            .background(Theme.mintSoft, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("review-prompt")
+            .sheet(item: $writing) { d in NavigationStack { PeriodReviewWriteView(due: d) } }
+        } else if let due {
             let facts = ReviewFacts(due: due, sessions: sessions)
             Card(tint: Theme.mintSoft) {
                 CardHeader(title: "\(PeriodReviewRule.title(due)) 돌아보기", systemImage: "arrow.counterclockwise.circle")

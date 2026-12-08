@@ -30,6 +30,13 @@ final class ScreenTourTests: XCTestCase {
             app.launch()
             XCTAssertTrue(app.buttons["tab-홈"].waitForExistence(timeout: 15), "홈 탭이 보여야 한다")
             sleep(2)
+            if mode == "simple" {
+                // 한 화면 요약판: 예시 데이터(다음 경기·돌아보기 알림이 있는 주)에서도 스크롤 없이 바로 기록하기까지 보여야 한다.
+                let quick = app.buttons.matching(NSPredicate(format: "label CONTAINS '드릴 시작'")).firstMatch
+                let barTop = app.buttons["tab-홈"].frame.minY - 4
+                XCTAssertTrue(quick.exists, "간단 요약판에 바로 기록하기가 없다")
+                XCTAssertLessThanOrEqual(quick.frame.maxY, barTop, "예시 데이터에서 바로 기록하기가 첫 화면 밖이다")
+            }
             for i in 0..<8 { snap("H-\(mode)-\(i)"); app.swipeUp(); sleep(1) }
             app.launchArguments.removeLast(4)
         }

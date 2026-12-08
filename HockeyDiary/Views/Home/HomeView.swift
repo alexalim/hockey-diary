@@ -156,6 +156,8 @@ struct HomeView: View {
         if health.restoredFrom != nil || health.restoreFailed || health.restoreUndone { restoreNotice }
         if useMode.shows(.teams) { shortcutRow }
         alertBanner
+        // 끝난 주·달에 기록이 있고 아직 안 돌아봤을 때만 한 줄로 뜬다.
+        PeriodReviewPromptCard(compact: true)
         // 레벨을 안 정하고 '간단'을 고른 경우에만 나온다(레벨에 맞춤이면 레벨이 있어야 간단이 된다).
         levelCard
         HStack(alignment: .top, spacing: 10) {
@@ -166,8 +168,6 @@ struct HomeView: View {
         bodyCard
         SectionHeader(title: "바로 기록하기")
         quickButtons
-        // 끝난 주·달에 기록이 있고 아직 안 돌아봤을 때만 보인다.
-        PeriodReviewPromptCard()
     }
 
     /// 날짜와 인사 한 줄. 오른쪽 알약은 지금 레벨·간단 보기를 알리고 누르면 설정에서 바꾼다.
