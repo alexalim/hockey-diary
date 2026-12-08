@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import HockeyCore
 
 /// 새 기록 저장 직후 화면: 저장됐다는 확인 → 이번 기록 요약 → 새 개인 기록 → 공유.
@@ -10,6 +11,7 @@ struct SessionSavedView: View {
 
     @State private var shareImage: Image?
     @State private var popped = false
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         ScrollView {
@@ -37,7 +39,13 @@ struct SessionSavedView: View {
                 }
                 .padding(.top, 12)
                 .accessibilityElement(children: .combine)
-                .onAppear { popped = true }
+                .onAppear {
+                    popped = true
+                    // 기록이 쌓인 사람에게만 별점을 부탁한다(규칙은 AppRating). 색종이 축하가 끝난 뒤에 띄운다.
+                    if AppRater.noteSavedSession() {
+                        Task { try? await Task.sleep(for: .seconds(1.5)); requestReview() }
+                    }
+                }
 
                 SessionShareCard(session: session, bests: bests, shotCount: shotCount)
                     .frame(maxWidth: 360)
