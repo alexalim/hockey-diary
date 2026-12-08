@@ -169,33 +169,62 @@ struct HomeView: View {
         quickButtons
     }
 
-    /// 날짜와 인사 한 줄. 오른쪽 알약은 지금 레벨·간단 보기를 알리고 누르면 설정에서 바꾼다.
+    /// 날짜·레벨과 인사 한 줄. 오른쪽은 간단·보통 전환.
     private var compactHeader: some View {
         let badge = LevelHome.badge(level: PlayerLevel(rawValue: levelRaw), startYear: startYear == 0 ? nil : startYear)
-        let pillText = [badge, "간단 보기"].compactMap { $0 }.joined(separator: " · ")
         return HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(Date().formatted(.dateTime.weekday(.wide).month().day()))
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkSecondary)
+                HStack(spacing: 6) {
+                    Text(Date().formatted(.dateTime.weekday(.wide).month().day()))
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkSecondary)
+                    // 레벨은 누르면 설정에서 바꾼다.
+                    if let badge {
+                        Button { showingSettings = true } label: {
+                            HStack(spacing: 2) {
+                                Text(badge).font(.system(size: 12, weight: .bold))
+                                AppIcon("chevron.right").font(.system(size: 9, weight: .bold))
+                            }
+                            .foregroundStyle(Theme.accentText)
+                            .frame(minHeight: 24)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("실력 \(badge), 설정에서 바꾸기")
+                        .accessibilityIdentifier("home-level-badge")
+                    }
+                }
                 Text(nickname.isEmpty ? greetingTitle : "\(nickname) 님, \(greetingTitle)")
                     .font(.title3.bold()).foregroundStyle(Theme.title).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
-            Button { showingSettings = true } label: {
-                HStack(spacing: 4) {
-                    Text(pillText).font(.footnote.bold()).lineLimit(1)
-                    AppIcon("chevron.right").font(.caption2)
-                }
-                .foregroundStyle(Theme.accentText)
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Theme.cobaltSoft, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(pillText), 설정에서 바꾸기")
-            .accessibilityIdentifier("home-simple-note")
+            viewSwitch
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 4)
+    }
+
+    /// 홈에서 바로 바꾸는 간단·보통(12-08: 설정 속에 있으면 못 찾는다). 기록 방식과 같은 값이라 입력 칸도 같이 바뀐다.
+    /// '자세히'를 쓰던 사람이 '보통'을 눌러도 이미 간단이 아니면 그대로 둔다.
+    private var viewSwitch: some View {
+        HStack(spacing: 0) {
+            switchSegment("간단", on: simpleHome, id: "home-view-simple") { modeRaw = RecordMode.simple.rawValue }
+            switchSegment("보통", on: !simpleHome, id: "home-view-normal") { modeRaw = RecordMode.normal.rawValue }
+        }
+        .padding(2)
+        .background(Theme.cobaltSoft, in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("홈 보기")
+    }
+
+    private func switchSegment(_ title: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button { if !on { withAnimation(.snappy) { action() } } } label: {
+            Text(title).font(.footnote.bold())
+                .foregroundStyle(on ? .white : Theme.accentText)
+                .padding(.horizontal, 12).frame(minHeight: 32)
+                .background(on ? Theme.cobalt : .clear, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
 
     /// 끝난 주·달 돌아보기가 지금 떠야 하는지(PeriodReviewPromptCard와 같은 규칙).
@@ -410,6 +439,8 @@ struct HomeView: View {
             Text(greetingDetail)
                 .font(.system(size: 14)).foregroundStyle(Theme.inkSecondary)
             // 레벨·구력. 누르면 설정에서 바꾼다(레벨이 홈을 바꾸니 지금 무엇인지 보여야 한다).
+            // 오른쪽은 간단·보통 전환(하키 일기만 간단 요약판이 있다).
+            HStack(alignment: .center, spacing: 8) {
             if useMode.shows(.hockeyEntries), !intro,
                let badge = LevelHome.badge(level: PlayerLevel(rawValue: levelRaw), startYear: startYear == 0 ? nil : startYear) {
                 Button { showingSettings = true } label: {
@@ -426,6 +457,9 @@ struct HomeView: View {
                 .padding(.top, 4)
                 .accessibilityLabel("실력 \(badge), 설정에서 바꾸기")
                 .accessibilityIdentifier("home-level-badge")
+            }
+            Spacer(minLength: 0)
+            if useMode == .hockey && !intro { viewSwitch }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

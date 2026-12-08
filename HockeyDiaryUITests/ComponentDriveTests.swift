@@ -886,15 +886,19 @@ final class ComponentDriveTests: XCTestCase {
 
     // MARK: 간단 홈: 기록 방식이 '간단'이면 홈 꾸미기 카드가 빠지고, 어디서 바꾸는지 알려 준다
 
-    // 테스트 계층: E2E — 홈 카드가 너무 많았다(12-08). 보통이면 퀘스트가 보이고, '간단'(레벨 중급)으로 띄우면
-    // 한 화면 요약판: 스크롤 없이 바로 기록하기·몸 상태·이번 주 하키가 하단 탭 막대 위에 다 보이고, 퀘스트·홈 꾸미기는 없다.
-    // 위 알약을 누르면 설정이 열린다.
+    // 테스트 계층: E2E — 홈 카드가 너무 많았다(12-08). 보통 홈 위 '간단'을 누르면 그 자리에서 한 화면 요약판이 된다:
+    // 스크롤 없이 바로 기록하기·몸 상태·이번 주 하키가 하단 탭 막대 위에 다 보이고, 퀘스트·홈 꾸미기는 없다.
+    // '보통'을 누르면 원래 홈으로 돌아온다(설정에 들어가지 않고 홈에서 바꾼다).
     func test_simple_record_mode_simplifies_home() {
+        // -record.mode 실행 인자는 저장값보다 앞서 읽혀 탭으로 못 바꾼다. 중급의 기본(레벨에 맞춤 = 보통)에서 시작한다.
+        relaunch(with: "-player.level", "growing")
         XCTAssertNotNil(find("이달의 퀘스트"), "보통 홈에 퀘스트가 없다")
-        relaunch(with: "-player.level", "growing", "-record.mode", "simple")
-        sleep(2)
+        for _ in 0..<4 { app.swipeDown() }
+        let simple = app.buttons["home-view-simple"]
+        XCTAssertTrue(simple.waitForExistence(timeout: 5), "보통 홈 위에 간단 전환이 없다")
+        simple.tap(); sleep(2)
         let week = app.buttons["dash-week"]
-        XCTAssertTrue(week.waitForExistence(timeout: 5), "간단 요약판에 이번 주 하키 타일이 없다")
+        XCTAssertTrue(week.waitForExistence(timeout: 5), "간단을 눌러도 요약판이 안 된다")
         // 스크롤하지 않고 본다: 맨 아래 바로 기록하기 버튼까지 하단 탭 막대 위에 있어야 한 화면이다.
         let quick = app.buttons.matching(NSPredicate(format: "label CONTAINS '드릴 시작'")).firstMatch
         XCTAssertTrue(quick.exists, "간단 요약판에 바로 기록하기가 없다")
@@ -904,10 +908,11 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertNil(find("중급 추천", swipes: 0), "간단 요약판에 레벨 추천 카드가 남아 있다")
         XCTAssertFalse(app.buttons["홈 꾸미기"].exists, "간단 홈인데 홈 꾸미기가 남아 있다")
         snap("home-simple")
-        let pill = app.buttons["home-simple-note"]
-        XCTAssertTrue(pill.exists && pill.label.contains("간단 보기"), "요약판에 간단 보기 알약이 없다")
-        pill.tap()
-        XCTAssertTrue(app.navigationBars["설정"].waitForExistence(timeout: 5), "알약을 눌러도 설정이 안 열린다")
+        let normal = app.buttons["home-view-normal"]
+        XCTAssertTrue(normal.exists, "요약판에 보통 전환이 없다")
+        normal.tap(); sleep(2)
+        XCTAssertFalse(app.buttons["dash-week"].exists, "보통을 눌러도 요약판 그대로다")
+        XCTAssertNotNil(find("이달의 퀘스트"), "보통으로 돌아왔는데 퀘스트가 없다")
     }
 
     // MARK: 저장할 수 없을 때 저장을 누르면 이유가 뜬다(예전엔 회색 버튼이라 눌러도 반응이 없었다)
@@ -1699,9 +1704,9 @@ final class ComponentDriveTests: XCTestCase {
         // 초급은 기록 방식 '레벨에 맞춤'이 간단이라 홈이 한 화면 요약판이 된다(12-08). 레벨은 위 알약에 보이고,
         // 레벨 추천 카드는 요약판에 없다(훈련 탭에 있다). 바로 기록하기 순서는 레벨을 따른다.
         onboard("초급")
-        let pill = app.buttons["home-simple-note"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 5), "초급 홈이 간단 요약판이 아니다")
-        XCTAssertTrue(pill.label.contains("초급"), "요약판 알약에 레벨이 없다: \(pill.label)")
+        XCTAssertTrue(app.buttons["dash-week"].waitForExistence(timeout: 5), "초급 홈이 간단 요약판이 아니다")
+        let starterBadge = app.buttons["home-level-badge"]
+        XCTAssertTrue(starterBadge.exists && starterBadge.label.contains("초급"), "요약판에 레벨 표시가 없다")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS '점수판'")).firstMatch.exists, "초급인데 점수판이 앞에 있다")
         XCTAssertNil(find("초급 추천", swipes: 0), "간단 요약판에 레벨 추천 카드가 남아 있다")
         snap("level-home-starter")
