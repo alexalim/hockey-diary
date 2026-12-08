@@ -894,7 +894,8 @@ final class ComponentDriveTests: XCTestCase {
         for _ in 0..<3 { app.swipeDown() }
         XCTAssertNotNil(find("바로 기록하기", swipes: 2), "간단 홈에 바로 기록하기가 없다")
         let note = app.buttons["home-simple-note"]
-        for _ in 0..<8 where !(note.exists && note.isHittable) { nudgeUp() }
+        // 맨 아래 줄이라 하단 탭 막대 뒤에 반쯤 걸린다. 막대 윗선 위로 올라올 때까지 올린다(걸린 채 누르면 막대가 받는다).
+        for _ in 0..<8 where !(note.exists && note.isHittable && note.frame.maxY <= barTop) { nudgeUp() }
         XCTAssertTrue(note.exists, "간단 홈에 기록 방식 안내가 없다")
         XCTAssertNil(find("이달의 퀘스트", swipes: 0), "간단 홈인데 퀘스트가 보인다")
         XCTAssertFalse(app.buttons["홈 꾸미기"].exists, "간단 홈인데 홈 꾸미기가 남아 있다")
