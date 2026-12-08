@@ -22,15 +22,16 @@ final class ScreenTourTests: XCTestCase {
     }
 
     /// 같은 예시 데이터로 기록 방식 '보통'(지금 홈)과 '간단'(간단 홈)의 홈을 위에서 아래까지 찍어 비교한다(12-08).
+    /// 예시 데이터엔 실력 레벨이 없어 양쪽 다 실력 질문 카드가 화면 한 장을 차지했다. 레벨을 정해 실제 사용자 홈처럼 찍는다.
     func test_homeSimpleVsFull() {
         for mode in ["normal", "simple"] {
             app.terminate()
-            app.launchArguments += ["-record.mode", mode]
+            app.launchArguments += ["-player.level", "growing", "-record.mode", mode]
             app.launch()
             XCTAssertTrue(app.buttons["tab-홈"].waitForExistence(timeout: 15), "홈 탭이 보여야 한다")
             sleep(2)
             for i in 0..<8 { snap("H-\(mode)-\(i)"); app.swipeUp(); sleep(1) }
-            app.launchArguments.removeLast(2)
+            app.launchArguments.removeLast(4)
         }
     }
 
