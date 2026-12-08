@@ -185,7 +185,6 @@ struct HomeView: View {
                                 AppIcon("chevron.right").font(.system(size: 9, weight: .bold))
                             }
                             .foregroundStyle(Theme.accentText)
-                            .frame(minHeight: 24)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("실력 \(badge), 설정에서 바꾸기")
@@ -199,7 +198,6 @@ struct HomeView: View {
             viewSwitch
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
     }
 
     /// 홈에서 바로 바꾸는 간단·보통(12-08: 설정 속에 있으면 못 찾는다). 기록 방식과 같은 값이라 입력 칸도 같이 바뀐다.
