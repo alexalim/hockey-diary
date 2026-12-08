@@ -17,7 +17,7 @@ on:
 jobs:
   screens:
     runs-on: macos-26
-    timeout-minutes: 120  # 전체 63개가 약 97분(12-03 실측) — 90분에 끊겼다
+    timeout-minutes: 150  # 전체 63개가 약 97분(12-03 실측) — 90분에 끊겼다. 68개는 120분에 마지막 test_tour(약 28분) 도중 끊겼다(12-07)
     env:
       TEAM_ID: ""
       PROFILE_NAME: ""
@@ -60,7 +60,7 @@ jobs:
             "${flags[@]}" \
             -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
             CODE_SIGNING_ALLOWED=NO \
-            | tee test.log | grep -E "error:|Test Case|failed|TEST (SUCCEEDED|FAILED)" || true
+            | tee test.log | grep --line-buffered -E "error:|Test Case|failed|TEST (SUCCEEDED|FAILED)" || true
           # 고른 테스트가 하나라도 안 돌았으면 실패로 남긴다. 이름 오타는 0개 실행으로 초록이 됐다(11-30 실제로 그랬다).
           missing=""
           for t in ${only//,/ }; do
