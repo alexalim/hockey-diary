@@ -54,6 +54,12 @@ public enum RecordMode: String, CaseIterable, Codable, Sendable {
         mode == .auto ? (level?.defaultMode ?? .normal) : mode
     }
 
+    /// 홈을 간단히 보는지. 실제 방식이 '간단'이면(레벨에 맞춤이면 초급) 홈 꾸미기 카드(퀘스트·목표·피드백·연마·팀·최근 기록)를
+    /// 빼고 자주 쓰는 카드만 둔다. 홈에 카드가 너무 많았다(12-08). 홈 설정을 따로 두지 않고 기록 방식 하나로 정한다.
+    public static func isSimpleHome(_ mode: RecordMode, level: PlayerLevel?) -> Bool {
+        false
+    }
+
     /// 편집기가 쓰는 설정 묶음. auto는 보통으로 본다(호출 쪽에서 먼저 resolve할 것).
     public var preset: RecordPreset {
         switch self {
