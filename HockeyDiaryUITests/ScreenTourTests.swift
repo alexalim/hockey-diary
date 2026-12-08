@@ -21,6 +21,19 @@ final class ScreenTourTests: XCTestCase {
         app.launch()
     }
 
+    /// 같은 예시 데이터로 기록 방식 '보통'(지금 홈)과 '간단'(간단 홈)의 홈을 위에서 아래까지 찍어 비교한다(12-08).
+    func test_homeSimpleVsFull() {
+        for mode in ["normal", "simple"] {
+            app.terminate()
+            app.launchArguments += ["-record.mode", mode]
+            app.launch()
+            XCTAssertTrue(app.buttons["tab-홈"].waitForExistence(timeout: 15), "홈 탭이 보여야 한다")
+            sleep(2)
+            for i in 0..<8 { snap("H-\(mode)-\(i)"); app.swipeUp(); sleep(1) }
+            app.launchArguments.removeLast(2)
+        }
+    }
+
     /// 기록이 하나도 없을 때 일곱 탭과 훈련 세 갈래, 컨디션, (+) 메뉴가 어떻게 보이는지 남긴다.
     func test_emptyTour() {
         XCTAssertTrue(app.buttons["tab-홈"].waitForExistence(timeout: 15), "홈 탭이 보여야 한다")
