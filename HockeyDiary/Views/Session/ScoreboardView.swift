@@ -26,7 +26,6 @@ struct ScoreboardView: View {
     /// 기본은 가로(벤치에서 옆으로 들고 보는 점수판). '세로로'를 누르면 그 선택을 기억한다.
     @AppStorage("scoreboard.landscape") private var landscape = true
     @State private var confirmingFinish = false
-    @State private var confirmingDiscard = false
 
     var body: some View {
         Group {
@@ -46,12 +45,6 @@ struct ScoreboardView: View {
                     Button { withAnimation { landscape = true } } label: { AppIcon("rectangle.landscape.rotate") }
                         .accessibilityLabel("가로로 보기")
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button("이 경기 버리기", role: .destructive) { confirmingDiscard = true }
-                    } label: { AppIcon("ellipsis.circle") }
-                    .accessibilityLabel("더 보기")
-                }
             }
         }
         .onAppear(perform: prefill)
@@ -61,11 +54,10 @@ struct ScoreboardView: View {
         .confirmationDialog("경기를 끝내고 기록할까요?", isPresented: $confirmingFinish, titleVisibility: .visible) {
             // 아래 버튼과 이름이 같으면 무엇을 눌렀는지 헷갈린다(시험도 아래 버튼을 다시 눌렀다).
             Button("네, 끝내기") { finish() }
+            // 기록 없이 끝내는 길은 여기 하나. 위 막대 메뉴에만 있을 땐 가로(기본) 화면에서 닿지 않아,
+            // 끝내지 못한 점수판 카드가 잠금 화면·워치에 계속 남았다(12-08).
+            Button("기록하지 않고 끝내기", role: .destructive) { store.finish(); dismiss() }
             Button("계속하기", role: .cancel) {}
-        }
-        .confirmationDialog("이 경기 점수를 버릴까요? 기록은 남지 않아요.", isPresented: $confirmingDiscard, titleVisibility: .visible) {
-            Button("버리기", role: .destructive) { store.finish(); dismiss() }
-            Button("취소", role: .cancel) {}
         }
     }
 

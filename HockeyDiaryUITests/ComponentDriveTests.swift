@@ -997,6 +997,27 @@ final class ComponentDriveTests: XCTestCase {
         snap("score-2-review")
     }
 
+    // MARK: 경기 점수판: 기본 가로 화면에서도 기록하지 않고 끝낼 수 있다
+
+    // 테스트 계층: E2E — 버리기가 위 막대 메뉴에만 있어 가로(기본) 화면에선 닿지 않았다. 끝내지 못한 점수판 카드가
+    // 잠금 화면·워치에 계속 남았다(12-08). 끝내기 확인 창에서 '기록하지 않고 끝내기'로 진행 중 점수판이 사라져야 한다.
+    func test_scoreboard_end_without_record_from_landscape() {
+        XCTAssertTrue(newRecord("경기 점수판"))
+        guard let opp = formField("상대 팀") else { XCTFail("상대 팀 칸이 없다"); return }
+        opp.tap(); opp.typeText("베어스")
+        XCTAssertTrue(tapButton("경기 시작"), "경기 시작 버튼이 없다")
+        let us = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '우리 '")).firstMatch
+        XCTAssertTrue(us.waitForExistence(timeout: 5), "우리 점수 칸이 없다")
+        XCTAssertTrue(app.buttons["세로로 보기"].exists, "기본이 가로 점수판이 아니다")
+        XCTAssertTrue(tapButton("끝내고 기록하기"), "가로 점수판에 끝내기 버튼이 없다")
+        let skip = app.buttons["기록하지 않고 끝내기"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 3), "끝내기 확인 창에 기록하지 않고 끝내기가 없다")
+        snap("score-end-without-record")
+        skip.tap(); sleep(1)
+        XCTAssertTrue(newRecord("경기 점수판"), "기록하지 않고 끝냈는데 진행 중 점수판이 남았다")
+        XCTAssertNotNil(formField("상대 팀"), "새 점수판 시작 화면이 아니다")
+    }
+
     /// 점수판을 시작해 우리 골을 n번(모두 '다른 사람') 넣고 끝내기까지. 경기 리뷰가 열린 상태로 돌아온다.
     private func playScoreboard(kind: String? = nil, goals: Int) {
         XCTAssertTrue(newRecord("경기 점수판"))
