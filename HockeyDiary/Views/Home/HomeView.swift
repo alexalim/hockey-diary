@@ -59,59 +59,12 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                greetingHeader
-                    .toolbar { BarAction(icon: "gearshape.fill", label: "설정") { showingSettings = true } }
-                if health.openFailed || health.lastSaveFailed { storeWarning }
-                if health.restoredFrom != nil || health.restoreFailed || health.restoreUndone { restoreNotice }
-                // 매일 여는 화면이라 '다음 경기 → 오늘 할 일 → 바로 기록'을 먼저 둔다. 한 번만 묻는 실력 질문은 아래로.
-                // 팀·뭐할까는 하단 탭에서 빠져 여기로 왔다. 다른 카드(다음 경기·운동·오늘 할 일)에 밀려 첫 화면 밖으로
-                // 내려가면 '없어졌다'고 느낀다(빌드 80 실기기). 그래서 인사말 바로 아래 맨 위에 둔다.
-                if useMode.shows(.teams) { shortcutRow }
-                // 워치·가민이 잰 운동이 아직 기록에 없으면 묻는다(알림을 놓친 경우에도 보이게).
-                // 쓰는 방식 질문보다 위에 둔다. 질문 카드가 커져(모드 선택) 이 카드가 첫 화면 밖으로 밀렸다.
-                unloggedWorkoutCard
-                // 처음 온 사람(기록 없음)에겐 실력 질문을 먼저. 아래에 두면 퀘스트·몸 상태에 밀려 안 보였다.
-                if sessions.isEmpty { levelCard }
-                // 입문 전: 0회·60분 퀘스트·연마 같은 '이미 타는 사람' 카드 대신 첫 빙판까지 할 일.
-                if intro { FirstIceCard { openFirstIce($0) } }
-                if useMode.shows(.nextGame) { nextGameHero }
-                // 데일리 기록: 하키 안내(경기·목표) 대신 오늘 일기 카드.
-                if useMode.shows(.hockeyEntries) { promptCard } else { journalCard }
-                if !intro && useMode.shows(.hockeyQuickStart) {
-                    SectionHeader(title: "바로 기록하기")
-                    quickButtons
-                    if let focus = LevelHome.focus(PlayerLevel(rawValue: levelRaw)) {
-                        LevelFocusCard(focus: focus, sessions: sessions)
-                    }
-                }
-                if !intro {
-                    bodyCard
-                    // '이번 주 하키'는 빙판 횟수라 데일리 기록에선 일기·몸 상태 주간 목표로 바꾼다.
-                    if useMode.shows(.hockeyQuests) { weekCard } else { dailyQuestCard }
-                    // 끝난 주·달에 기록이 있고 아직 안 돌아봤을 때만 보인다(평소엔 자리를 차지하지 않는다).
-                    if useMode.shows(.hockeyEntries) { PeriodReviewPromptCard() }
-                }
-                if !sessions.isEmpty { levelCard }
-                // 간단 홈: 홈 꾸미기 카드(퀘스트·목표·피드백·연마·팀·최근 기록)를 빼고, 어디서 바꾸는지 한 줄로 알린다.
-                if simpleHome {
-                    Button { showingSettings = true } label: {
-                        Text("기록 방식이 '간단'이라 자주 쓰는 카드만 보여요. 설정 › 기록 방식에서 바꿀 수 있어요.")
-                            .font(.footnote).foregroundStyle(Theme.inkSecondary).multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity, minHeight: Theme.touch)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("home-simple-note")
-                } else {
-                    ForEach(visibleBlocks.filter(showsBlock)) { b in block(b) }
-                    Button { showingEdit = true } label: {
-                        Label("홈 꾸미기", icon: "slider.horizontal.3").font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: Theme.touch)
-                    }
-                    .buttonStyle(.plain).foregroundStyle(Theme.accent)
-                }
+                if dashboard { dashboardContent } else { fullContent }
             }
             .padding(.horizontal, Theme.screenPadding).padding(.vertical, 12)
         }
+        // 설정 버튼은 두 홈(요약판·전체) 모두에 있어야 해서 인사말이 아니라 바깥에 단다.
+        .toolbar { BarAction(icon: "gearshape.fill", label: "설정") { showingSettings = true } }
         .screenBackground()
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingSettings) { NavigationStack { SettingsView() } }
@@ -134,6 +87,220 @@ struct HomeView: View {
         .task(id: scenePhase) {
             if scenePhase == .active { nudgeDenied = await NotificationAuth.deniedNote(current: nudgeDenied, toggleOn: nudgeNotify) }
         }
+    }
+
+    /// 보통·자세히 홈(카드 전부). 데일리 기록·입문 전의 간단 홈도 여기서 홈 꾸미기 카드만 뺀다.
+    @ViewBuilder
+    private var fullContent: some View {
+        greetingHeader
+        if health.openFailed || health.lastSaveFailed { storeWarning }
+        if health.restoredFrom != nil || health.restoreFailed || health.restoreUndone { restoreNotice }
+        // 매일 여는 화면이라 '다음 경기 → 오늘 할 일 → 바로 기록'을 먼저 둔다. 한 번만 묻는 실력 질문은 아래로.
+        // 팀·뭐할까는 하단 탭에서 빠져 여기로 왔다. 다른 카드(다음 경기·운동·오늘 할 일)에 밀려 첫 화면 밖으로
+        // 내려가면 '없어졌다'고 느낀다(빌드 80 실기기). 그래서 인사말 바로 아래 맨 위에 둔다.
+        if useMode.shows(.teams) { shortcutRow }
+        // 워치·가민이 잰 운동이 아직 기록에 없으면 묻는다(알림을 놓친 경우에도 보이게).
+        // 쓰는 방식 질문보다 위에 둔다. 질문 카드가 커져(모드 선택) 이 카드가 첫 화면 밖으로 밀렸다.
+        unloggedWorkoutCard
+        // 처음 온 사람(기록 없음)에겐 실력 질문을 먼저. 아래에 두면 퀘스트·몸 상태에 밀려 안 보였다.
+        if sessions.isEmpty { levelCard }
+        // 입문 전: 0회·60분 퀘스트·연마 같은 '이미 타는 사람' 카드 대신 첫 빙판까지 할 일.
+        if intro { FirstIceCard { openFirstIce($0) } }
+        if useMode.shows(.nextGame) { nextGameHero }
+        // 데일리 기록: 하키 안내(경기·목표) 대신 오늘 일기 카드.
+        if useMode.shows(.hockeyEntries) { promptCard } else { journalCard }
+        if !intro && useMode.shows(.hockeyQuickStart) {
+            SectionHeader(title: "바로 기록하기")
+            quickButtons
+            if let focus = LevelHome.focus(PlayerLevel(rawValue: levelRaw)) {
+                LevelFocusCard(focus: focus, sessions: sessions)
+            }
+        }
+        if !intro {
+            bodyCard
+            // '이번 주 하키'는 빙판 횟수라 데일리 기록에선 일기·몸 상태 주간 목표로 바꾼다.
+            if useMode.shows(.hockeyQuests) { weekCard } else { dailyQuestCard }
+            // 끝난 주·달에 기록이 있고 아직 안 돌아봤을 때만 보인다(평소엔 자리를 차지하지 않는다).
+            if useMode.shows(.hockeyEntries) { PeriodReviewPromptCard() }
+        }
+        if !sessions.isEmpty { levelCard }
+        // 간단 홈: 홈 꾸미기 카드(퀘스트·목표·피드백·연마·팀·최근 기록)를 빼고, 어디서 바꾸는지 한 줄로 알린다.
+        if simpleHome {
+            Button { showingSettings = true } label: {
+                Text("기록 방식이 '간단'이라 자주 쓰는 카드만 보여요. 설정 › 기록 방식에서 바꿀 수 있어요.")
+                    .font(.footnote).foregroundStyle(Theme.inkSecondary).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: Theme.touch)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home-simple-note")
+        } else {
+            ForEach(visibleBlocks.filter(showsBlock)) { b in block(b) }
+            Button { showingEdit = true } label: {
+                Label("홈 꾸미기", icon: "slider.horizontal.3").font(.footnote.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: Theme.touch)
+            }
+            .buttonStyle(.plain).foregroundStyle(Theme.accent)
+        }
+    }
+
+    // MARK: - 간단 홈: 한 화면 요약판
+
+    /// 하키 일기의 간단 홈은 스크롤 없이 한 화면에 보이는 요약판(12-08). 자세한 건 눌러서 들어간다.
+    /// 데일리 기록·입문 전은 홈 모양이 달라 전체 홈에서 카드만 줄인다.
+    private var dashboard: Bool { simpleHome && useMode == .hockey && !intro }
+
+    @ViewBuilder
+    private var dashboardContent: some View {
+        compactHeader
+        if health.openFailed || health.lastSaveFailed { storeWarning }
+        if health.restoredFrom != nil || health.restoreFailed || health.restoreUndone { restoreNotice }
+        if useMode.shows(.teams) { shortcutRow }
+        alertBanner
+        // 레벨을 안 정하고 '간단'을 고른 경우에만 나온다(레벨에 맞춤이면 레벨이 있어야 간단이 된다).
+        levelCard
+        HStack(alignment: .top, spacing: 10) {
+            nextGameTile
+            weekTile
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        bodyCard
+        SectionHeader(title: "바로 기록하기")
+        quickButtons
+        // 끝난 주·달에 기록이 있고 아직 안 돌아봤을 때만 보인다.
+        PeriodReviewPromptCard()
+    }
+
+    /// 날짜와 인사 한 줄. 오른쪽 알약은 지금 레벨·간단 보기를 알리고 누르면 설정에서 바꾼다.
+    private var compactHeader: some View {
+        let badge = LevelHome.badge(level: PlayerLevel(rawValue: levelRaw), startYear: startYear == 0 ? nil : startYear)
+        let pillText = [badge, "간단 보기"].compactMap { $0 }.joined(separator: " · ")
+        return HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Date().formatted(.dateTime.weekday(.wide).month().day()))
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.inkSecondary)
+                Text(nickname.isEmpty ? greetingTitle : "\(nickname) 님, \(greetingTitle)")
+                    .font(.title3.bold()).foregroundStyle(Theme.title).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+            Button { showingSettings = true } label: {
+                HStack(spacing: 4) {
+                    Text(pillText).font(.footnote.bold()).lineLimit(1)
+                    AppIcon("chevron.right").font(.caption2)
+                }
+                .foregroundStyle(Theme.accentText)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Theme.cobaltSoft, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(pillText), 설정에서 바꾸기")
+            .accessibilityIdentifier("home-simple-note")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
+    }
+
+    /// 그때만 뜨는 알림(기록 안 된 운동·지금 할 일)을 한 줄로. 여럿이면 첫 번째만 보이고 나머지는 개수로.
+    @ViewBuilder
+    private var alertBanner: some View {
+        let p = prompt
+        if let w = nudge.pending.first {
+            let asHockey = useMode.shows(.workoutAsHockey)
+            banner(icon: "applewatch.radiowaves.left.and.right",
+                   text: asHockey ? "\(w.activityName), 기록할까요?" : "\(w.dayWord) 운동, 일기에 남길까요?",
+                   more: nudge.pending.count - 1 + (p == nil ? 0 : 1),
+                   action: { newEntry = asHockey ? .workout(w) : .journal(w.start) },
+                   secondary: ("넘기기", { withAnimation { nudge.skip(w) } }))
+        } else if let p {
+            switch p {
+            case .resting:
+                banner(icon: "moon.zzz.fill", text: "쉬는 중이에요", more: 0, action: nil,
+                       secondary: ("끝내기", { restJSON = RestPrefs.toggled(restJSON) }))
+            case .logEvent(let title):
+                banner(icon: "pencil.and.list.clipboard", text: "\(title) 끝났죠? 바로 남겨요", more: 0) {
+                    let kind = teamEvents.first { $0.title == title && $0.sessionID == nil }.flatMap { ActivityType(rawValue: $0.kindRaw) } ?? .regularGame
+                    newEntry = .session(kind)
+                }
+            case .beforeEvent(let title, let at):
+                banner(icon: "calendar.badge.clock", text: "오늘 \(at.formatted(date: .omitted, time: .shortened)) \(title)", more: 0, action: nil)
+            case .morningGoal(let goal):
+                banner(icon: "target", text: "오늘 해볼 거: \(goal)", more: 0, action: nil)
+            case .eveningJournal:
+                banner(icon: "book.fill", text: "오늘 어땠어요? 한 줄 남겨요", more: 0) { newEntry = .journal(Date()) }
+            }
+        }
+    }
+
+    private func banner(icon: String, text: String, more: Int, action: (() -> Void)?,
+                        secondary: (String, () -> Void)? = nil) -> some View {
+        HStack(spacing: 8) {
+            Button { action?() } label: {
+                HStack(spacing: 8) {
+                    AppIcon(icon).foregroundStyle(Theme.neonPink)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(text).font(.subheadline.bold()).foregroundStyle(Theme.title).lineLimit(2)
+                        if more > 0 { Text("알림 \(more)개 더").font(.caption2).foregroundStyle(Theme.inkSecondary) }
+                    }
+                    Spacer(minLength: 0)
+                    if action != nil { AppIcon("chevron.right").font(.caption).foregroundStyle(Theme.inkSecondary) }
+                }
+                .frame(minHeight: Theme.touch)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(action == nil)
+            if let secondary {
+                Button(secondary.0, action: secondary.1).font(.footnote.weight(.semibold)).buttonStyle(.bordered)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 4)
+        .background(Theme.neonPink.opacity(0.12), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dash-alert")
+    }
+
+    /// 다음 경기 타일. 일정이 없으면 비우고 '이번 주 하키'가 가로를 다 쓴다.
+    @ViewBuilder
+    private var nextGameTile: some View {
+        if let next = teamEvents.first(where: { $0.at >= Calendar.current.startOfDay(for: Date()) }),
+           let team = teams.first(where: { $0.id == next.teamID }) {
+            NavigationLink { TeamEventView(event: next, team: team) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("다음 경기").font(.caption.bold()).foregroundStyle(.white.opacity(0.85))
+                    Text(next.at.formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated).hour().minute()))
+                        .font(.caption).foregroundStyle(.white.opacity(0.9))
+                    Text(next.matchTitle(teamName: team.name))
+                        .font(.subheadline.bold()).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Theme.heroGradient, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("dash-next-game")
+        }
+    }
+
+    /// 이번 주 하키 타일. 누르면 성장 탭에서 자세히 본다.
+    private var weekTile: some View {
+        let goal = 2
+        return Button { jumper?.go(.tab(.growth)) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("이번 주 하키", icon: "target").font(.subheadline.bold()).foregroundStyle(Theme.title)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(weekCount)").font(.system(size: 28, weight: .bold)).foregroundStyle(Theme.title)
+                    Text("/ \(goal)회").font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                }
+                ProgressView(value: Double(min(weekCount, goal)), total: Double(goal))
+                    .tint(weekCount >= goal ? Theme.success : Theme.cobalt)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("dash-week")
     }
 
     /// 홈 꾸미기 블록 중 지금 보일 것. 입문 전엔 '이미 타는 사람' 카드(퀘스트·연마)를, 데일리 기록엔 하키 카드를 뺀다.
