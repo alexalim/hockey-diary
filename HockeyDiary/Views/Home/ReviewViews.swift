@@ -10,6 +10,8 @@ struct PeriodReviewPromptCard: View {
     @State private var writing: PeriodReviewRule.Due?
     /// 간단 홈 요약판에선 한 줄 배너로(카드가 한 화면을 넘겼다, 12-08). 쓰기·건너뛰기는 같다.
     var compact = false
+    /// 한 줄 배너 밑에 '알림 N개 더'로 보일 다른 알림 수.
+    var more = 0
 
     private var due: PeriodReviewRule.Due? {
         PeriodReviewRule.due(now: Date(), sessionDates: sessions.map(\.startsAt),
@@ -25,7 +27,7 @@ struct PeriodReviewPromptCard: View {
                         AppIcon("arrow.counterclockwise.circle").foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(PeriodReviewRule.title(due)) 돌아보기").font(.subheadline.bold()).foregroundStyle(Theme.title).lineLimit(1)
-                            Text(facts.line).font(.caption2).foregroundStyle(Theme.inkSecondary)
+                            Text(more > 0 ? "\(facts.line) · 알림 \(more)개 더" : facts.line).font(.caption2).foregroundStyle(Theme.inkSecondary)
                         }
                         Spacer(minLength: 0)
                         AppIcon("chevron.right").font(.caption).foregroundStyle(Theme.inkSecondary)

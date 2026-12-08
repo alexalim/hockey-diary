@@ -15,6 +15,7 @@ struct HomeView: View {
     @Query(sort: \TeamEvent.at) private var teamEvents: [TeamEvent]
     @Query private var teams: [Team]
     @Query(sort: \BodyCheck.day, order: .reverse) private var checks: [BodyCheck]
+    @Query private var periodReviews: [PeriodReview]
     @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
     /// 이번 주 컨디션 등급(컨디션 흐름과 같은 규칙·같은 값).
     @State private var conditionReading: ConditionReading?
@@ -156,8 +157,6 @@ struct HomeView: View {
         if health.restoredFrom != nil || health.restoreFailed || health.restoreUndone { restoreNotice }
         if useMode.shows(.teams) { shortcutRow }
         alertBanner
-        // 끝난 주·달에 기록이 있고 아직 안 돌아봤을 때만 한 줄로 뜬다.
-        PeriodReviewPromptCard(compact: true)
         // 레벨을 안 정하고 '간단'을 고른 경우에만 나온다(레벨에 맞춤이면 레벨이 있어야 간단이 된다).
         levelCard
         HStack(alignment: .top, spacing: 10) {
@@ -199,17 +198,27 @@ struct HomeView: View {
         .padding(.top, 4)
     }
 
-    /// 그때만 뜨는 알림(기록 안 된 운동·지금 할 일)을 한 줄로. 여럿이면 첫 번째만 보이고 나머지는 개수로.
+    /// 끝난 주·달 돌아보기가 지금 떠야 하는지(PeriodReviewPromptCard와 같은 규칙).
+    private var reviewDue: Bool {
+        PeriodReviewRule.due(now: Date(), sessionDates: sessions.map(\.startsAt),
+                             reviewed: periodReviews.map { (kind: $0.kind, start: $0.start) }) != nil
+    }
+
+    /// 그때만 뜨는 알림(기록 안 된 운동 → 돌아보기 → 지금 할 일)을 한 줄 하나로. 여럿이면 첫 번째만 보이고 나머지는 개수로.
+    /// 배너 두 줄이 같이 뜨면 바로 기록하기가 첫 화면 밖으로 밀렸다(예시 데이터, 12-08).
     @ViewBuilder
     private var alertBanner: some View {
         let p = prompt
+        let review = reviewDue
         if let w = nudge.pending.first {
             let asHockey = useMode.shows(.workoutAsHockey)
             banner(icon: "applewatch.radiowaves.left.and.right",
                    text: asHockey ? "\(w.activityName), 기록할까요?" : "\(w.dayWord) 운동, 일기에 남길까요?",
-                   more: nudge.pending.count - 1 + (p == nil ? 0 : 1),
+                   more: nudge.pending.count - 1 + (review ? 1 : 0) + (p == nil ? 0 : 1),
                    action: { newEntry = asHockey ? .workout(w) : .journal(w.start) },
                    secondary: ("넘기기", { withAnimation { nudge.skip(w) } }))
+        } else if review {
+            PeriodReviewPromptCard(compact: true, more: p == nil ? 0 : 1)
         } else if let p {
             switch p {
             case .resting:
