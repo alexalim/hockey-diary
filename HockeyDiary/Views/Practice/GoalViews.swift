@@ -11,10 +11,11 @@ struct GoalPlanCard: View {
     @State private var confirmingStop = false
 
     var body: some View {
-        Card {
+        // 노란 카드: 드릴 갈래에서 히어로(민트)·루틴(흰)·아카데미 사이 색을 나눈다(12-09).
+        Card(tint: Theme.warningSoft) {
             if let g = GoalStore.active(goals) {
                 let p = GoalStore.progress(g, sessions: sessions)
-                CardHeader(title: "목표", systemImage: "flag.checkered", trailing: "\(g.deadline.formatted(.dateTime.month().day()))까지")
+                CardHeader(title: "목표", systemImage: "flag.checkered", trailing: "\(g.deadline.formatted(.dateTime.month().day()))까지", iconColor: Theme.warning)
                 Text(g.title).font(.title3.bold()).foregroundStyle(Theme.title)
                 ProgressView(value: p.fraction).tint(p.status == .behind ? Theme.warning : Theme.neonPink)
                     .accessibilityHidden(true)
@@ -34,7 +35,7 @@ struct GoalPlanCard: View {
                     Button("계속하기", role: .cancel) {}
                 } message: { Text("체크한 기록은 그대로 남아요.") }
             } else {
-                CardHeader(title: "목표", systemImage: "flag.checkered")
+                CardHeader(title: "목표", systemImage: "flag.checkered", iconColor: Theme.warning)
                 Text("잴 수 있게 정하면 이뤘는지 보여요. 예: '엣지 연습 10분'을 3주 안에 9번.")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                 Button { creating = true } label: {

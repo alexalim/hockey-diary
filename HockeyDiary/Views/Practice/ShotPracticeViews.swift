@@ -17,8 +17,8 @@ struct ShotPracticeCard: View {
         let monthStart = cal.dateInterval(of: .month, for: Date())?.start ?? Date()
         let week = ShotPractice.summary(entries, since: weekStart)
         let month = ShotPractice.summary(entries, since: monthStart)
-        Card {
-            CardHeader(title: "슛 개수", systemImage: "target", trailing: month.total == 0 ? nil : "이번 달 \(month.total)개")
+        Card(tint: Theme.achievementSoft) {
+            CardHeader(title: "슛 개수", systemImage: "target", trailing: month.total == 0 ? nil : "이번 달 \(month.total)개", iconColor: Theme.accentText)
             if month.total == 0 {
                 Text("집이나 비시즌에 쏜 슛을 종류별로 세어 둬요. 몇 개 쐈는지가 쌓이면 손목이 달라져요.")
                     .font(.subheadline).foregroundStyle(Theme.inkSecondary)
@@ -33,7 +33,7 @@ struct ShotPracticeCard: View {
             Button { logging = true } label: {
                 Label("오늘 쏜 슛 적기", icon: "plus").frame(maxWidth: .infinity, minHeight: Theme.touch)
             }
-            .buttonStyle(CobaltButtonStyle())
+            .buttonStyle(CobaltButtonStyle(color: Theme.gameInk))
             .accessibilityIdentifier("shot-practice-log")
         }
         .sheet(isPresented: $logging) { NavigationStack { ShotPracticeLogView() } }

@@ -59,7 +59,7 @@ struct PracticeBranch: View {
     private var thisMonth: [Session] { mine.filter { Calendar.current.isDate($0.startsAt, equalTo: Date(), toGranularity: .month) } }
 
     var body: some View {
-        Card(tint: Theme.cobalt) {
+        HeroCard(gradient: Theme.heroGradient) {
             Text("연습").font(.system(size: 12, weight: .semibold)).tracking(0.6).foregroundStyle(.white.opacity(0.75))
             Text("이번 달 연습 \(thisMonth.count)회").font(.title3.bold()).foregroundStyle(.white)
             Text(thisMonth.isEmpty ? "이번 달 첫 연습을 남겨 보세요." : "\(TrainingText.hours(thisMonth.map(\.minutes).reduce(0, +))) 탔어요.")
@@ -70,14 +70,14 @@ struct PracticeBranch: View {
             }
         }
         if let goal = sessions.first(where: { !$0.nextGoal.isEmpty })?.nextGoal {
-            Card {
-                CardHeader(title: "다음 목표", systemImage: "target")
+            Card(tint: Theme.mintSoft) {
+                CardHeader(title: "다음 목표", systemImage: "target", iconColor: Theme.mintText)
                 Text(goal).font(.subheadline.bold()).foregroundStyle(Theme.title)
                 Text("지난 수업에서 적은 목표예요. 드릴로 이어서 다듬어 보세요.").font(.caption).foregroundStyle(Theme.inkSecondary)
                 Button { jumper?.go(.training(.drill)) } label: {
                     Label("드릴로 가기", icon: "figure.hockey").font(.subheadline.bold())
                 }
-                .buttonStyle(.bordered).tint(Theme.accent).buttonBorderShape(.capsule)
+                .buttonStyle(.bordered).tint(Theme.mint).buttonBorderShape(.capsule)
             }
         }
         SectionHeader(title: "최근 연습")
@@ -97,18 +97,18 @@ struct GameBranch: View {
 
     var body: some View {
         let goals = thisYear.compactMap(\.goals).reduce(0, +), assists = thisYear.compactMap(\.assists).reduce(0, +)
-        Card(tint: Theme.cobalt) {
+        HeroCard(gradient: Theme.gameGradient) {
             Text("경기").font(.system(size: 12, weight: .semibold)).tracking(0.6).foregroundStyle(.white.opacity(0.75))
             Text("올해 경기 \(thisYear.count)회").font(.title3.bold()).foregroundStyle(.white)
             Text(thisYear.isEmpty ? "첫 경기 리뷰를 남기면 골과 어시스트가 여기 쌓여요." : "골 \(goals) · 어시스트 \(assists)")
                 .font(.subheadline).foregroundStyle(.white.opacity(0.85))
             HStack(spacing: 8) {
-                HeroButton(title: "정규게임 리뷰", systemImage: "trophy.fill") { newEntry = .session(.regularGame) }
-                HeroButton(title: "미니게임 리뷰", systemImage: "figure.hockey") { newEntry = .session(.miniGame) }
+                HeroButton(title: "정규게임 리뷰", systemImage: "trophy.fill", ink: Theme.gameInk) { newEntry = .session(.regularGame) }
+                HeroButton(title: "미니게임 리뷰", systemImage: "figure.hockey", ink: Theme.gameInk) { newEntry = .session(.miniGame) }
             }
         }
-        Card {
-            CardHeader(title: "다음 경기", systemImage: "calendar.badge.clock")
+        Card(tint: Theme.warningSoft) {
+            CardHeader(title: "다음 경기", systemImage: "calendar.badge.clock", iconColor: Theme.warning)
             if let next = teamEvents.first(where: { $0.at >= Calendar.current.startOfDay(for: Date()) }),
                let team = teams.first(where: { $0.id == next.teamID }) {
                 NavigationLink { TeamEventView(event: next, team: team) } label: {
@@ -132,22 +132,36 @@ struct GameBranch: View {
             NavigationLink { TeamView() } label: {
                 Label("팀 일정 전체", icon: "person.3.fill").frame(maxWidth: .infinity, minHeight: Theme.touch)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.bordered).tint(Theme.warning)
         }
         SectionHeader(title: "최근 경기")
         RecentSessions(sessions: Array(games.prefix(6)), empty: "아직 경기 기록이 없어요. 위에서 리뷰를 남겨 보세요.")
     }
 }
 
-/// 히어로 카드 안의 흰 버튼(두 개 나란히).
+/// 훈련 갈래 맨 위 카드. 갈래마다 다른 그라데이션(연습 코발트 · 경기 분홍 · 드릴 민트).
+struct HeroCard<Content: View>: View {
+    var gradient: LinearGradient
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(gradient, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+    }
+}
+
+/// 히어로 카드 안의 흰 버튼(두 개 나란히). 글씨는 그 카드 색.
 struct HeroButton: View {
     var title: String
     var systemImage: String
+    var ink: Color = Theme.cobalt
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label(title, icon: systemImage).font(.subheadline.bold()).foregroundStyle(Theme.cobalt)
+            Label(title, icon: systemImage).font(.subheadline.bold()).foregroundStyle(ink)
                 .frame(maxWidth: .infinity, minHeight: Theme.touch)
                 .background(.white, in: RoundedRectangle(cornerRadius: Theme.buttonCorner, style: .continuous))
         }

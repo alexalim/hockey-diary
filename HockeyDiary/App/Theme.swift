@@ -71,6 +71,13 @@ enum Theme {
 
     // MARK: 그라데이션 — 히어로 카드(다음 경기·오늘의 집중·저장 완료·시즌 리포트)는 전부 이 하나를 쓴다.
     static let heroGradient = LinearGradient(colors: [cobalt, deepNavy], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// 훈련 탭 갈래 색(12-09: 세 갈래 히어로가 전부 같은 코발트라 단조로웠다). 연습=코발트, 경기=분홍, 드릴=민트.
+    /// 흰 글씨가 올라가니 밝은 쪽도 4.5:1 이상인 진한 색으로 시작한다.
+    static let gameGradient = LinearGradient(colors: [Color(hex: 0xC21B68), Color(hex: 0x7A1046)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// 흰 버튼 위 글씨(갈래 색의 진한 쪽).
+    static let gameInk = Color(hex: 0xC21B68)
+    static let drillInk = Color(hex: 0x0A6F6A)
+    static let drillGradient = LinearGradient(colors: [Color(hex: 0x0A7F7A), Color(hex: 0x0B4A57)], startPoint: .topLeading, endPoint: .bottomTrailing)
     /// 성장 막대: 위는 밝은 코발트, 아래는 코발트(컨셉 시안의 막대).
     static let barGradient = LinearGradient(colors: [Color(light: 0x7AA7FF, dark: 0x9BBCFF), cobalt], startPoint: .top, endPoint: .bottom)
 
@@ -191,10 +198,12 @@ struct CardHeader: View {
     var title: String
     var systemImage: String
     var trailing: String? = nil
+    /// 아이콘만 색을 입힌다(없으면 제목과 같은 색).
+    var iconColor: Color? = nil
 
     var body: some View {
         HStack {
-            Label(title, icon: systemImage)
+            Label { Text(title) } icon: { AppIcon(systemImage).foregroundStyle(iconColor ?? Theme.title) }
                 .font(.headline)
                 .foregroundStyle(Theme.title)
             Spacer()
@@ -317,12 +326,14 @@ struct PinkButtonStyle: ButtonStyle {
 
 /// 코발트 주요 버튼(저장·시작 같은 기본 행동).
 struct CobaltButtonStyle: ButtonStyle {
+    /// 기본은 코발트. 카드 색에 맞춰 바꿀 수 있다(흰 글씨가 읽히는 진한 색만).
+    var color: Color = Theme.cobalt
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: Theme.touch)
-            .background(configuration.isPressed ? Theme.cobaltPressed : Theme.cobalt,
+            .background(configuration.isPressed ? color.opacity(0.8) : color,
                         in: RoundedRectangle(cornerRadius: Theme.buttonCorner, style: .continuous))
     }
 }

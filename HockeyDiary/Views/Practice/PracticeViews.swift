@@ -64,8 +64,8 @@ struct DrillSection: View {
             }
             SectionHeader(title: "하키 아카데미")
             AcademyGrid { pickingDrill = true }
-            Card {
-                CardHeader(title: "드릴 하나만", systemImage: "figure.hockey")
+            Card(tint: Theme.cobaltSoft) {
+                CardHeader(title: "드릴 하나만", systemImage: "figure.hockey", iconColor: Theme.accent)
                 Text("루틴 없이 지금 하고 싶은 드릴만 골라서 해요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
                 Button { pickingDrill = true } label: {
                     Label("드릴 고르기", icon: "magnifyingglass").frame(maxWidth: .infinity, minHeight: Theme.touch)
@@ -98,14 +98,14 @@ struct DrillSection: View {
     private var focusCard: some View {
         let goal = sessions.first { !$0.nextGoal.isEmpty }?.nextGoal
         let first = routines.first { !$0.items.isEmpty }
-        Card(tint: Theme.cobalt) {
+        HeroCard(gradient: Theme.drillGradient) {
             Text("오늘 할 것").font(.system(size: 12, weight: .semibold)).tracking(0.6).foregroundStyle(.white.opacity(0.75))
             Text(goal ?? "오늘은 뭘 다듬을까요?").font(.title3.bold()).foregroundStyle(.white)
             Text(goal == nil ? "수업 기록에 '다음 목표'를 적어 두면 다음 연습 때 그 목표가 먼저 보여요." : "지난 수업에서 정한 목표, 오늘 드릴로 이어 가요.")
                 .font(.subheadline).foregroundStyle(.white.opacity(0.85))
             if let first {
                 Button { running = RoutineRun(routine: first) } label: {
-                    Text("오늘 훈련 시작").font(.headline).foregroundStyle(Theme.cobalt)
+                    Text("오늘 훈련 시작").font(.headline).foregroundStyle(Theme.drillInk)
                         .frame(maxWidth: .infinity, minHeight: Theme.touch)
                         .background(.white, in: RoundedRectangle(cornerRadius: Theme.buttonCorner, style: .continuous))
                 }
