@@ -286,6 +286,59 @@ func minutesText(_ minutes: Int) -> String {
     return m == 0 ? "\(h)시간" : "\(h)시간 \(m)분"
 }
 
+/// 시간 길이 고르기: 줄을 누르면 시간·분 휠이 펼쳐진다(시작 시각 DatePicker와 같은 모양). 1분~6시간.
+struct DurationWheelRow: View {
+    let title: String
+    @Binding var minutes: Int
+    @State private var open = false
+    static let maxMinutes = 360
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { open.toggle() }
+            } label: {
+                HStack {
+                    Text(title).foregroundStyle(Theme.title)
+                    Spacer()
+                    Text(minutesText(minutes))
+                        .foregroundStyle(open ? Theme.accent : Theme.title)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Theme.cobaltSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(title) \(minutesText(minutes))")
+            .accessibilityHint("눌러서 시간과 분을 돌려 골라요")
+            .accessibilityIdentifier("duration-\(title)")
+            if open {
+                HStack(spacing: 0) {
+                    Picker("시간", selection: hours) {
+                        ForEach(0...(Self.maxMinutes / 60), id: \.self) { Text("\($0)시간").tag($0) }
+                    }
+                    Picker("분", selection: mins) {
+                        ForEach(0..<60, id: \.self) { Text("\($0)분").tag($0) }
+                    }
+                }
+                .pickerStyle(.wheel)
+                .frame(height: 150)
+                .accessibilityIdentifier("duration-wheel-\(title)")
+            }
+        }
+    }
+
+    private var hours: Binding<Int> {
+        Binding(get: { minutes / 60 }, set: { clamp($0 * 60 + minutes % 60) })
+    }
+
+    private var mins: Binding<Int> {
+        Binding(get: { minutes % 60 }, set: { clamp(minutes / 60 * 60 + $0) })
+    }
+
+    private func clamp(_ v: Int) { minutes = min(max(v, 1), Self.maxMinutes) }
+}
+
 /// 큰 카드 버튼 선택지 하나. 그림은 아이콘·사진·홀로우 단면 중 하나.
 struct ChoiceOption<T: Hashable>: Identifiable {
     enum Art { case none, symbol(String), photo(Data), hollow(Hollow) }

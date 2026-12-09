@@ -363,7 +363,8 @@ struct SessionEditorView: View {
                           options: ActivityType.allCases.map { ChoiceOption(value: $0, title: $0.title, art: .symbol($0.systemImage)) },
                           selection: $type, columns: 4, minHeight: 68)
             DatePicker("시작 시각", selection: Binding(get: { startsAt }, set: { startsAt = $0; userTouchedTime = true }))
-            Stepper("활동 시간 \(minutesText(minutes))", value: Binding(get: { minutes }, set: { minutes = $0; userTouchedTime = true }), in: 1...360, step: 5)
+            // 5분씩 오르내리는 버튼은 몇 시간짜리를 맞추려면 수십 번 눌러야 했다(빌드 154 제보). 시작 시각처럼 돌려서 고른다.
+            DurationWheelRow(title: "활동 시간", minutes: Binding(get: { minutes }, set: { minutes = $0; userTouchedTime = true }))
             if !dayWorkouts.isEmpty {
                 Menu {
                     ForEach(dayWorkouts) { w in
