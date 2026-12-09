@@ -21,6 +21,16 @@ final class ScreenTourTests: XCTestCase {
         app.launch()
     }
 
+    /// 훈련 탭 세 갈래(연습·경기·드릴)를 예시 데이터로 위에서 아래까지 찍는다(색 배치 비교용, 12-09).
+    func test_trainingBranches() {
+        tab("훈련")
+        for b in ["연습", "경기", "드릴"] {
+            branch(b)
+            for i in 0..<4 { snap("T-\(b)-\(i)"); app.swipeUp(); sleep(1) }
+            for _ in 0..<5 { app.swipeDown() }
+        }
+    }
+
     /// 같은 예시 데이터로 기록 방식 '보통'(지금 홈)과 '간단'(간단 홈)의 홈을 위에서 아래까지 찍어 비교한다(12-08).
     /// 예시 데이터엔 실력 레벨이 없어 양쪽 다 실력 질문 카드가 화면 한 장을 차지했다. 레벨을 정해 실제 사용자 홈처럼 찍는다.
     func test_homeSimpleVsFull() {
