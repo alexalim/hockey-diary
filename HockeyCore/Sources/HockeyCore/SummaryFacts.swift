@@ -38,15 +38,56 @@ public enum SummaryFacts {
         return lines.joined(separator: "\n")
     }
 
+    /// 사용자가 쓴 돌아보기 글을 사실 앞에 붙인다(내가 쓴 돌아보기에 AI가 답할 때).
+    public static func text(periodTitle: String, sessions: [SessionFact], includeNotes: Bool, userReview: String) -> String {
+        let mine = userReview.trimmingCharacters(in: .whitespacesAndNewlines)
+        let facts = text(periodTitle: periodTitle, sessions: sessions, includeNotes: includeNotes)
+        return mine.isEmpty ? facts : "내가 쓴 돌아보기: \(String(mine.prefix(300)))\n\(facts)"
+    }
+
+    /// AI 돌아보기의 다섯 칸. 하나라도 비면 보여 주지 않는다(필수).
+    public struct Reflection: Codable, Equatable, Sendable {
+        public var analysis: String
+        public var feeling: String
+        public var reaction: String
+        public var empathy: String
+        public var technical: String
+
+        public init(analysis: String, feeling: String, reaction: String, empathy: String, technical: String) {
+            self.analysis = analysis; self.feeling = feeling; self.reaction = reaction
+            self.empathy = empathy; self.technical = technical
+        }
+
+        public struct Part: Equatable, Sendable {
+            public let title: String
+            public let text: String
+        }
+
+        /// 화면에 보일 순서와 제목. 기호는 걷어 낸다.
+        public var sections: [Part] {
+            [("분석", analysis), ("느낀점", feeling), ("리액션", reaction), ("공감", empathy), ("기술적 피드백", technical)]
+                .map { Part(title: $0.0, text: SummaryFacts.clean($0.1)) }
+        }
+
+        /// 비어 있는 칸의 제목.
+        public var missing: [String] { sections.filter { $0.text.isEmpty }.map(\.title) }
+        public var isComplete: Bool { missing.isEmpty }
+    }
+
     /// 모델 지시문. 사실만, 친구에게 말하듯 부드러운 해요체, 기호 없이, 인과·예측·의료 조언 금지.
+    /// 다섯 칸(분석·느낀점·리액션·공감·기술적 피드백)을 모두 채운다.
     public static let instructions = """
-    너는 아이스하키 다이어리 앱 '마하다'의 회고 도우미다. 아래 사실만 근거로 3~4문장으로 돌아본다.
+    너는 아이스하키 다이어리 앱 '마하다'의 회고 도우미다. 아래 사실만 근거로 돌아본다.
+    다섯 칸을 모두 채운다. 칸마다 1~2문장이다.
+    분석: 이 기간 활동 횟수, 시간, 종류, 배우고 써 본 기술을 사실 그대로 정리한다.
+    느낀점: 기록을 보고 네가 받은 인상을 말한다. 꾸준함이나 흐름처럼 기록에서 보이는 것만.
+    리액션: 잘한 순간 하나에 반갑게 반응한다. 예: "크로스오버를 경기에서 써 봤네요, 멋져요!"
+    공감: 힘들었을 점이나 메모·돌아보기 글에 드러난 마음에 공감한다. 못 써 본 기술은 실패가 아니라 기회가 없었던 것으로 다룬다.
+    기술적 피드백: 다음에 연습해 볼 기술 하나와 연습 방법 하나를 구체적으로 알려 준다.
+    '내가 쓴 돌아보기'가 있으면 그 글에 답하듯 느낀점·리액션·공감에서 그 내용을 짚는다.
     친구에게 말하듯 부드러운 해요체로 쓴다. 문장 끝은 "~했어요", "~예요", "~해 보세요"처럼 쓰고, "~했다", "~이다", "~합니다"는 쓰지 않는다.
-    문장은 짧게 끊는다. 별표(**), 샵(#), 하이픈 목록 같은 기호는 쓰지 않는다.
-    잘한 점 하나와 다음에 연습해 볼 기술 하나를 짚는다. 숫자는 사실에 있는 것만 쓴다.
-    못 써본 기술은 실패가 아니라 기회가 없었던 것으로 다룬다.
+    별표(**), 샵(#), 하이픈 목록 같은 기호는 쓰지 않는다. 숫자는 사실에 있는 것만 쓴다.
     원인을 단정하지 말고, 경기력을 예측하거나 몸 상태·의료 조언을 하지 않는다.
-    예: "이번 달엔 수업 3번에 경기 1번 탔어요. 크로스오버를 경기에서 써본 게 좋았어요. 다음엔 하키 스톱을 더 연습해 보세요."
     """
 
     /// 모델이 기호를 섞어 내도 화면에는 깨끗한 문장만 보이게 한다.

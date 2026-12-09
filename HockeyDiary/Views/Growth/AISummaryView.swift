@@ -1,9 +1,6 @@
 import SwiftUI
 import SwiftData
 import HockeyCore
-#if canImport(FoundationModels)
-import FoundationModels
-#endif
 
 /// AI 요약 (P2). 명시적으로 켠 사람만, 고른 기간의 하키 기록만 기기 안 모델로 요약한다.
 /// 하루 일기·건강 데이터는 넘기지 않고, 아무것도 기기 밖으로 보내지 않는다.
@@ -12,7 +9,7 @@ struct AISummaryView: View {
     @AppStorage("aiSummaryEnabled") private var enabled = false
     @AppStorage("aiSummaryIncludeNotes") private var includeNotes = true
     @State private var period: Period = .month
-    @State private var summary: String?
+    @State private var summary: SummaryFacts.Reflection?
     @State private var working = false
     @State private var errorText: String?
 
@@ -49,7 +46,7 @@ struct AISummaryView: View {
                 }
                 if let summary {
                     Section {
-                        Text(summary).font(.body)
+                        ReflectionSections(reflection: summary)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     } header: {
                         Text("\(period.longTitle) 돌아보기")
@@ -63,19 +60,15 @@ struct AISummaryView: View {
         .navigationTitle("AI 돌아보기")
         .navigationBarTitleDisplayMode(.inline)
         // 화면 점검용: 시뮬레이터엔 Apple Intelligence가 없어 '요약 중' 모습을 볼 수 없다. 시험에서만 그 상태로 띄운다.
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-demoAIThinking") { enabled = true; working = true } }
+        .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-demoAIThinking") { enabled = true; working = true }
+            if let d = AIReflector.demo { enabled = true; summary = d }
+        }
     }
 
     private var facts: [SummaryFacts.SessionFact] {
         let from = period.start(from: Date())
-        return sessions.filter { from == nil || $0.startsAt >= from! }.map { s in
-            SummaryFacts.SessionFact(
-                at: s.startsAt, type: s.type, minutes: s.minutes,
-                learned: s.learnings.compactMap { $0.skill?.name },
-                tried: s.attempts.filter(\.tried).compactMap { a in a.skill.map { (skill: $0.name, outcome: a.outcome) } },
-                untried: s.attempts.filter { !$0.tried }.compactMap { $0.skill?.name },
-                notes: [s.learnedToday, s.wentWell, s.coachNotes, s.review, s.nextGoal].filter { !$0.isEmpty }.joined(separator: " "))
-        }
+        return sessions.filter { from == nil || $0.startsAt >= from! }.map(\.summaryFact)
     }
 
     private func run() {
@@ -84,29 +77,12 @@ struct AISummaryView: View {
         errorText = nil
         Task {
             defer { working = false }
-            #if canImport(FoundationModels)
-            if #available(iOS 26.0, *) {
-                switch SystemLanguageModel.default.availability {
-                case .available:
-                    do {
-                        let session = LanguageModelSession(instructions: SummaryFacts.instructions)
-                        let text = SummaryFacts.clean(try await session.respond(to: "사실:\n\(input)").content)
-                        withAnimation(.easeOut(duration: 0.35)) { summary = text }
-                    } catch {
-                        errorText = "요약을 만들지 못했어요. 잠시 뒤 다시 해 주세요."
-                    }
-                case .unavailable(let reason):
-                    switch reason {
-                    case .deviceNotEligible: errorText = "이 아이폰은 Apple Intelligence를 지원하지 않아서 AI 요약을 쓸 수 없어요."
-                    case .appleIntelligenceNotEnabled: errorText = "설정 → Apple Intelligence 및 Siri에서 Apple Intelligence를 켜 주세요."
-                    case .modelNotReady: errorText = "AI 모델을 준비하는 중이에요. 잠시 뒤 다시 해 주세요."
-                    @unknown default: errorText = "지금은 AI 요약을 쓸 수 없어요."
-                    }
-                }
-                return
+            do {
+                let r = try await AIReflector.reflect(input)
+                withAnimation(.easeOut(duration: 0.35)) { summary = r }
+            } catch {
+                errorText = AIReflector.message(error)
             }
-            #endif
-            errorText = "AI 요약은 iOS 26 이상에서 Apple Intelligence를 지원하는 아이폰에서만 쓸 수 있어요."
         }
     }
 }

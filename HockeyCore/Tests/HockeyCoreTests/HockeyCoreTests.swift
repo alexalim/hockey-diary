@@ -482,6 +482,30 @@ final class SummaryFactsTests: XCTestCase {
         XCTAssertEqual(SummaryFacts.clean("최근 **페이스오프**를 연습했어.\n- **퍽 드리블**도 해봐.\n## 끝"),
                        "최근 페이스오프를 연습했어.\n퍽 드리블도 해봐.\n끝")
     }
+
+    // 테스트 계층: Unit — AI 돌아보기는 다섯 칸(분석·느낀점·리액션·공감·기술적 피드백)이 필수다(12-09 요청).
+    func testReflectionHasFiveRequiredSections() {
+        let r = SummaryFacts.Reflection(analysis: "수업 3번 탔어요.", feeling: "꾸준했어요.", reaction: "**멋져요!**",
+                                        empathy: "힘들었겠어요.", technical: "하키 스톱을 연습해 보세요.")
+        XCTAssertEqual(r.sections.map(\.title), ["분석", "느낀점", "리액션", "공감", "기술적 피드백"])
+        XCTAssertEqual(r.sections[2].text, "멋져요!", "칸 글에서도 기호를 걷어 낸다")
+        XCTAssertTrue(r.isComplete)
+        var empty = r; empty.empathy = "  "; empty.technical = "**"
+        XCTAssertEqual(empty.missing, ["공감", "기술적 피드백"], "기호·공백만 있는 칸은 빈 칸이다")
+        for title in ["분석:", "느낀점:", "리액션:", "공감:", "기술적 피드백:"] {
+            XCTAssertTrue(SummaryFacts.instructions.contains(title), "지시문에 '\(title)' 칸 설명이 없다")
+        }
+    }
+
+    // 테스트 계층: Unit — 내가 쓴 돌아보기에 답할 때는 내 글이 사실 앞에 들어간다. 비었으면 사실만.
+    func testUserReviewGoesIntoInput() {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let s = [SummaryFacts.SessionFact(at: t, type: .lesson, minutes: 60, learned: [], tried: [], untried: [], notes: "")]
+        let with = SummaryFacts.text(periodTitle: "주간", sessions: s, includeNotes: false, userReview: " 스케이트 영상보기 ")
+        XCTAssertTrue(with.hasPrefix("내가 쓴 돌아보기: 스케이트 영상보기\n기간: 주간"))
+        XCTAssertEqual(SummaryFacts.text(periodTitle: "주간", sessions: s, includeNotes: false, userReview: ""),
+                       SummaryFacts.text(periodTitle: "주간", sessions: s, includeNotes: false))
+    }
 }
 
 final class CycleTests: XCTestCase {
