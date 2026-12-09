@@ -7,6 +7,7 @@ import os
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 
 import jwt  # pyjwt[crypto]
@@ -28,8 +29,17 @@ def get(path: str, params: dict | None = None) -> dict:
     if params:
         url += "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token()}"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        # 애플이 돌려준 오류 코드·설명만 찍는다(키·토큰은 찍지 않는다). 401만 보고는 키 폐기인지 약관인지 알 수 없었다(12-09).
+        try:
+            for err in json.load(e).get("errors", []):
+                print(f"ASC {e.code}: {err.get('code')} — {err.get('title')} — {err.get('detail')}", file=sys.stderr)
+        except Exception:
+            print(f"ASC {e.code}: (본문 없음)", file=sys.stderr)
+        raise
 
 
 def all_pages(path: str, params: dict) -> tuple[list, list]:
