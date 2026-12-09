@@ -235,6 +235,23 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertFalse(app.buttons["inbox-bell"].firstMatch.label.contains("새 알림"), "열어 본 뒤에도 새 알림 수가 남아 있다")
     }
 
+    // 테스트 계층: E2E — 평소 타는 날 기록 알림(일정 없음)을 누르면 홈으로만 가서 무시된 듯했다(빌드 152 제보).
+    // 누르면 그날 기록 화면이 바로 열려야 한다.
+    func test_inbox_usual_reminder_opens_record() {
+        relaunch(with: "-demoUsualReminder")
+        let bell = app.buttons["inbox-bell"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 5))
+        expectation(for: NSPredicate(format: "label CONTAINS %@", "새 알림"), evaluatedWith: bell)
+        waitForExpectations(timeout: 10)
+        snap("inbox-bell-badge-usual")
+        bell.tap()
+        guard let item = find("오늘 하키 했어요?", swipes: 1) else { XCTFail("알림 목록에 기록 알림이 없다"); return }
+        item.tap()
+        XCTAssertTrue(app.buttons["저장"].waitForExistence(timeout: 5), "기록 알림을 눌렀는데 기록 화면이 안 열린다")
+        XCTAssertFalse(app.navigationBars["알림"].exists, "알림함이 그대로 남아 있다")
+        snap("inbox-usual-to-record")
+    }
+
     // 테스트 계층: E2E — 알림함을 열기만 해서는 읽음이 아니다. 눌러 본 알림만 읽음이 되고, 안 누른 건 종 숫자에 남는다.
     func test_inbox_read_only_when_tapped() {
         relaunch(with: "-demoUnloggedWorkout")

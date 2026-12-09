@@ -104,6 +104,12 @@ enum InboxStore {
             have.insert(key)
         }
 
+        // 화면 점검용(-demoUsualReminder): 평소 타는 날 기록 알림(일정 없음)이 한 시간 전에 울린 것처럼.
+        if ProcessInfo.processInfo.arguments.contains("-demoUsualReminder") {
+            add(InboxRule.reminderKey("record-usual-demo"), .recordReminder, "오늘 하키 했어요?",
+                "가민을 썼다면 Garmin Connect를 한 번 열어 주세요.", at: now.addingTimeInterval(-3600))
+        }
+
         // 1) 기록 안 한 운동
         for w in pending {
             add(InboxRule.workoutKey(w.id), .workout, "\(w.activityName), 기록할까요?",

@@ -16,9 +16,11 @@ struct InboxBellButton: View {
                             .font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.white)
                             .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
                             .background(Theme.neonPink, in: Capsule())
-                            .offset(x: 6, y: -5)
+                            .offset(x: 4, y: -2)
                     }
                 }
+                // 숫자가 아이콘 밖으로 나가는 만큼 버튼 자리를 넓힌다. 자리 밖은 툴바가 잘라 숫자 윗부분이 안 보였다(빌드 152 제보).
+                .padding(4)
         }
         .accessibilityLabel(unread.isEmpty ? "알림" : "알림, 새 알림 \(unread.count)개")
         .accessibilityIdentifier("inbox-bell")
@@ -121,7 +123,9 @@ struct InboxView: View {
             guard let w = e.workout else { go(.tab(.record)); return }
             go(.entry(useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start)))
         case .teamReminder, .recordReminder:
-            if let id = e.eventID.flatMap(UUID.init(uuidString:)) { go(.entry(.event(id))) } else { go(.tab(.home)) }
+            if let id = e.eventID.flatMap(UUID.init(uuidString:)) { go(.entry(.event(id))); return }
+            // 평소 타는 날 기록 알림에는 일정이 없다. 홈으로만 보내면 누른 게 무시된 듯했다(빌드 152 제보) — 그날 기록을 연다.
+            go(e.kind == .recordReminder ? .recordFor(e.at) : .tab(.home))
         case .review:
             if let d = e.reviewDue { reviewing = d }
         case .goalDue, .goalDone:

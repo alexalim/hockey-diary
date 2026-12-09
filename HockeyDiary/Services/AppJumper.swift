@@ -15,6 +15,8 @@ enum AppJump: Hashable {
     case homeScreen(HomeScreen)
     /// 기록 탭을 그 날짜로 연다(달력도 그 달로).
     case recordDay(Date)
+    /// 그날 기록 화면을 바로 연다(평소 타는 날 기록 알림). 그날 넘어온 운동이 있으면 그 운동으로, 없으면 최근 종류로 새 기록.
+    case recordFor(Date)
 }
 
 /// 하단 메뉴에서 빠지고 홈에서 들어가는 화면.

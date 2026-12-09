@@ -46,6 +46,8 @@ final class WorkoutNudgeService {
     var opened: UnloggedWorkout?
     /// 기록 알림(팀 일정 끝)을 눌러 열어야 할 일정. RootView가 그 일정으로 기록을 열고 nil로 되돌린다.
     var openedEventID: UUID?
+    /// 평소 타는 날 기록 알림을 눌렀을 때 그 알림 시각. RootView가 그날 기록을 열고 nil로 되돌린다.
+    var openedUsualAt: Date?
 
     private var container: ModelContainer?
     private var observing = false
@@ -199,6 +201,10 @@ final class WorkoutNudgeService {
     fileprivate func open(from info: [AnyHashable: Any]) {
         if let e = info[RecordReminderService.eventKey] as? String, let id = UUID(uuidString: e) {
             openedEventID = id
+            return
+        }
+        if let t = info[RecordReminderService.usualKey] as? Double {
+            openedUsualAt = Date(timeIntervalSince1970: t)
             return
         }
         guard let id = info["id"] as? String, let s = info["start"] as? Double, let e = info["end"] as? Double else { return }

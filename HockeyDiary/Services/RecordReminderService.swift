@@ -11,6 +11,7 @@ enum RecordReminderService {
     private static let prefix = "record-reminder-"
     /// 알림을 눌렀을 때 그 팀 일정으로 기록을 열기 위한 키.
     static let eventKey = "recordReminderEvent"
+    static let usualKey = "recordReminderUsualAt"
 
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
 
@@ -60,6 +61,7 @@ enum RecordReminderService {
             c.title = "오늘 하키 했어요?"
             c.body = "가민을 썼다면 Garmin Connect를 한 번 열어 주세요. 운동 시간이 건강 앱으로 넘어오면 마하다 홈에서 바로 기록할 수 있어요."
             c.sound = .default
+            c.userInfo = [usualKey: at.timeIntervalSince1970]   // 누르면 그날 기록 화면을 연다
             let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: at)
             try? await center.add(UNNotificationRequest(identifier: prefix + "usual-\(Int(at.timeIntervalSince1970))", content: c,
                                                         trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))

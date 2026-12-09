@@ -122,6 +122,9 @@ struct RootView: View {
             DispatchQueue.main.async { jumper.pendingBranch = b }
         case .entry(let e):
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { newEntry = e }
+        case .recordFor(let at):
+            let e = entry(for: at)
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { newEntry = e }
         case .homeScreen(let d):
             tab = .home
             jumper.pendingHome = d
@@ -137,6 +140,17 @@ struct RootView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { jumper.pendingSettings = true }
         }
     }
+    /// 평소 타는 날 기록 알림(일정 없음)을 눌렀을 때 열 기록. 홈으로만 보내면 누른 게 무시된 듯했다(빌드 152 제보).
+    private func entry(for at: Date) -> NewEntry {
+        let cal = Calendar.current
+        if let w = nudge.pending.first(where: { cal.isDate($0.start, inSameDayAs: at) }) {
+            return useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start)
+        }
+        guard useMode.shows(.hockeyEntries) else { return .journal(at) }
+        // 오늘이면 '방금 끝난 운동'처럼 시간을 채우고, 지난 날이면 그 날짜로.
+        return .session(lastType, cal.isDateInToday(at) ? nil : at)
+    }
+
     @State private var newEntry: NewEntry?
     /// 경기 점수판(전체 화면). 시트 안에서는 화면을 가로로 돌리면 내용이 세로인 채 반만 그려졌다(빌드 84).
     @State private var scoreCover: ScoreCover?
@@ -189,6 +203,12 @@ struct RootView: View {
             guard let id else { return }
             nudge.openedEventID = nil
             jumper.request = .entry(.event(id))
+        }
+        // 평소 타는 날 기록 알림을 누르면 그날 기록 화면을 연다.
+        .onChange(of: nudge.openedUsualAt) { _, at in
+            guard let at else { return }
+            nudge.openedUsualAt = nil
+            jumper.request = .recordFor(at)
         }
         // 기록 안 된 운동 알림을 누르면 그 운동으로 기록 화면을 연다.
         .onChange(of: nudge.opened) { _, w in
