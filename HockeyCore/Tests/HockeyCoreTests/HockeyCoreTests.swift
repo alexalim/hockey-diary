@@ -501,8 +501,8 @@ final class SummaryFactsTests: XCTestCase {
     func testUserReviewGoesIntoInput() {
         let t = Date(timeIntervalSince1970: 1_800_000_000)
         let s = [SummaryFacts.SessionFact(at: t, type: .lesson, minutes: 60, learned: [], tried: [], untried: [], notes: "")]
-        let with = SummaryFacts.text(periodTitle: "주간", sessions: s, includeNotes: false, userReview: " 스케이트 영상보기 ")
-        XCTAssertTrue(with.hasPrefix("내가 쓴 돌아보기: 스케이트 영상보기\n기간: 주간"))
+        let with = SummaryFacts.text(periodTitle: "주간", sessions: s, includeNotes: false, userReview: " 예시 돌아보기 글 ")
+        XCTAssertTrue(with.hasPrefix("내가 쓴 돌아보기: 예시 돌아보기 글\n기간: 주간"))
         XCTAssertEqual(SummaryFacts.text(periodTitle: "주간", sessions: s, includeNotes: false, userReview: ""),
                        SummaryFacts.text(periodTitle: "주간", sessions: s, includeNotes: false))
     }
