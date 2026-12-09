@@ -1175,7 +1175,8 @@ final class ComponentDriveTests: XCTestCase {
     func test_past_review_opens_with_ai_reply() {
         relaunch(with: "-ui-demo", "-demoPastReview", "-demoAIReflection")
         tab("성장")
-        guard let row = find("스케이트 영상보기") else { XCTFail("성장 탭에 지난 돌아보기가 없다"); return }
+        // 예시 데이터가 있으면 성장 탭 카드가 많아 지난 돌아보기가 아래쪽에 있다.
+        guard let row = find("스케이트 영상보기", swipes: 20) else { snap("past-review-missing"); XCTFail("성장 탭에 지난 돌아보기가 없다"); return }
         row.tap()
         XCTAssertTrue(app.navigationBars["주간 돌아보기"].waitForExistence(timeout: 5), "지난 돌아보기를 눌렀는데 열리지 않는다")
         XCTAssertNotNil(find("스케이트 영상보기", swipes: 0), "열린 화면에 내가 쓴 글이 없다")
