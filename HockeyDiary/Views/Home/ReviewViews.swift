@@ -145,13 +145,98 @@ struct PastReviewsCard: View {
         if !written.isEmpty {
             Card {
                 CardHeader(title: "지난 돌아보기", systemImage: "text.book.closed")
+                // 누르면 내 글과 AI 답을 본다. 글만 있는 카드라 눌러도 아무 반응이 없었다(빌드 154 제보).
                 ForEach(written) { r in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(PeriodReviewRule.title(r.due).replacingOccurrences(of: "지난주", with: "주간")).font(.caption.bold()).foregroundStyle(Theme.inkSecondary)
-                        Text(r.text).font(.subheadline).foregroundStyle(Theme.title)
+                    NavigationLink { PastReviewDetailView(review: r) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Self.title(r)).font(.caption.bold()).foregroundStyle(Theme.inkSecondary)
+                                Text(r.text).font(.subheadline).foregroundStyle(Theme.title).multilineTextAlignment(.leading)
+                            }
+                            Spacer(minLength: 8)
+                            AppIcon("chevron.right").font(.caption.bold()).foregroundStyle(Theme.inkTertiary)
+                        }
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 2)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("past-review")
                 }
+            }
+        }
+    }
+
+    static func title(_ r: PeriodReview) -> String {
+        PeriodReviewRule.title(r.due).replacingOccurrences(of: "지난주", with: "주간")
+    }
+}
+
+/// 지난 돌아보기 하나: 그 기간 숫자, 내가 쓴 글, AI 답(분석·느낀점·리액션·공감·기술적 피드백).
+/// AI 답은 처음 열 때 기기 안 모델로 만들어 남긴다(다시 열면 그대로). 다시 받기도 할 수 있다.
+struct PastReviewDetailView: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \Session.startsAt, order: .reverse) private var sessions: [Session]
+    @AppStorage("aiSummaryIncludeNotes") private var includeNotes = true
+    let review: PeriodReview
+    @State private var working = false
+    @State private var errorText: String?
+
+    var body: some View {
+        let facts = ReviewFacts(due: review.due, sessions: sessions)
+        List {
+            Section {
+                Text(facts.line).font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                Text(review.text).font(.body).foregroundStyle(Theme.title)
+            } header: {
+                Text(PastReviewsCard.title(review))
+            }
+            if working {
+                Section { AIThinkingView() }
+                    .listRowBackground(AIGlowBackground())
+            } else if let reply = review.aiReply {
+                Section {
+                    ReflectionSections(reflection: reply)
+                } header: {
+                    Label { Text("AI 답") } icon: { AppIcon("sparkles") }
+                } footer: {
+                    Text("아이폰 안의 Apple Intelligence가 이 글과 그 기간 하키 기록만 읽고 썼어요. 틀릴 수 있어요.")
+                }
+                Section { Button("AI 답 다시 받기") { run() } }
+            } else {
+                Section {
+                    Button { run() } label: {
+                        Label("AI 답 받기", icon: "sparkles").frame(maxWidth: .infinity, minHeight: Theme.touch)
+                    }
+                    .accessibilityIdentifier("review-ai-reply")
+                } footer: {
+                    Text("분석·느낀점·리액션·공감·기술적 피드백으로 답해요. 이 글과 그 기간 하키 기록만 아이폰 안에서 읽고, 어디에도 안 보내요.")
+                }
+            }
+            if let errorText { Section { Text(errorText).foregroundStyle(Theme.danger) } }
+        }
+        .navigationTitle("\(review.kind == .month ? "월간" : "주간") 돌아보기")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if let d = AIReflector.demo, review.aiReply == nil { review.aiReply = d }
+            // 처음 열면 바로 답을 만든다(기기 안에서만). 만든 답은 남겨 두어 다시 열 때는 그대로 보인다.
+            if review.aiReply == nil && !working && errorText == nil { run() }
+        }
+    }
+
+    private func run() {
+        let mine = sessions.filter { $0.startsAt >= review.start && $0.startsAt < review.end }.map(\.summaryFact)
+        let input = SummaryFacts.text(periodTitle: PastReviewsCard.title(review), sessions: mine,
+                                      includeNotes: includeNotes, userReview: review.text)
+        working = true
+        errorText = nil
+        Task {
+            defer { working = false }
+            do {
+                let r = try await AIReflector.reflect(input)
+                withAnimation(.easeOut(duration: 0.35)) { review.aiReply = r }
+                context.saveOrReport()
+            } catch {
+                errorText = AIReflector.message(error)
             }
         }
     }

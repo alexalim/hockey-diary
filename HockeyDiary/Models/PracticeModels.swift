@@ -189,6 +189,13 @@ final class PeriodReview {
     var text: String = ""
     var skipped: Bool = false
     var createdAt: Date = Date()
+    /// 이 돌아보기에 AI가 단 답(다섯 칸, JSON). 비었으면 아직 없음. 다시 열 때 새로 만들지 않게 남긴다.
+    var aiReplyJSON: String = ""
+
+    var aiReply: SummaryFacts.Reflection? {
+        get { aiReplyJSON.data(using: .utf8).flatMap { try? JSONDecoder().decode(SummaryFacts.Reflection.self, from: $0) } }
+        set { aiReplyJSON = newValue.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) } ?? "" }
+    }
 
     init(due: PeriodReviewRule.Due, text: String, skipped: Bool) {
         self.id = UUID()

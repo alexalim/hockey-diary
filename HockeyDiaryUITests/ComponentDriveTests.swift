@@ -1157,6 +1157,50 @@ final class ComponentDriveTests: XCTestCase {
         sleep(1); snap("ai-thinking")
     }
 
+    // 테스트 계층: E2E — AI 돌아보기는 분석·느낀점·리액션·공감·기술적 피드백 다섯 칸을 모두 보인다(12-09 요청).
+    // 시뮬레이터엔 Apple Intelligence가 없어 -demoAIReflection으로 답을 넣고 화면 구성을 본다.
+    private let reflectionTitles = ["분석", "느낀점", "리액션", "공감", "기술적 피드백"]
+
+    func test_ai_summary_shows_five_sections() {
+        relaunch(with: "-demoAIReflection")
+        tab("성장")
+        XCTAssertTrue(tapText("AI로 돌아보기"), "성장에 AI 돌아보기가 없다")
+        for t in reflectionTitles {
+            XCTAssertNotNil(find(t, swipes: 3), "AI 돌아보기에 '\(t)' 칸이 없다")
+        }
+        app.swipeDown(); sleep(1); snap("ai-summary-five")
+    }
+
+    // 테스트 계층: E2E — 지난 돌아보기를 눌러도 아무 반응이 없었다(빌드 154 제보). 누르면 내 글과 AI 답 다섯 칸이 열린다.
+    func test_past_review_opens_with_ai_reply() {
+        relaunch(with: "-ui-demo", "-demoPastReview", "-demoAIReflection")
+        tab("성장")
+        guard let row = find("스케이트 영상보기") else { XCTFail("성장 탭에 지난 돌아보기가 없다"); return }
+        row.tap()
+        XCTAssertTrue(app.navigationBars["주간 돌아보기"].waitForExistence(timeout: 5), "지난 돌아보기를 눌렀는데 열리지 않는다")
+        XCTAssertNotNil(find("스케이트 영상보기", swipes: 0), "열린 화면에 내가 쓴 글이 없다")
+        for t in reflectionTitles {
+            XCTAssertNotNil(find(t, swipes: 3), "돌아보기 AI 답에 '\(t)' 칸이 없다")
+        }
+        app.swipeDown(); sleep(1); snap("past-review-detail")
+    }
+
+    // 테스트 계층: E2E — 활동 시간을 5분씩 누르는 대신 휠로 돌려 고른다(빌드 154 제보: '그 스크롤로 해줘').
+    func test_activity_time_wheel() {
+        XCTAssertTrue(newRecord("수업 기록"))
+        guard let row = find("활동 시간") else { XCTFail("활동 시간 줄이 없다"); return }
+        row.tap(); sleep(1)
+        let wheels = app.pickerWheels
+        XCTAssertTrue(wheels.element(boundBy: 0).waitForExistence(timeout: 3), "활동 시간을 눌렀는데 휠이 안 펼쳐진다")
+        // 시작 시각 DatePicker는 접힌 채라 휠은 활동 시간 것뿐이다(시간·분 두 개).
+        XCTAssertEqual(wheels.count, 2, "시간·분 휠 두 개여야 한다")
+        wheels.element(boundBy: 0).adjust(toPickerWheelValue: "2시간")
+        wheels.element(boundBy: 1).adjust(toPickerWheelValue: "15분")
+        sleep(1)
+        XCTAssertTrue(app.buttons["duration-활동 시간"].label.contains("2시간 15분"), "휠로 고른 시간이 반영되지 않았다: \(app.buttons["duration-활동 시간"].label)")
+        snap("activity-time-wheel")
+    }
+
     // MARK: 처음 시작한 사람의 하루(탐색용). 빈 앱으로 첫 화면부터 처음 쓰는 사람처럼 눌러 보고 단계마다 찍는다.
     // 단언은 최소한으로: 막히는 곳을 찾는 게 목적이라, 실패해도 다음 단계로 넘어가 끝까지 찍는다.
 

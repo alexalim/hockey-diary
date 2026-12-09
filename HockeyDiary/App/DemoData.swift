@@ -12,6 +12,11 @@ enum DemoData {
         func daysAgo(_ d: Int, hour: Int = 20) -> Date {
             cal.date(bySettingHour: hour, minute: 0, second: 0, of: cal.date(byAdding: .day, value: -d, to: Date())!)!
         }
+        // 지난 돌아보기 하나(-demoPastReview일 때만). 늘 넣으면 홈의 돌아보기 권유가 달라져 다른 화면 점검이 흔들린다.
+        if ProcessInfo.processInfo.arguments.contains("-demoPastReview") {
+            let end = cal.startOfDay(for: Date()), start = cal.date(byAdding: .day, value: -7, to: end)!
+            context.insert(PeriodReview(due: .init(kind: .week, start: start, end: end), text: "스케이트 영상보기", skipped: false))
+        }
         let skills = (try? context.fetch(FetchDescriptor<Skill>())) ?? []
         func skill(_ name: String) -> Skill? { skills.first { $0.name == name } }
 
