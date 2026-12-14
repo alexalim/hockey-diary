@@ -63,6 +63,10 @@ jobs:
           ls "$app/Watch" 2>/dev/null || echo "(Watch 없음)"
           test -d "$app/Watch/HockeyDiaryWatch.app" || { echo "::error::워치 앱이 앱 안에 없습니다"; exit 1; }
           test -d "$app/PlugIns/HockeyDiaryWidgets.appex" || { echo "::error::위젯이 앱 안에 없습니다"; exit 1; }
+          # 개인정보 매니페스트(UserDefaults 쓰는 이유). 빠지면 App Store가 ITMS-91053으로 거절할 수 있다.
+          test -f "$app/PrivacyInfo.xcprivacy" || { echo "::error::앱에 PrivacyInfo.xcprivacy가 없습니다"; exit 1; }
+          test -f "$app/Watch/HockeyDiaryWatch.app/PrivacyInfo.xcprivacy" || { echo "::error::워치 앱에 PrivacyInfo.xcprivacy가 없습니다"; exit 1; }
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
 
       - name: 앱 저장소 통합 테스트 (Integration, 시뮬레이터)
         run: |
