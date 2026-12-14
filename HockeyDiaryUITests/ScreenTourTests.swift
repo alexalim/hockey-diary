@@ -252,6 +252,23 @@ final class ScreenTourTests: XCTestCase {
         }
     }
 
+    /// App Store 앱 미리보기 영상용 동선(ui-screens.yml의 record로 녹화한다). 화면마다 잠깐 멈춰 보여 준다.
+    /// 확인은 탭이 열리는지만 본다 — 영상이 목적이라 내용은 다른 시험이 검증한다.
+    func test_app_preview() {
+        XCTAssertTrue(app.buttons["tab-홈"].waitForExistence(timeout: 15), "홈 탭이 보여야 한다")
+        sleep(3)
+        app.swipeUp(velocity: .slow); sleep(2)
+        app.swipeDown(velocity: .slow); sleep(1)
+        tab("기록"); sleep(3)
+        tab("훈련"); branch("경기"); sleep(3)
+        tab("성장"); sleep(2)
+        app.swipeUp(velocity: .slow); sleep(2)
+        if tapText("시즌 리포트 만들기") { sleep(4); back() }
+        tab("락커"); sleep(1)
+        if tapButton("문 열기") { sleep(4) }
+        tab("홈"); sleep(2)
+    }
+
     // MARK: - 도우미
 
     /// 훈련 탭의 갈래(연습·경기·드릴)를 고른다.
