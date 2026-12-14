@@ -198,3 +198,35 @@ extension WorkoutModel: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate, 
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }
+
+// MARK: - 스토어 스크린샷용 화면 채우기
+extension WorkoutModel {
+    /// `-demoWatch start|running|finish|sent`: 운동 세션 없이 그 화면의 상태만 채운다.
+    /// 시뮬레이터엔 심박 센서가 없고 탭으로 화면을 넘길 수 없어 스크린샷을 찍으려고 둔다(.github/workflows/watch-screens.yml).
+    func applyDemo(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
+        guard let i = arguments.firstIndex(of: "-demoWatch"), i + 1 < arguments.count else { return }
+        type = .miniGame
+        moodBefore = 4
+        let started = Date().addingTimeInterval(-(38 * 60 + 12))
+        switch arguments[i + 1] {
+        case "running":
+            startDate = started
+            heartRate = 152
+            usingHealth = true
+            onIce = true
+            shiftCount = 7
+            onIceSecondsDone = 11 * 60
+            onIceSince = Date().addingTimeInterval(-40)
+            phase = .running
+        case "finish":
+            startDate = started
+            endDate = Date()
+            moodAfter = 5
+            phase = .finishing
+        case "sent":
+            phase = .sent
+        default:
+            phase = .idle
+        }
+    }
+}

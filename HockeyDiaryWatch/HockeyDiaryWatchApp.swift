@@ -10,6 +10,7 @@ struct HockeyDiaryWatchApp: App {
         WindowGroup {
             NavigationStack {
                 WatchRootView().environmentObject(model)
+                    .onAppear { model.applyDemo() }
             }
         }
     }

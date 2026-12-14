@@ -1,0 +1,89 @@
+# 워치 스토어 스크린샷: 워치 시뮬레이터에 워치 앱을 깔고 화면 네 개(시작·운동 중·끝·보냄)를 찍는다.
+# 시뮬레이터에선 탭으로 화면을 넘길 수 없어 -demoWatch 실행 옵션으로 화면 상태를 채운다(WorkoutModel.applyDemo).
+# 결과는 아티팩트 "watch-screens"로 받는다.
+name: Watch screens
+
+on:
+  workflow_dispatch:
+  # 새 워크플로는 기본 브랜치에 있어야 손으로 돌릴 수 있어, 워치 화면이 바뀌면 작업 브랜치에서도 저절로 찍는다.
+  push:
+    paths:
+      - HockeyDiaryWatch/**
+      - .github/workflows/watch-screens.yml
+
+jobs:
+  screens:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      TEAM_ID: ""
+      PROFILE_NAME: ""
+      WATCH_PROFILE_NAME: ""
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Xcode 프로젝트 생성
+        run: |
+          brew install xcodegen
+          xcodegen
+
+      - name: 앱 빌드 (시뮬레이터, 서명 없음) — 워치 앱이 함께 만들어진다
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project HockeyDiary.xcodeproj \
+            -scheme HockeyDiary \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: 워치 시뮬레이터 만들기 (가장 큰 최신 워치)
+        id: sim
+        run: |
+          xcrun simctl list -j devicetypes runtimes > sims.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          d = json.load(open("sims.json"))
+          rt = [r for r in d["runtimes"] if r.get("platform") == "watchOS" and r.get("isAvailable")]
+          rt.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
+          names = [t["name"] for t in d["devicetypes"] if t["name"].startswith("Apple Watch")]
+          pref = [n for n in names if "Ultra" in n] or [n for n in names if "46mm" in n or "45mm" in n] or names
+          dt = [t for t in d["devicetypes"] if t["name"] == sorted(pref)[-1]][0]
+          print(f"runtime={rt[-1]['identifier']}")
+          print(f"devtype={dt['identifier']}")
+          print(f"devname={dt['name']}")
+          PY
+
+      - name: 워치 앱 깔고 화면 찍기
+        run: |
+          echo "기기: ${{ steps.sim.outputs.devname }}"
+          udid=$(xcrun simctl create mahada-watch "${{ steps.sim.outputs.devtype }}" "${{ steps.sim.outputs.runtime }}")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time "9:41" || true
+          watch_app=$(find build/Build/Products -type d -name "HockeyDiaryWatch.app" -path "*watchsimulator*" | head -1)
+          [ -z "$watch_app" ] && watch_app=$(find build/Build/Products -type d -path "*/Watch/HockeyDiaryWatch.app" | head -1)
+          echo "워치 앱: $watch_app"
+          xcrun simctl install "$udid" "$watch_app"
+          mkdir -p watch-screens
+          i=1
+          for phase in start running finish sent; do
+            xcrun simctl terminate "$udid" com.aspynlim.hockeydiary.watchkitapp || true
+            xcrun simctl launch "$udid" com.aspynlim.hockeydiary.watchkitapp -demoWatch "$phase"
+            sleep 6
+            xcrun simctl io "$udid" screenshot "watch-screens/0${i}-${phase}.png"
+            i=$((i+1))
+          done
+          ls -la watch-screens
+          sips -g pixelWidth -g pixelHeight watch-screens/*.png
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: watch-screens
+          path: |
+            watch-screens
+            build.log
