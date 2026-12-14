@@ -59,29 +59,25 @@ jobs:
           udid="${{ steps.sim.outputs.udid }}"
           common=(-project HockeyDiary.xcodeproj -scheme HockeyDiary -destination "id=$udid" CODE_SIGNING_ALLOWED=NO)
           xcodebuild build-for-testing "${common[@]}" | grep -E "error:|TEST BUILD (SUCCEEDED|FAILED)" || true
+          xcodebuild test-without-building "${common[@]}" \
+            -only-testing:HockeyDiaryUITests/ScreenTourTests/test_app_preview > test.log 2>&1 &
+          xc=$!
+          # 시험 러너를 까는 동안의 홈 화면은 앱 화면이 아니라 넣으면 안 된다. 시험이 시작되면 녹화한다.
+          for _ in $(seq 1 600); do grep -q "test_app_preview\]' started" test.log && break; sleep 0.5; done
           xcrun simctl io "$udid" recordVideo --codec=h264 --force raw.mov &
           rec=$!
-          sleep 2
-          xcodebuild test-without-building "${common[@]}" \
-            -only-testing:HockeyDiaryUITests/ScreenTourTests/test_app_preview \
-            | tee test.log | grep -E "Test Case|error:" || true
+          wait "$xc" || true
           kill -INT "$rec"; wait "$rec" || true
+          grep -E "Test Case|error:" test.log || true
           ls -la raw.mov
 
       - name: 미리보기 영상 다듬기 (30초 안, 886×1920, 무음 오디오)
         if: inputs.record
         run: |
           brew install ffmpeg
-          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 raw.mov)
-          # 앱이 뜨기 전 몇 초(시험 준비)는 잘라 내고, 28초보다 길면 빠르게 돌려 맞춘다.
-          start=4
-          speed=$(python3 -c "d=float('$dur')-$start; print(max(1.0, d/28.0))")
-          echo "원본 ${dur}초, 배속 ${speed}"
           mkdir -p preview
-          ffmpeg -y -ss "$start" -i raw.mov -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 \
-            -filter:v "setpts=PTS/${speed},scale=886:1920,fps=30,format=yuv420p" \
-            -c:v libx264 -profile:v high -level 4.0 -b:v 10M -c:a aac -b:a 256k -shortest -t 29 \
-            -movflags +faststart preview/app-preview.mp4
+          # 멈춘 화면(시험이 요소를 찾는 시간)만 줄이고 움직임은 살린다. 확인용 sheet.png도 만든다.
+          python3 scripts/trim_preview.py raw.mov preview
           ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate:format=duration preview/app-preview.mp4
 
       - uses: actions/upload-artifact@v7
