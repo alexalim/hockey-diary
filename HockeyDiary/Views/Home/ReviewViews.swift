@@ -172,11 +172,12 @@ struct PastReviewsCard: View {
 }
 
 /// 지난 돌아보기 하나: 그 기간 숫자, 내가 쓴 글, AI 답(분석·느낀점·리액션·공감·기술적 피드백).
-/// AI 답은 처음 열 때 기기 안 모델로 만들어 남긴다(다시 열면 그대로). 다시 받기도 할 수 있다.
+/// AI 답은 AI 돌아보기를 켠 지원 기기에서만, 처음 열 때 기기 안 모델로 만들어 남긴다(다시 열면 그대로). 다시 받기도 할 수 있다.
 struct PastReviewDetailView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Session.startsAt, order: .reverse) private var sessions: [Session]
     @AppStorage("aiSummaryIncludeNotes") private var includeNotes = true
+    @AppStorage("aiSummaryEnabled") private var aiEnabled = false
     let review: PeriodReview
     @State private var working = false
     @State private var errorText: String?
@@ -190,7 +191,15 @@ struct PastReviewDetailView: View {
             } header: {
                 Text(PastReviewsCard.title(review))
             }
-            if working {
+            if !aiOn {
+                // AI를 켠 사람만(개인정보처리방침 5항). 지원 기기에서만 켜는 곳을 알려 준다.
+                if AIReflector.deviceSupported {
+                    Section {
+                        Text("성장 → AI로 돌아보기에서 켜면 이 글에 AI 답을 받을 수 있어요.")
+                            .font(.footnote).foregroundStyle(Theme.inkSecondary)
+                    }
+                }
+            } else if working {
                 Section { AIThinkingView() }
                     .listRowBackground(AIGlowBackground())
             } else if let reply = review.aiReply {
@@ -217,11 +226,17 @@ struct PastReviewDetailView: View {
         .navigationTitle("\(review.kind == .month ? "월간" : "주간") 돌아보기")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            if let d = AIReflector.demo, review.aiReply == nil { review.aiReply = d }
-            // 처음 열면 바로 답을 만든다(기기 안에서만). 만든 답은 남겨 두어 다시 열 때는 그대로 보인다.
-            if review.aiReply == nil && !working && errorText == nil { run() }
+            if let d = AIReflector.demo {
+                aiEnabled = true
+                if review.aiReply == nil { review.aiReply = d }
+            }
+            // AI를 켰으면 처음 열 때 바로 답을 만든다(기기 안에서만). 만든 답은 남겨 두어 다시 열 때는 그대로 보인다.
+            if aiOn && review.aiReply == nil && !working && errorText == nil { run() }
         }
     }
+
+    /// AI 돌아보기를 켰고 이 아이폰이 지원할 때만 AI 답을 보이고 만든다.
+    private var aiOn: Bool { aiEnabled && AIReflector.deviceSupported }
 
     private func run() {
         let mine = sessions.filter { $0.startsAt >= review.start && $0.startsAt < review.end }.map(\.summaryFact)

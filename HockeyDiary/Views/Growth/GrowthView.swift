@@ -70,6 +70,7 @@ struct GrowthView: View {
                 practiceCard
                 TimeTrialCard()
                 PastReviewsCard()
+                if AIReflector.deviceSupported {
                 NavigationLink { AISummaryView() } label: {
                     Card {
                         Label("AI로 돌아보기", icon: "sparkles").font(.headline).foregroundStyle(Theme.title)
@@ -77,6 +78,7 @@ struct GrowthView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                }
                 NavigationLink { SeasonReportView() } label: {
                     Card(tint: Theme.cobalt) {
                         Label("시즌 리포트 만들기", icon: "photo.on.rectangle.angled").font(.headline).foregroundStyle(.white)

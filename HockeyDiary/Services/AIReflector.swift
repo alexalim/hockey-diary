@@ -39,6 +39,25 @@ enum AIReflector {
         throw Failure.unavailable("AI 돌아보기는 iOS 26 이상에서 Apple Intelligence를 지원하는 아이폰에서만 쓸 수 있어요.")
     }
 
+    /// 이 아이폰이 Apple Intelligence를 지원하는가(iOS 26 이상, 지원 기기). 아직 안 켰거나 모델을 받는 중이어도 지원 기기면 참.
+    /// 지원하지 않는 기기에는 AI 돌아보기를 아예 보이지 않는다(개인정보처리방침 5항).
+    static var deviceSupported: Bool {
+        if isDemo { return true }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            if case .unavailable(.deviceNotEligible) = SystemLanguageModel.default.availability { return false }
+            return true
+        }
+        #endif
+        return false
+    }
+
+    /// 화면 점검용 실행 옵션(시뮬레이터엔 Apple Intelligence가 없다).
+    static var isDemo: Bool {
+        let a = ProcessInfo.processInfo.arguments
+        return a.contains("-demoAIReflection") || a.contains("-demoAIThinking")
+    }
+
     /// 화면에 보일 오류 문장.
     static func message(_ error: Error) -> String {
         if case Failure.unavailable(let m) = error { return m }

@@ -1186,6 +1186,20 @@ final class ComponentDriveTests: XCTestCase {
         app.swipeDown(); sleep(1); snap("past-review-detail")
     }
 
+    // 테스트 계층: E2E — AI 돌아보기를 켜지 않았으면 지난 돌아보기를 열어도 AI 답을 만들거나 버튼을 보이지 않는다(개인정보처리방침 5항).
+    // 고치기 전엔 열자마자 AI를 돌리고, 못 쓰는 기기에선 오류와 'AI 답 받기' 버튼이 떴다.
+    func test_past_review_without_ai_shows_no_ai() {
+        relaunch(with: "-ui-demo", "-demoPastReview")
+        tab("성장")
+        guard let row = find("예시 돌아보기 글", swipes: 20) else { snap("past-review-missing"); XCTFail("성장 탭에 지난 돌아보기가 없다"); return }
+        row.tap()
+        XCTAssertTrue(app.navigationBars["주간 돌아보기"].waitForExistence(timeout: 5), "지난 돌아보기가 열리지 않는다")
+        sleep(2)
+        snap("past-review-ai-off")
+        XCTAssertFalse(app.buttons["review-ai-reply"].exists, "AI를 켜지 않았는데 'AI 답 받기'가 보인다")
+        XCTAssertFalse(app.staticTexts["reflection-분석"].exists || app.otherElements["reflection-분석"].exists, "AI를 켜지 않았는데 AI 답이 만들어졌다")
+    }
+
     // 테스트 계층: E2E — 활동 시간을 5분씩 누르는 대신 휠로 돌려 고른다(빌드 154 제보: '그 스크롤로 해줘').
     func test_activity_time_wheel() {
         XCTAssertTrue(newRecord("수업 기록"))
