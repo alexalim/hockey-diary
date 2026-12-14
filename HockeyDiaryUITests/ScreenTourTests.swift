@@ -9,7 +9,9 @@ final class ScreenTourTests: XCTestCase {
         continueAfterFailure = true
         app = XCUIApplication()
         // 빈 상태 투어는 예시 데이터 없이 메모리 저장소만 쓴다(처음 설치한 사람이 보는 화면).
-        let seed = name.contains("test_emptyTour") ? ["-inMemoryStore"] : ["-ui-demo"]
+        var seed = name.contains("test_emptyTour") ? ["-inMemoryStore"] : ["-ui-demo"]
+        // 미리보기 영상엔 '이름 정하기' 자리 표시 대신 이름이 들어간 인사를 보인다(UserDefaults 실행 인자).
+        if name.contains("test_app_preview") { seed += ["-myNickname", "하준"] }
         app.launchArguments = seed + ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-skipSplash", "-skipOnboarding"]
         addUIInterruptionMonitor(withDescription: "권한") { alert in
             for label in ["Don’t Allow", "Don't Allow", "허용 안 함", "OK", "확인"] where alert.buttons[label].exists {
@@ -261,11 +263,11 @@ final class ScreenTourTests: XCTestCase {
         app.swipeDown(velocity: .slow); sleep(1)
         tab("기록"); sleep(3)
         tab("훈련"); branch("경기"); sleep(3)
+        // 성장은 한 번만 밀어 샷 차트까지만 보인다. 리포트를 찾아 내려가면 영상 절반이 스크롤이 됐다.
         tab("성장"); sleep(2)
-        app.swipeUp(velocity: .slow); sleep(2)
-        if tapText("시즌 리포트 만들기") { sleep(4); back() }
-        tab("락커"); sleep(1)
-        if tapButton("문 열기") { sleep(4) }
+        app.swipeUp(velocity: .slow); sleep(3)
+        tab("락커"); sleep(2)
+        if tapButton("문 열기") { sleep(5) }
         tab("홈"); sleep(2)
     }
 

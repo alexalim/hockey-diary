@@ -11,7 +11,7 @@ import re
 import subprocess
 import sys
 
-HOLD = 1.6      # 멈춘 화면을 이만큼만 남긴다(화면을 읽을 틈)
+HOLD = 2.4      # 멈춘 화면을 이만큼만 남긴다(배속 뒤에도 읽을 틈이 남게)
 TARGET = 28.0   # App Store 상한 30초보다 조금 짧게
 LEAD = 4.0      # 녹화 앞부분(앱이 뜨는 중)은 버린다
 
