@@ -384,7 +384,7 @@ struct TeamEventEditor: View {
         }
         .confirmationDialog("이 일정을 지울까요?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("지우기", role: .destructive) {
-                if let event { let ctx = context; dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { ctx.delete(event); ctx.saveOrReport(); Task { await TeamReminder.reschedule(ctx) } } }
+                if let event { let ctx = context; dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { ctx.delete(event); ctx.saveOrReport(); Task { await TeamReminder.reschedule(ctx); await CareReminderService.reschedule(ctx) } } }
             }
         }
         .onAppear {
@@ -407,6 +407,8 @@ struct TeamEventEditor: View {
         }
         if !target.rinkName.isEmpty { RinkStore.touch(name: target.rinkName, context: context) }
         context.saveOrReport()
+        let ctx = context
+        Task { await CareReminderService.reschedule(ctx) }
         dismiss()
     }
 }

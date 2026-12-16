@@ -125,7 +125,7 @@ struct DrillSection: View {
             }
             ForEach(recent) { log in
                 HStack {
-                    AppIcon(log.offIce ? "house.fill" : "snowflake").foregroundStyle(Theme.accent).frame(width: 24)
+                    AppIcon(DrillCatalog.drill(log.drillKey)?.outdoor == true ? "figure.run" : (log.offIce ? "house.fill" : "snowflake")).foregroundStyle(Theme.accent).frame(width: 24)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(log.title).font(.subheadline.bold()).foregroundStyle(Theme.title)
                         Text("\(log.at.dayTitle) \(log.at.timeTitle)\(log.skillName.isEmpty ? "" : " · \(log.skillName)")")
@@ -442,6 +442,8 @@ struct DrillPickerView: View {
         var out = order.compactMap { k in on[k].map { (k, $0) } }
         let off = DrillCatalog.offIce.filter(matches)
         if !off.isEmpty { out.append(("집에서 (오프아이스)", off)) }
+        let ground = DrillCatalog.ground.filter(matches)
+        if !ground.isEmpty { out.append(("지상 운동", ground)) }
         let blocks = DrillCatalog.classBlocks.filter(matches)
         if !blocks.isEmpty { out.append(("수업·쉬는 시간", blocks)) }
         // 초급이면 쉬운 것부터: 목록 맨 위가 크로스오버·엣지 슬라럼이라 막 시작한 사람에겐 어려웠다.

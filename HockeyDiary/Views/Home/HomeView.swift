@@ -1060,6 +1060,7 @@ struct SettingsView: View {
     @AppStorage(RestPrefs.key) private var restJSON = "[]"
     @AppStorage(TeamReminder.enabledKey) private var teamReminder = false
     @AppStorage(RecordReminderService.enabledKey) private var recordReminder = false
+    @AppStorage(CareReminderService.enabledKey) private var careReminder = false
     @AppStorage(CycleFeature.key) private var cycleFeatureRaw = ""
     @AppStorage(HealthPrefs.cycleKey) private var cycleEnabled = false
     @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
@@ -1266,6 +1267,13 @@ struct SettingsView: View {
                         await RecordReminderService.reschedule(context)
                     }
                 })) { fact("bell.and.waves.left.and.right", "운동 끝나면 기록 알림", "팀 일정이 끝나고 30분 뒤, 평소 타는 요일 밤에 아직 기록이 없으면 한 번 묻습니다. 가민은 Garmin Connect를 열어야 운동이 넘어옵니다.") }
+                Toggle(isOn: Binding(get: { careReminder }, set: { on in
+                    Task { @MainActor in
+                        careReminder = on ? await RecordReminderService.requestPermission() : false
+                        reminderDenied = on && !careReminder
+                        await CareReminderService.reschedule(context)
+                    }
+                })) { fact("figure.stand", "타러 가기 전 챙김 알림", "팀 일정이나 평소 타는 시간 두 시간 전에 먹을 것과 물을 챙기라고 알립니다. 하루 한 번까지만, 아침 8시 전에는 울리지 않습니다.") }
                 if reminderDenied { NotificationDeniedNote() }
             }
             // 한눈에 볼 세 가지만 먼저, 나머지 안내는 '자세히'로 접는다. 내용은 빼지 않는다.
@@ -1337,7 +1345,7 @@ struct SettingsView: View {
         .toolbar { if !inTab { ToolbarItem(placement: .confirmationAction) { Button("닫기") { dismiss() } } } }
         // 아이폰 설정에서 알림을 끄면 스위치는 켜진 채 알림만 안 왔다. 화면이 보일 때·앞으로 올 때 다시 본다.
         .task(id: scenePhase) {
-            if scenePhase == .active { reminderDenied = await NotificationAuth.deniedNote(current: reminderDenied, toggleOn: teamReminder) }
+            if scenePhase == .active { reminderDenied = await NotificationAuth.deniedNote(current: reminderDenied, toggleOn: teamReminder || careReminder) }
         }
     }
 }

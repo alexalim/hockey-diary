@@ -552,6 +552,23 @@ final class StoreIntegrationTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: RinkStore.removedKey)
     }
 
+    // 챙김 알림: 저장된 팀 일정 두 시간 전에 하루 한 번. 이미 기록과 이어진 일정은 뺀다.
+    func testCareReminderReadsStoredEvents() throws {
+        let cal = Calendar.current
+        let now = cal.date(bySettingHour: 10, minute: 0, second: 0, of: Date())!
+        let tomorrow = cal.date(byAdding: .day, value: 1, to: now)!
+        let evening = cal.date(bySettingHour: 20, minute: 0, second: 0, of: tomorrow)!
+        let team = Team(name: "챙김 시험")
+        context.insert(team)
+        let event = TeamEvent(teamID: team.id, at: evening)
+        context.insert(event)
+        try context.save()
+        XCTAssertEqual(CareReminderService.fires(context, now: now), [CareNudge.Fire(at: evening.addingTimeInterval(-2 * 3600), planned: true)])
+        event.sessionID = UUID()
+        try context.save()
+        XCTAssertTrue(CareReminderService.fires(context, now: now).isEmpty, "이미 기록한 일정에 먹고 가라고 했다")
+    }
+
     // T18: 위젯 숫자는 앱이 저장한 시점 기준이다. 주가 바뀌면 지난주 체크를 비우고, 오늘 칸과 지난 일정을 맞춘다.
     func testWidgetSnapshotAgesWithTime() {
         var cal = Calendar(identifier: .gregorian); cal.firstWeekday = 2

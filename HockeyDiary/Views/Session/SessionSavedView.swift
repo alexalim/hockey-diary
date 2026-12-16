@@ -31,7 +31,9 @@ struct SessionSavedView: View {
                     }
                     .frame(height: 110)
                     Text("저장했어요").font(.system(.title2, design: .rounded).bold()).foregroundStyle(Theme.title)
-                    Text("기록 탭과 성장 탭에서 바로 볼 수 있어요.").font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                    // 방금 탄 기록이면 챙겨 주는 한마디로 바꾼다(줄을 더하면 '닫기'가 첫 화면 밖으로 밀린다).
+                    Text(CareNudge.afterIce(start: session.startsAt, end: session.endsAt, now: Date()) ?? "기록 탭과 성장 탭에서 바로 볼 수 있어요.")
+                        .font(.subheadline).foregroundStyle(Theme.inkSecondary)
                     Sticker(text: "하키 +1", index: 0)
                         .rotationEffect(.degrees(-6))
                         .scaleEffect(popped ? 1 : 0.5).opacity(popped ? 1 : 0)
