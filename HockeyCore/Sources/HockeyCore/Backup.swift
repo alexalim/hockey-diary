@@ -379,7 +379,7 @@ public enum BackupSettings {
         "restRanges", "quest.monthTargets", "quest.monthlyTarget", "firstIce.done", "prestarter", "starterGear.ready",
         // 화면 배치·고른 것
         "homeBlocks", "homeHidden", "lockerOpen", "lineupAsRink", "practiceVoice", "selectedTeamID",
-        "scoreboard.landscape", "rink.removed", "aiSummaryIncludeNotes",
+        "scoreboard.landscape", "rink.removed", "aiSummaryIncludeNotes", "outdoor.region",
     ]
 
     public static func portable(_ all: [String: Any]) -> [String: Any] {
