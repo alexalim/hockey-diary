@@ -1,9 +1,9 @@
 import Foundation
 
-/// 사는 곳의 날씨·미세먼지를 보고 '나가 볼까요'와 '집에서 해요' 중 무엇을 말할지 정한다.
-/// 값은 scripts/fetch_outdoor.py가 만든 전국 파일에서 온다(날씨 기상청, 미세먼지 에어코리아). 수치는 고치지 않고 보여 준다.
+/// 사는 곳의 날씨를 보고 '나가 볼까요'와 '집에서 해요' 중 무엇을 말할지 정한다.
+/// 값은 앱이 애플 날씨(WeatherKit)에서 받아 시간별로 넘긴다. 미세먼지는 애플 날씨에 없어 다루지 않는다.
 public enum Outdoor {
-    /// 사용자가 고르는 지역. raw 값은 파일의 시도 이름과 같다.
+    /// 사용자가 고르는 지역(시도).
     public enum Region: String, CaseIterable, Sendable {
         case seoul, busan, daegu, incheon, gwangju, daejeon, ulsan, sejong, gyeonggi, gangwon
         case chungbuk, chungnam, jeonbuk, jeonnam, gyeongbuk, gyeongnam, jeju
@@ -32,108 +32,79 @@ public enum Outdoor {
             case .jeju: return "제주"
             }
         }
-    }
 
-    // MARK: 파일 모양
-
-    public struct Hour: Codable, Equatable, Sendable {
-        public var at: Date
-        public var temp: Double
-        /// 1 맑음 · 3 구름 많음 · 4 흐림
-        public var sky: Int
-        /// 0 없음 · 1 비 · 2 비/눈 · 3 눈 · 5 빗방울 · 6 빗방울/눈날림 · 7 눈날림
-        public var rain: Int
-        public var wind: Double?
-    }
-
-    public struct Place: Codable, Equatable, Sendable {
-        public var hours: [Hour]
-        public var pm10: Int?
-        public var pm25: Int?
-        public var airAt: Date?
-    }
-
-    public struct Snapshot: Codable, Equatable, Sendable {
-        public var version: Int
-        public var updatedAt: Date
-        public var regions: [String: Place]
-
-        public static func decode(_ data: Data) throws -> Snapshot {
-            let d = JSONDecoder()
-            d.dateDecodingStrategy = .iso8601
-            return try d.decode(Snapshot.self, from: data)
-        }
-    }
-
-    // MARK: 미세먼지 등급
-
-    public enum Grade: Int, Comparable, Sendable {
-        case good = 1, normal, bad, veryBad
-        public static func < (a: Grade, b: Grade) -> Bool { a.rawValue < b.rawValue }
-
-        public var title: String {
+        /// 날씨를 볼 대표 도시(시청·도청이 있는 곳). 애플 날씨에는 이 좌표만 보낸다 — 사용자의 실제 위치가 아니다.
+        public var coordinate: (latitude: Double, longitude: Double) {
             switch self {
-            case .good: return "좋음"
-            case .normal: return "보통"
-            case .bad: return "나쁨"
-            case .veryBad: return "매우 나쁨"
+            case .seoul: return (37.5665, 126.9780)
+            case .busan: return (35.1796, 129.0756)
+            case .daegu: return (35.8714, 128.6014)
+            case .incheon: return (37.4563, 126.7052)
+            case .gwangju: return (35.1595, 126.8526)
+            case .daejeon: return (36.3504, 127.3845)
+            case .ulsan: return (35.5384, 129.3114)
+            case .sejong: return (36.4800, 127.2890)
+            case .gyeonggi: return (37.2636, 127.0286)
+            case .gangwon: return (37.8813, 127.7298)
+            case .chungbuk: return (36.6424, 127.4890)
+            case .chungnam: return (36.6588, 126.6728)
+            case .jeonbuk: return (35.8242, 127.1480)
+            case .jeonnam: return (34.8161, 126.4629)
+            case .gyeongbuk: return (36.5684, 128.7294)
+            case .gyeongnam: return (35.2280, 128.6811)
+            case .jeju: return (33.4996, 126.5312)
             }
         }
-
-        /// 환경부 예보 등급 기준(㎍/㎥).
-        public static func pm10(_ v: Int) -> Grade { v <= 30 ? .good : v <= 80 ? .normal : v <= 150 ? .bad : .veryBad }
-        public static func pm25(_ v: Int) -> Grade { v <= 15 ? .good : v <= 35 ? .normal : v <= 75 ? .bad : .veryBad }
     }
 
     // MARK: 지금 값
 
-    /// 고른 지역의 지금 값. 오래된 값은 비워 둔다(어제 공기로 오늘 나가라고 하지 않게).
+    public enum Sky: Sendable { case clear, partlyCloudy, cloudy }
+    public enum Wet: Sendable { case none, rain, snow, mixed }
+
+    /// 그 시각부터 한 시간 동안의 날씨. 기온은 섭씨, 바람은 초속(m).
+    public struct Hour: Equatable, Sendable {
+        public var at: Date
+        public var temp: Double
+        public var sky: Sky
+        public var wet: Wet
+        public var wind: Double
+
+        public init(at: Date, temp: Double, sky: Sky, wet: Wet = .none, wind: Double = 0) {
+            self.at = at; self.temp = temp; self.sky = sky; self.wet = wet; self.wind = wind
+        }
+    }
+
     public struct Reading: Equatable, Sendable {
-        public var region: Region
-        public var now: Hour?
+        public var now: Hour
         /// 지금부터 두 시간 안에 비나 눈이 오는지.
         public var wetSoon: Bool
-        public var pm10: Int?
-        public var pm25: Int?
 
-        /// 둘 중 나쁜 쪽. 하나라도 모르면, 아는 쪽이 나쁠 때만 말한다.
-        public var dust: Grade? {
-            let a = pm10.map(Grade.pm10), b = pm25.map(Grade.pm25)
-            if let a, let b { return max(a, b) }
-            return (a ?? b).flatMap { $0 >= .bad ? $0 : nil }
-        }
-
-        public var weatherText: String? {
-            guard let h = now else { return nil }
+        public var text: String {
             let sky: String
-            switch h.rain {
-            case 0: sky = h.sky == 1 ? "맑음" : h.sky == 3 ? "구름 많음" : "흐림"
-            case 3, 7: sky = "눈"
-            case 2, 6: sky = "비나 눈"
-            default: sky = "비"
+            switch (now.wet, now.sky) {
+            case (.rain, _): sky = "비"
+            case (.snow, _): sky = "눈"
+            case (.mixed, _): sky = "비나 눈"
+            case (.none, .clear): sky = "맑음"
+            case (.none, .partlyCloudy): sky = "구름 조금"
+            case (.none, .cloudy): sky = "흐림"
             }
-            return "\(Int(h.temp.rounded()))° \(sky)"
+            return "\(Int(now.temp.rounded()))° \(sky)"
         }
 
-        public var dustText: String? {
-            var parts: [String] = []
-            if let v = pm10 { parts.append("미세먼지 \(v) \(Grade.pm10(v).title)") }
-            if let v = pm25 { parts.append("초미세먼지 \(v) \(Grade.pm25(v).title)") }
-            return parts.isEmpty ? nil : parts.joined(separator: " · ")
-        }
-
-        /// 나가기 좋은지. 날씨나 먼지를 몰라서 확신이 없으면 nil(아무 말도 하지 않는다).
-        public var outlook: Outlook? {
-            if let dust, dust >= .bad { return .stayIn(dust == .veryBad ? "미세먼지가 아주 나빠요." : "미세먼지가 나빠요.") }
-            guard let h = now else { return nil }
-            if h.rain != 0 { return .stayIn([3, 7].contains(h.rain) ? "밖에 눈이 와요." : "밖에 비가 와요.") }
+        public var outlook: Outlook {
+            switch now.wet {
+            case .rain: return .stayIn("밖에 비가 와요.")
+            case .snow: return .stayIn("밖에 눈이 와요.")
+            case .mixed: return .stayIn("밖에 비나 눈이 와요.")
+            case .none: break
+            }
             if wetSoon { return .stayIn("곧 비나 눈이 올 것 같아요.") }
-            if h.temp < coldBelow { return .stayIn("밖이 많이 추워요.") }
-            if h.temp > hotAbove { return .stayIn("밖이 많이 더워요.") }
-            if (h.wind ?? 0) >= windyFrom { return .stayIn("바람이 세게 불어요.") }
-            guard let dust else { return nil }
-            let air = dust == .good ? "미세먼지도 좋아요." : "미세먼지도 괜찮아요."
-            return .goOut(h.sky == 1 ? "날이 맑고 \(air)" : "비 소식 없고 \(air)")
+            if now.temp < coldBelow { return .stayIn("밖이 많이 추워요.") }
+            if now.temp > hotAbove { return .stayIn("밖이 많이 더워요.") }
+            if now.wind >= windyFrom { return .stayIn("바람이 세게 불어요.") }
+            return .goOut(now.sky == .clear ? "날이 맑아요." : "비 소식이 없어요.")
         }
     }
 
@@ -149,16 +120,11 @@ public enum Outdoor {
     }
 
     static let coldBelow = -5.0, hotAbove = 30.0, windyFrom = 9.0
-    /// 미세먼지는 한 시간마다 나온다. 이보다 오래되면 쓰지 않는다.
-    static let airMaxAge: TimeInterval = 3 * 3600
 
-    public static func reading(_ s: Snapshot, region: Region, now: Date) -> Reading? {
-        guard let p = s.regions[region.rawValue] else { return nil }
-        // 예보 한 줄은 그 시각부터 한 시간 동안의 값이다.
-        let current = p.hours.last { $0.at <= now && now.timeIntervalSince($0.at) < 3600 }
-        let soon = p.hours.contains { $0.at > now && $0.at.timeIntervalSince(now) <= 2 * 3600 && $0.rain != 0 }
-        let fresh = p.airAt.map { now.timeIntervalSince($0) <= airMaxAge } ?? false
-        let r = Reading(region: region, now: current, wetSoon: soon, pm10: fresh ? p.pm10 : nil, pm25: fresh ? p.pm25 : nil)
-        return r.now == nil && r.pm10 == nil && r.pm25 == nil ? nil : r
+    /// 지금 시각이 든 예보가 없으면(오래된 값) nil. 어제 날씨로 나가라고 하지 않는다.
+    public static func reading(_ hours: [Hour], now: Date) -> Reading? {
+        guard let current = hours.last(where: { $0.at <= now && now.timeIntervalSince($0.at) < 3600 }) else { return nil }
+        let soon = hours.contains { $0.at > now && $0.at.timeIntervalSince(now) <= 2 * 3600 && $0.wet != .none }
+        return Reading(now: current, wetSoon: soon)
     }
 }

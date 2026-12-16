@@ -491,9 +491,7 @@ struct HomeView: View {
 
     /// 지역을 고른 사람에게 '뭐 할까' 아래 한마디. 홈 높이를 늘리지 않으려고 있던 글 자리를 쓴다.
     private var outdoorHint: String? {
-        guard let r = OutdoorService.shared.reading else { return nil }
-        if let dust = r.dust, dust >= .bad { return "미세먼지 \(dust.title)" }
-        if case .goOut? = r.outlook { return "나가기 좋은 날이에요" }
+        if case .goOut? = OutdoorService.shared.reading?.outlook { return "나가기 좋은 날이에요" }
         return nil
     }
 
@@ -1294,7 +1292,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("• 백업 파일은 직접 고른 곳(파일 앱·에어드롭 등)에만 저장됩니다. 건강 앱·알림 권한은 새 아이폰에서 다시 켜 주세요.")
                         Text("• 링크장 검색어는 Apple 지도로 전달됩니다.")
-                        Text("• 날씨·미세먼지는 지역을 골랐을 때만 전국 값을 통째로 받습니다. 고른 지역은 보내지 않습니다.")
+                        Text("• 날씨는 지역을 골랐을 때만 애플 날씨에서 받습니다. 고른 시도의 대표 도시 좌표만 보냅니다.")
                         Text("• AI 요약은 아이폰 안에서 하키 기록만 사용합니다.")
                         Text("• Apple Watch로 잰 운동은 건강 앱에도 저장됩니다.")
                         Text("• 일기는 '시즌 리포트에 이 일기 싣기'를 켠 것만 시즌 리포트에 한 줄 들어갑니다. 내용을 따로 분석하지 않습니다.")

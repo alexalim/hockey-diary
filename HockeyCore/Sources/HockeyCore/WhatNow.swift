@@ -58,7 +58,7 @@ public enum WhatNow {
         public var prestarter: Bool = false
         /// 어젯밤 평소보다 1시간 넘게 덜 잤는지(ConditionTrack.sleptShort). 오늘 몸 상태를 남겼으면 그 답이 우선.
         public var shortSleepToday: Bool = false
-        /// 사는 곳 날씨·미세먼지로 본 나가기 좋은지. 지역을 안 골랐거나 모르면 nil.
+        /// 사는 곳 날씨로 본 나가기 좋은지. 지역을 안 골랐거나 모르면 nil.
         public var outside: Outdoor.Outlook? = nil
 
         public init(now: Date, resting: Bool = false, events: [HomePrompt.Event] = [], conditionOn: Bool = true,
