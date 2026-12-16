@@ -1249,11 +1249,12 @@ struct SettingsView: View {
                 Text(RecordPrefs.settingsSummary())
             }
             }
-            Section("연결") {
+            Section("Apple 건강 앱(Apple Health) 연결") {
                 NavigationLink { HealthConnectView() } label: {
                     fact("heart.text.square.fill", "Apple 건강", "수면·심박·운동을 기록 옆에 보여 줍니다. 가민 기록도 건강 앱을 거치면 볼 수 있습니다.")
                 }
             }
+            .textCase(nil)   // 'APPLE HEALTH'로 바뀌지 않게
             // 스위치 설명은 스위치 바로 아래 한 줄로 둔다(아래 문단으로 떼어 두면 어느 스위치 얘기인지 찾아 읽어야 한다).
             Section("쉼·알림") {
                 Toggle(isOn: Binding(get: { RestPrefs.isResting(restJSON) }, set: { _ in restJSON = RestPrefs.toggled(restJSON) })) {

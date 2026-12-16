@@ -62,6 +62,9 @@ struct StartView: View {
                 }
                 Text("시작 전 기분").font(.caption).foregroundStyle(.secondary).padding(.top, 4)
                 WatchMoodRow(value: $model.moodBefore, title: "시작 전 기분")
+                // 처음 시작할 때 건강 권한 창이 뜨기 전에 왜 묻는지 보이게 시작 버튼 위에 둔다(심사 2.5.1).
+                Label("심박을 읽고, 잰 운동은 Apple 건강 앱(Apple Health)에 저장해요.", icon: "heart.fill")
+                    .font(.caption2).foregroundStyle(.secondary)
                 Button {
                     Task { await model.start() }
                 } label: {

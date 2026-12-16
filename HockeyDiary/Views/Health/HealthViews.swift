@@ -1,6 +1,28 @@
 import SwiftUI
 import HockeyCore
 
+/// 건강 앱에서 무엇을 왜 읽는지. 첫 화면 안내와 연결 화면이 같은 글을 쓴다.
+struct HealthReadItems: View {
+    private let items: [(String, String, String)] = [
+        ("bed.double.fill", "수면", "하키 전날 밤 수면 시간이 그날 기록 옆에 같이 나와요."),
+        ("heart.fill", "심박수", "수업이나 경기 중 평균·최고 심박이 보여요."),
+        ("figure.hockey", "운동", "워치나 가민이 잰 운동 시간을 기록에 가져와요."),
+    ]
+
+    var body: some View {
+        ForEach(items, id: \.1) { icon, title, why in
+            HStack(alignment: .top, spacing: 12) {
+                AppIcon(icon).foregroundStyle(Theme.mintText).frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(why).font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+}
+
 /// 기기 연동 (S07). 데이터마다 왜 읽는지 먼저 설명하고, 사용자가 누를 때만 iOS 권한 화면을 띄운다.
 struct HealthConnectView: View {
     @AppStorage(HealthPrefs.enabledKey) private var enabled = false
@@ -11,27 +33,13 @@ struct HealthConnectView: View {
     @State private var requesting = false
     @State private var errorText: String?
 
-    private let items: [(String, String, String)] = [
-        ("bed.double.fill", "수면", "하키 전날 밤 수면 시간이 그날 기록 옆에 같이 나와요."),
-        ("heart.fill", "심박수", "수업이나 경기 중 평균·최고 심박이 보여요."),
-        ("figure.hockey", "운동", "워치나 가민이 잰 운동 시간을 기록에 가져와요."),
-    ]
-
     var body: some View {
         List {
             Section {
-                ForEach(items, id: \.1) { icon, title, why in
-                    HStack(alignment: .top, spacing: 12) {
-                        AppIcon(icon).foregroundStyle(Theme.mintText).frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(title).font(.headline)
-                            Text(why).font(.subheadline).foregroundStyle(Theme.inkSecondary)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+                HealthReadItems()
             } header: {
-                Text("읽는 데이터")
+                // 영어 이름을 같이 적는다(심사 2.5.1). 'HealthKit'은 개발자용 말이라 화면에 쓰지 않는다(애플 디자인 지침).
+                Text("Apple 건강 앱(Apple Health)에서 읽는 데이터").textCase(nil)
             } footer: {
                 Text("읽기만 하고, 저장하거나 보내지 않아요. 워치로 잰 하키 운동만 건강 앱에 저장돼요.")
             }
@@ -236,6 +244,16 @@ struct SessionHealthCard: View {
                 }
             }
             .task(id: start) { await load() }
+        } else if HealthService.shared.isAvailable {
+            // 연결 전에도 여기에 무엇이 나올지 보여 준다(비워 두면 건강 앱을 쓰는 줄 알 수 없다, 심사 2.5.1).
+            Card {
+                CardHeader(title: "Apple 건강", systemImage: "heart.text.square")
+                Text("Apple 건강 앱(Apple Health)을 연결하면 전날 밤 수면과 운동 중 심박을 여기서 같이 볼 수 있어요.")
+                    .font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                NavigationLink { HealthConnectView() } label: {
+                    Label("Apple 건강 연결하기", icon: "heart.text.square").frame(minHeight: Theme.touch)
+                }
+            }
         }
     }
 

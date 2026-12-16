@@ -40,6 +40,10 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(tapText("수업"), "수업 기록을 못 눌렀다")
         XCTAssertNotNil(find(memo), "상세에 적은 메모가 없다")
         XCTAssertNotNil(find(well, swipes: 2), "상세에 잘한 것이 없다")
+        // 시뮬레이터는 건강 앱 연결 전이다. 그때도 건강 앱 안내와 연결 버튼이 보여야 한다(심사 2.5.1).
+        XCTAssertNotNil(find("Apple Health", swipes: 4), "연결 전 상세에 Apple 건강 안내가 없다")
+        XCTAssertNotNil(find("Apple 건강 연결하기", swipes: 1), "상세에 건강 연결 버튼이 없다")
+        snap("detail-health-connect")
         XCTAssertTrue(tapText("이 기록 지우기"), "지우기 버튼이 없다")
         let confirm = app.sheets.buttons["지우기"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3), "지우기 확인창이 없다"); confirm.tap()
@@ -756,6 +760,7 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")
         // 줄의 이름은 "제목, 설명"이다. 쉼표까지 넣어야 '보이는 칸'의 "Apple 건강을 연결하면…" 안내 글을 집지 않는다(4aa4ace 이후 실패).
         XCTAssertTrue(tapText("Apple 건강,"), "설정에 Apple 건강 줄이 없다")
+        XCTAssertNotNil(find("Apple Health", swipes: 0), "건강 화면에 Apple Health라는 이름이 없다")
         XCTAssertNotNil(find("Garmin Connect 앱 열기"), "가민 안내가 단계로 안 나온다")
         snap("ux-1-health")
         back()
@@ -1712,6 +1717,13 @@ final class ComponentDriveTests: XCTestCase {
         b.tap(); sleep(1); return true
     }
 
+    /// 마지막 안내(Apple 건강 앱)를 닫고 홈으로 간다.
+    private func startMahada() {
+        let b = app.buttons["onboarding-done"]
+        XCTAssertTrue(b.waitForExistence(timeout: 5), "마하다 시작하기 버튼이 없다")
+        b.tap(); sleep(1)
+    }
+
     // 테스트 계층: E2E — 시작 화면을 누르면 첫 질문이 나오고, 하키를 고르면 세 질문(시작·횟수·실력)을 버튼으로 받는다.
     // 마지막으로 생리 주기 칸을 보일지 묻는다(성별은 묻지 않는다). 숨기기를 고르면 설정의 '생리 주기 칸 보이기'가 꺼져 있다.
     // 끝나면 홈의 첫 질문 카드는 안 나오고, 설정에 고른 횟수·구력·실력이 보인다.
@@ -1736,6 +1748,12 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["생리 주기 칸을 보여 드릴까요?"].waitForExistence(timeout: 3), "실력 다음에 생리 주기 질문이 없다")
         snap("onboarding-4b-cycle")
         XCTAssertTrue(pickOnboarding("생리 주기 칸 숨기기"), "생리 주기 칸 숨기기 버튼이 없다")
+        // 심사 2.5.1(12-17): 건강 앱을 쓴다는 것이 첫 화면에서 보여야 한다. 한글을 모르는 사람도 알게 영어 이름을 같이 적는다.
+        XCTAssertTrue(app.staticTexts["onboarding-question"].waitForExistence(timeout: 3), "마지막 안내가 없다")
+        XCTAssertTrue(app.staticTexts["onboarding-question"].label.contains("Apple Health"), "첫 화면에 Apple 건강 앱 안내가 없다")
+        for item in ["수면", "심박수", "운동"] { XCTAssertTrue(app.staticTexts[item].exists, "건강 앱에서 읽는 \(item) 안내가 없다") }
+        snap("onboarding-4c-health")
+        startMahada()
         XCTAssertTrue(app.staticTexts["onboarding-question"].waitForNonExistence(timeout: 3), "다 골랐는데 첫 화면이 안 닫힌다")
         XCTAssertNil(find("마하다를 어떻게 쓸까요?", swipes: 1), "다 답했는데 홈에 첫 질문 카드가 또 나온다")
         XCTAssertTrue(tapButton("설정"), "홈에 설정 버튼이 없다")
@@ -1766,6 +1784,7 @@ final class ComponentDriveTests: XCTestCase {
             XCTAssertTrue(pickOnboarding("일주일에 3번 이상"))
             XCTAssertTrue(pickOnboarding(level), "\(level) 버튼이 없다")
             XCTAssertTrue(pickOnboarding("생리 주기 칸 숨기기"), "실력 다음에 생리 주기 질문이 없다")
+            startMahada()
             XCTAssertTrue(app.staticTexts["onboarding-question"].waitForNonExistence(timeout: 3))
         }
         onboard("고수")
@@ -1795,6 +1814,7 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["하키는 언제 처음 시작했나요?"].exists, "데일리 기록인데 하키 질문을 한다")
         XCTAssertTrue(app.staticTexts["생리 주기 칸을 보여 드릴까요?"].waitForExistence(timeout: 3), "데일리 기록인데 생리 주기 질문이 없다")
         XCTAssertTrue(pickOnboarding("생리 주기 칸 보이기"), "생리 주기 칸 보이기 버튼이 없다")
+        startMahada()
         XCTAssertTrue(app.buttons["tab-컨디션"].waitForExistence(timeout: 5), "데일리 기록인데 컨디션 탭이 없다")
         XCTAssertFalse(app.buttons["tab-훈련"].exists, "데일리 기록인데 훈련 탭이 남아 있다")
 
