@@ -30,6 +30,7 @@ struct WhatNowView: View {
     @AppStorage(HealthPrefs.enabledKey) private var healthOn = false
     /// 어젯밤 평소보다 1시간 넘게 덜 잤는지. 건강 값은 볼 때마다 읽고 저장하지 않는다.
     @State private var shortSleep = false
+    @AppStorage(Outdoor.Region.storageKey) private var outdoorRegion = ""
 
     private var introMode: Bool { FirstIce.isActive(prestarter: useMode.shows(.firstIce), hasSessions: !sessions.isEmpty) }
     private var todayCheck: BodyCheck? { checks.first { Calendar.current.isDateInToday($0.day) } }
@@ -58,6 +59,7 @@ struct WhatNowView: View {
         f.minutesFree = minutesFree
         f.prestarter = useMode.shows(.firstIce)
         f.shortSleepToday = shortSleep
+        f.outside = OutdoorService.shared.reading?.outlook
         f.routines = routines.filter { !$0.items.isEmpty }
             .map { WhatNow.RoutineFact(name: $0.name, minutes: StarterRoutine.estimatedMinutes($0.items)) }
         return f
@@ -89,6 +91,8 @@ struct WhatNowView: View {
         ScrollView {
             VStack(spacing: 12) {
                 ScreenHeader(eyebrow: "", title: "뭐 할까", subtitle: "지금 하면 좋은 것부터 골라 봤어요.")
+                // 지역을 고른 사람에겐 맨 위에, 아직이면 추천을 밀어내지 않게 맨 아래에 둔다.
+                if !outdoorRegion.isEmpty { OutdoorCard() }
                 if list.isEmpty {
                     EmptyHint(text: "오늘 할 건 다 했어요. 푹 쉬어도 돼요.", systemImage: "sparkles")
                 }
@@ -99,6 +103,7 @@ struct WhatNowView: View {
                     if i == 1 { SectionHeader(title: "다른 추천") }
                     card(s, first: i == 0)
                 }
+                if outdoorRegion.isEmpty { OutdoorCard() }
                 Text(introMode ? "아직 얼음에 서 보기 전이라 집에서 할 것과 알아 둘 것부터 골랐어요. 첫 기록을 남기면 그날그날 맞춰 드려요."
                                : "팀 일정, 몸 상태, 잠, 드릴, 수업 목표를 보고 골라요. 기록이 쌓일수록 더 잘 맞춰요.")
                     .font(.caption).foregroundStyle(Theme.inkSecondary)
