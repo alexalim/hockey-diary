@@ -43,4 +43,9 @@ public enum TimeMerge {
         guard shorter > 0 else { return false }
         return a.overlapSeconds(with: b) / shorter >= ratio
     }
+
+    /// 이미 남긴 기록과 같은 활동인지. 짧은 쪽의 30% 이상 겹치면 같다고 본다('기록할까요?'와 워치 전달이 쓰는 기준).
+    public static func isLogged(_ span: TimeSpan, in sessions: [TimeSpan]) -> Bool {
+        sessions.contains { isMergeCandidate($0, span, ratio: 0.3) }
+    }
 }

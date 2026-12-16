@@ -140,6 +140,13 @@ final class WorkoutNudgeService {
         pending = Self.judge(pending, context: container.mainContext, now: Date())
     }
 
+    /// 이 운동을 이미 기록했는지. 남아 있던 알림을 다시 누르면 새 기록이 또 생겼다(빌드 157 제보).
+    static func isLogged(_ w: UnloggedWorkout, context: ModelContext) -> Bool {
+        let start = w.start
+        let sessions = (try? context.fetch(FetchDescriptor<Session>(predicate: #Predicate { $0.endsAt > start }))) ?? []
+        return TimeMerge.isLogged(TimeSpan(start: w.start, end: w.end), in: sessions.map { TimeSpan(start: $0.startsAt, end: $0.endsAt) })
+    }
+
     // MARK: - 판정
 
     private static func judge(_ list: [UnloggedWorkout], context: ModelContext, now: Date) -> [UnloggedWorkout] {

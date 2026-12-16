@@ -43,7 +43,7 @@ public enum WorkoutNudge {
         return groups
             .filter { g in !g.contains { skipped.contains($0.id) } }
             .compactMap { g in g.max { $0.span.minutes < $1.span.minutes } }
-            .filter { w in !sessions.contains { TimeMerge.isMergeCandidate($0, w.span, ratio: 0.3) } }
+            .filter { w in !TimeMerge.isLogged(w.span, in: sessions) }
             .filter { w in !journaled.contains(calendar.startOfDay(for: w.span.start)) }
             .sorted { $0.span.start > $1.span.start }
     }

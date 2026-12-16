@@ -329,6 +329,16 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertEqual(all[0].moodAfter, 3, "사용자가 적은 값은 덮지 않는다")
     }
 
+    func testTappingOldNudgeFindsTheSavedSession() throws {
+        // 테스트 계층: Integration — 이미 기록한 운동의 알림을 다시 눌렀을 때 저장소에서 그 기록을 찾는다(빌드 157 제보: 같은 수업 두 건).
+        let t0 = Date().addingTimeInterval(-86_400)
+        let w = UnloggedWorkout(id: "w", start: t0, end: t0.addingTimeInterval(109 * 60), activityName: "하키", source: "Garmin Connect")
+        XCTAssertFalse(WorkoutNudgeService.isLogged(w, context: context))
+        context.insert(Session(type: .lesson, startsAt: t0, minutes: 109))
+        try context.save()
+        XCTAssertTrue(WorkoutNudgeService.isLogged(w, context: context))
+    }
+
     func testDeletingSessionClearsJournalLink() throws {
         // 테스트 계층: Integration — 활동을 지우면 그 활동과 이어 둔 일기는 남고 연결만 풀린다.
         let s = Session(type: .lesson)

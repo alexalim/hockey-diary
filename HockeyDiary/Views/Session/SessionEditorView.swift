@@ -108,6 +108,8 @@ struct SessionEditorView: View {
     @State private var bests: [PersonalBest] = []
     /// 저장 전에 하나씩 묻는 질문(자주 쓴 장소·스케이트·상대 팀·배운 기술). 맨 앞 것이 알림창으로 뜬다.
     @State private var asking: [SaveAsk.Question] = []
+    /// 같은 시간에 남긴 기록이 이미 있어, 저장할지 묻는 중.
+    @State private var confirmingDuplicate = false
     /// 지난 기록·대표 스케이트로 앱이 짐작해 넣은 값. 빠른 기록에선 접혀 안 보이므로 저장 전에 맞는지 묻는다.
     @State private var guessedRink: String?
     @State private var guessedSkateID: UUID?
@@ -301,6 +303,11 @@ struct SessionEditorView: View {
         .alert("저장하지 못했어요", isPresented: $saveFailed) {
             Button("확인", role: .cancel) {}
         } message: { Text("적은 내용은 그대로 있어요. 잠시 뒤 저장을 다시 눌러 주세요.") }
+        .alert("이 시간에 남긴 기록이 이미 있어요", isPresented: $confirmingDuplicate) {
+            // 알림창이 닫힌 뒤에 다음 질문을 띄운다(바로 띄우면 안 뜰 때가 있다).
+            Button("그래도 저장") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { askOrSave() } }
+            Button("돌아가기", role: .cancel) {}
+        } message: { Text("같은 운동을 두 번 기록하는 건 아닌지 봐 주세요.") }
         // 저장 전 질문. 버튼마다 무엇을 고르는지 적는다('맞아요'만으로는 무엇이 맞는지 안 보인다).
         .alert(asking.first.map(askTitle) ?? "", isPresented: Binding(get: { asking.first != nil }, set: { _ in }),
                presenting: asking.first) { q in
@@ -864,6 +871,15 @@ struct SessionEditorView: View {
 
     /// 새 기록이면 자주 쓴 값으로 물을 게 있는지 보고, 없으면 바로 저장한다. 고치기는 묻지 않는다.
     private func requestSave() {
+        let span = TimeSpan(start: startsAt, end: startsAt.addingTimeInterval(Double(minutes) * 60))
+        if isNew, TimeMerge.isLogged(span, in: allSessions.map({ TimeSpan(start: $0.startsAt, end: $0.endsAt) })) {
+            confirmingDuplicate = true
+        } else {
+            askOrSave()
+        }
+    }
+
+    private func askOrSave() {
         let q = isNew ? saveQuestions() : []
         if q.isEmpty { save() } else { asking = q }
     }

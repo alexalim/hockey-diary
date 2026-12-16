@@ -218,7 +218,9 @@ struct RootView: View {
             guard let w else { return }
             nudge.opened = nil
             // 데일리 기록은 운동을 하키 기록 대신 그날 일기로 남긴다.
-            jumper.request = .entry(useMode.shows(.workoutAsHockey) ? .workout(w) : .journal(w.start))
+            guard useMode.shows(.workoutAsHockey) else { jumper.request = .entry(.journal(w.start)); return }
+            // 이미 기록한 운동이면 또 만들지 않고 남긴 기록을 보여 준다.
+            jumper.request = WorkoutNudgeService.isLogged(w, context: context) ? .recordDay(w.start) : .entry(.workout(w))
         }
         .task { await nudge.refresh(); await InboxStore.sync(context, pending: nudge.pending) }
         .sheet(isPresented: $showingInbox, onDismiss: {
