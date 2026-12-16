@@ -20,6 +20,8 @@ public struct Drill: Equatable, Sendable, Identifiable {
     public var recorded: Bool = true
     /// 기술 사전에 없는 블록(수업·스트레칭)의 갈래. 색 점에만 쓴다. 기술 드릴은 nil(기술 사전에서 찾는다).
     public var category: String? = nil
+    /// 밖에서 하는 것인지. 밤에는 권하지 않는다.
+    public var outdoor: Bool = false
 
     public var id: String { key }
 
@@ -91,7 +93,27 @@ public enum DrillCatalog {
               category: "게임 운영"),
     ]
 
-    public static func drill(_ key: String) -> Drill? { all.first { $0.key == key } ?? classBlocks.first { $0.key == key } }
+    /// 지상 운동(체력). 하키 기술 연습이 아니라서 기술 드릴(all)과 따로 둔다 — all 에 넣으면 달리기가 기술 성장에 섞인다.
+    public static let ground: [Drill] = [
+        Drill(key: "ground-run", title: "가볍게 달리기", skillName: "달리기", unit: .minutes, defaultTarget: 20,
+              howTo: "처음 5분은 빠르게 걷고, 그다음은 옆 사람과 말할 수 있을 만큼만 달려요. 마지막 3분은 다시 걸어요.", offIce: true,
+              category: "지상 운동", outdoor: true),
+        Drill(key: "ground-stairs", title: "계단 오르기", skillName: "계단", unit: .minutes, defaultTarget: 10,
+              howTo: "발바닥 전체로 딛고 무릎을 펴며 올라가요. 내려올 땐 천천히 걸어요. 숨이 차면 쉬었다 해요.", offIce: true,
+              category: "지상 운동", outdoor: true),
+        Drill(key: "ground-lunge", title: "옆으로 런지 (집)", skillName: "런지", unit: .reps, defaultTarget: 20,
+              howTo: "한 발을 옆으로 크게 딛고 엉덩이를 뒤로 빼며 앉아요. 좌우 번갈아요. 스케이팅에서 옆으로 미는 힘과 이어져요.", offIce: true,
+              category: "지상 운동"),
+        Drill(key: "ground-inline", title: "인라인 타기", skillName: "인라인", unit: .minutes, defaultTarget: 20,
+              howTo: "차 없는 평평한 곳에서 헬멧과 보호대를 하고 타요. 얼음처럼 옆으로 멈추면 넘어지니, 멈추는 법부터 익혀요.", offIce: true,
+              category: "지상 운동", outdoor: true),
+    ]
+
+    /// 며칠 안 탄 날 '뭐할까'가 돌아가며 권하는 것. 따로 장비가 필요한 인라인·슈팅 패드는 뺀다.
+    static let careKeys = ["office-balance", "ground-run", "office-ball", "ground-lunge", "ground-stairs"]
+    public static var careDrills: [Drill] { careKeys.compactMap(drill) }
+
+    public static func drill(_ key: String) -> Drill? { (all + classBlocks + ground).first { $0.key == key } }
 
     /// 막 시작한 사람(초급)에게 먼저 보여 줄 드릴. 서기·멈추기·균형·기본 퍽 다루기부터.
     /// 드릴에 난이도 칸이 없어 따로 고른다. 크로스오버·피벗·엣지처럼 어려운 건 넣지 않는다.

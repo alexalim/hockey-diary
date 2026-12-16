@@ -76,6 +76,10 @@ public enum WhatNow {
     public static let drillWindowDays = 14
     /// 이만큼 빙판을 안 탔으면 '첫 빙판' 카드를 낸다.
     public static let idleDays = 7
+    /// 이만큼 안 탔으면 빙판 드릴 대신 지상 운동을 권한다.
+    public static let groundDays = 3
+    /// 일정이 이만큼 남았을 때부터 먹고 가라고 말한다.
+    static let eatHours = 3.0
 
     public static func suggest(_ f: Facts, calendar: Calendar = .current) -> [Suggestion] {
         if f.resting {
@@ -109,7 +113,9 @@ public enum WhatNow {
         // 2. 오늘 뒤에 있거나 사흘 안에 오는 일정.
         if let e = todays.filter({ $0.start > f.now }).min(by: { $0.start < $1.start }) {
             out.append(Suggestion(kind: .prepareEvent, title: "오늘 \(timeText(e.start, calendar)) \(e.title)",
-                                  detail: "몸 상태 한 번 보고, 지난번 목표를 떠올려요.", action: "팀 일정 보기", key: e.title))
+                                  detail: e.start.timeIntervalSince(f.now) <= eatHours * 3600
+                                      ? "가볍게 뭐 좀 먹고 물도 챙겨요. 지난번 목표도 한 번 떠올려 봐요."
+                                      : "몸 상태 한 번 보고, 지난번 목표를 떠올려요.", action: "팀 일정 보기", key: e.title))
         } else if let e = f.events.filter({ $0.start > f.now && !calendar.isDate($0.start, inSameDayAs: f.now) })
             .min(by: { $0.start < $1.start }),
             let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: e.start)).day, days <= 3 {
@@ -143,15 +149,22 @@ public enum WhatNow {
             // 가장 가벼운 집 드릴 하나만. 쉬어도 된다고 먼저 말한다.
             drillCard = Suggestion(kind: .drill, title: "오늘은 가볍게: \(light.title)",
                                    detail: "\(reason) 쉬어도 돼요. 하고 싶으면 \(light.targetText())만요.", action: "지금 시작", key: light.key)
+        } else if let free = f.minutesFree, free >= routineMinMinutes,
+                  let r = f.routines.filter({ $0.minutes > 0 && $0.minutes <= free }).max(by: { $0.minutes < $1.minutes }) {
+            drillCard = Suggestion(kind: .routine, title: "루틴: \(r.name)",
+                                   detail: "\(free)분이면 이 루틴이 딱 맞아요. 약 \(r.minutes)분 걸려요.", action: "지금 시작", key: r.name)
+        } else if let last = f.lastSessionAt, !todays.contains(where: { $0.start > f.now }),
+                  (calendar.dateComponents([.day], from: calendar.startOfDay(for: last), to: today).day ?? 0) >= groundDays {
+            // 며칠 얼음을 쉬었고 오늘 일정도 없다 → 링크에 가야 하는 드릴 대신 지금 할 수 있는 지상 운동.
+            let g = pickGround(f.drills, now: f.now, minutesFree: f.minutesFree, calendar: calendar)
+            drillCard = Suggestion(kind: .drill, title: "오늘은 지상 운동: \(g.title)",
+                                   detail: g.outdoor ? "며칠 얼음을 쉬었네요. 잠깐 나가서 \(g.targetText())만 해 볼까요?"
+                                                     : "며칠 얼음을 쉬었네요. 집에서 \(g.targetText())만 해 볼까요?",
+                                   action: "지금 시작", key: g.key)
         } else if let free = f.minutesFree {
-            if let r = f.routines.filter({ $0.minutes > 0 && $0.minutes <= free }).max(by: { $0.minutes < $1.minutes }), free >= routineMinMinutes {
-                drillCard = Suggestion(kind: .routine, title: "루틴: \(r.name)",
-                                       detail: "\(free)분이면 이 루틴이 딱 맞아요. 약 \(r.minutes)분 걸려요.", action: "지금 시작", key: r.name)
-            } else {
-                let fit = fits(drill, in: free) ? drill : (DrillCatalog.all.first { $0.offIce == drill.offIce && fits($0, in: free) } ?? drill)
-                drillCard = Suggestion(kind: .drill, title: "드릴 하나: \(fit.title)",
-                                       detail: "\(free)분 안에 끝나요. \(fit.targetText())만 하면 돼요.", action: "지금 시작", key: fit.key)
-            }
+            let fit = fits(drill, in: free) ? drill : (DrillCatalog.all.first { $0.offIce == drill.offIce && fits($0, in: free) } ?? drill)
+            drillCard = Suggestion(kind: .drill, title: "드릴 하나: \(fit.title)",
+                                   detail: "\(free)분 안에 끝나요. \(fit.targetText())만 하면 돼요.", action: "지금 시작", key: fit.key)
         }
 
         // 5. 이번 주 퀘스트 중 가장 가까운 것. 다른 카드가 이미 덮는 종류는 뺀다.
@@ -213,6 +226,18 @@ public enum WhatNow {
         let skills = pool.map(\.skillName)
         let least = skills.min { (counts[$0] ?? 0, skills.firstIndex(of: $0) ?? 0) < (counts[$1] ?? 0, skills.firstIndex(of: $1) ?? 0) }
         return pool.first { $0.skillName == least } ?? first
+    }
+
+    /// 지상 운동 하나. 최근 2주 안에 가장 덜 한 것 중에서 날마다 돌아가며 고른다(같은 날은 같은 답). 밤엔 집에서 하는 것만.
+    public static func pickGround(_ drills: [DrillFact], now: Date, minutesFree: Int? = nil, calendar: Calendar = .current) -> Drill {
+        let night = isNight(calendar.component(.hour, from: now))
+        let pool = DrillCatalog.careDrills.filter { d in !(night && d.outdoor) && (minutesFree.map { fits(d, in: $0) } ?? true) }
+        let since = calendar.date(byAdding: .day, value: -drillWindowDays, to: now) ?? now
+        func count(_ d: Drill) -> Int { drills.filter { $0.skillName == d.skillName && $0.at >= since }.count }
+        let least = pool.map(count).min() ?? 0
+        let ties = pool.filter { count($0) == least }
+        guard !ties.isEmpty else { return DrillCatalog.offIce.first ?? DrillCatalog.all[0] }
+        return ties[(calendar.ordinality(of: .day, in: .era, for: now) ?? 0) % ties.count]
     }
 
     static func isNight(_ hour: Int) -> Bool { hour >= 21 || hour < 6 }
