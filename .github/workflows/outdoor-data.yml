@@ -1,0 +1,42 @@
+# 전국 날씨·미세먼지를 한 시간마다 받아 outdoor-data 브랜치에 파일 하나(v1.json)로 올린다. 앱은 그 파일만 읽는다.
+# 인증키(DATA_GO_KR_KEY)는 저장소 비밀값에만 둔다. 앱에 넣으면 누구나 꺼내 볼 수 있다.
+# 예약 실행은 기본 브랜치(main)에 있을 때만 돈다. 정각은 붐벼서 20분에 돈다.
+name: Outdoor data
+
+on:
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: outdoor-data
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 변환 시험 (Unit · Contract)
+        run: python3 scripts/test_fetch_outdoor.py
+      - name: 받아서 올리기
+        run: |
+          if [ -z "$DATA_GO_KR_KEY" ]; then
+            echo "::warning::DATA_GO_KR_KEY가 없어 건너뜁니다"; exit 0
+          fi
+          python3 scripts/fetch_outdoor.py "$RUNNER_TEMP/outdoor/v1.json"
+          # 지난 값은 쌓아 두지 않는다. 늘 커밋 하나짜리 브랜치로 바꿔 올린다.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan outdoor-data-new
+          git rm -rfq .
+          cp "$RUNNER_TEMP/outdoor/v1.json" v1.json
+          git add v1.json
+          git commit -qm "날씨·미세먼지 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push -qf origin HEAD:outdoor-data
