@@ -55,7 +55,7 @@ struct DuplicateCompareView: View {
             Button("하나 지우기", role: .destructive) { keep(s) }
             Button("돌아가기", role: .cancel) {}
         } message: { s in
-            Text("\(s.id == pair.first.id ? "두 번째" : "첫 번째") 기록의 메모와 기술, 장비 시간이 지워져요. 지우면 되돌릴 수 없어요.")
+            Text("\(s.id == pair.first.id ? "두 번째" : "첫 번째") 기록의 메모와 기술, 장비 시간, 슛 위치가 지워져요. 지우면 되돌릴 수 없어요.")
         }
     }
 
