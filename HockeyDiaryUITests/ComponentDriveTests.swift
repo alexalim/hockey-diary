@@ -129,6 +129,39 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5), "고른 뒤 저장되지 않았다")
     }
 
+    // MARK: 같은 시간 기록 두 개: 저장할 때 묻고, 그래도 저장하면 기록 탭에서 비교해 하나를 남긴다
+    // 테스트 계층: E2E — 수업을 두 번 저장 → 묻는 창 → 기록 탭 안내 → 비교 → 하나 남기기.
+
+    func test_duplicate_record_compare_and_keep_one() {
+        XCTAssertTrue(newRecord("수업 기록"))
+        typeInto("오늘의 배움 한 줄", "남길 메모")
+        XCTAssertTrue(tapButton("저장"))
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5)); tapButton("닫기")
+        XCTAssertTrue(newRecord("수업 기록"))
+        XCTAssertTrue(tapButton("저장"))
+        let ask = app.alerts["이 시간에 남긴 기록이 이미 있어요"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 5), "같은 시간에 또 저장하는데 묻지 않는다")
+        ask.buttons["그래도 저장"].tap()
+        XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 8)); tapButton("닫기")
+
+        tab("기록")
+        XCTAssertTrue(tapText("비교하고 하나 남기기"), "기록 탭에 중복 안내가 없다")
+        let kept = app.staticTexts["남길 메모"].firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 5), "비교 화면에 메모가 없다")
+        snap("duplicate-compare")
+        // 메모가 있는 쪽은 먼저 저장한 위쪽 기록이다.
+        let keep = app.buttons["keep-first"]
+        for _ in 0..<4 where !keep.isHittable { app.swipeUp() }
+        keep.tap()
+        let confirm = app.alerts.buttons["하나 지우기"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3), "지우기 전에 묻지 않는다"); confirm.tap()
+        sleep(2)
+        XCTAssertNil(find("비교하고 하나 남기기", swipes: 2), "하나를 남겼는데 안내가 그대로다")
+        tab("기록")
+        XCTAssertTrue(tapText("수업"), "남긴 기록이 없다")
+        XCTAssertNotNil(find("남길 메모"), "남기려던 기록이 지워졌다")
+    }
+
     // MARK: 장비 정리: 기록 상세에서 '날 물기 닦기'를 체크하면 남고, 다시 열어도 체크돼 있다
     // 테스트 계층: E2E — 기록을 저장하고 상세에서 체크 → 뒤로 갔다 다시 열어 저장됐는지 본다.
 

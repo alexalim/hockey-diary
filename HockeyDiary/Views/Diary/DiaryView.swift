@@ -256,6 +256,17 @@ struct DayTimeline: View {
     /// 하키 기록 만들기를 권할지(데일리 기록 모드면 일기만).
     var hockeyEntries: Bool = true
     @Binding var newEntry: NewEntry?
+    @AppStorage(DuplicateKept.storageKey) private var keptRaw = ""
+    @State private var comparing: DuplicateSessions?
+
+    /// 이날 시간이 거의 같은 기록 두 개(둘 다 두기로 한 짝은 빼고).
+    private var duplicate: DuplicateSessions? {
+        let alive = sessions.filter { !$0.isDeleted && $0.modelContext != nil }
+            .sorted { ($0.startsAt, $0.createdAt) < ($1.startsAt, $1.createdAt) }
+        guard let pair = TimeMerge.duplicatePair(alive.map { ($0.id, TimeSpan(start: $0.startsAt, end: $0.endsAt)) }, kept: DuplicateKept.parse(keptRaw)),
+              let a = alive.first(where: { $0.id == pair.first }), let b = alive.first(where: { $0.id == pair.second }) else { return nil }
+        return DuplicateSessions(id: pair.id, first: a, second: b)
+    }
 
     var body: some View {
         Card {
@@ -281,6 +292,17 @@ struct DayTimeline: View {
             ForEach(sessions) { s in
                 NavigationLink { SessionDetailView(session: s) } label: { SessionRow(session: s) }.buttonStyle(.plain)
             }
+            if let d = duplicate {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("같은 시간 기록이 두 개 있어요").font(.subheadline.bold()).foregroundStyle(Theme.title)
+                    Button { comparing = d } label: {
+                        Label("비교하고 하나 남기기", icon: "square.on.square").font(.subheadline).frame(minHeight: Theme.touch)
+                    }
+                }
+                .padding(.horizontal, 12).padding(.top, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.cobaltSoft, in: RoundedRectangle(cornerRadius: Theme.compactCorner, style: .continuous))
+            }
             // 일기 사진은 일기 카드 안에 폴라로이드로 들어가니 여기선 하키 사진만.
             let photos = sessions.flatMap(\.photos)
             if !photos.isEmpty {
@@ -301,6 +323,7 @@ struct DayTimeline: View {
                 .buttonStyle(.plain)
             }
         }
+        .sheet(item: $comparing) { d in NavigationStack { DuplicateCompareView(pair: d) } }
     }
 
     /// 고른 날짜에 지금 시각을 붙인다. 지난 날 기록이 오늘로 들어가지 않게.

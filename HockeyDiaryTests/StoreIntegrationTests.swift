@@ -339,6 +339,25 @@ final class StoreIntegrationTests: XCTestCase {
         XCTAssertTrue(WorkoutNudgeService.isLogged(w, context: context))
     }
 
+    func testKeepingOneDuplicateMovesPhotoJournalAndEvent() throws {
+        // 테스트 계층: Integration — 같은 시간 기록 둘 중 하나를 남기면, 지우는 쪽의 사진·일기·팀 일정은 남긴 기록으로 옮겨 온다.
+        let t0 = Date().addingTimeInterval(-86_400)
+        let keep = Session(type: .lesson, startsAt: t0, minutes: 109), extra = Session(type: .lesson, startsAt: t0, minutes: 109)
+        context.insert(keep); context.insert(extra)
+        keep.learnedToday = "남길 메모"
+        let photo = PhotoAsset(imageData: Data([1])); context.insert(photo); photo.session = extra
+        let j = DailyJournal(entryDate: t0); j.linkedSessionID = extra.id; context.insert(j)
+        let e = TeamEvent(teamID: UUID(), at: t0); e.sessionID = extra.id; context.insert(e)
+        try context.save()
+        DiaryStore.keepOne(keep, removing: extra, context: context)
+        let left = try context.fetch(FetchDescriptor<Session>())
+        XCTAssertEqual(left.map(\.learnedToday), ["남길 메모"])
+        XCTAssertEqual(left[0].photos.count, 1, "지우는 쪽의 사진이 사라졌다")
+        XCTAssertEqual(try context.fetch(FetchDescriptor<PhotoAsset>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<DailyJournal>())[0].linkedSessionID, keep.id)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<TeamEvent>())[0].sessionID, keep.id)
+    }
+
     func testDeletingSessionClearsJournalLink() throws {
         // 테스트 계층: Integration — 활동을 지우면 그 활동과 이어 둔 일기는 남고 연결만 풀린다.
         let s = Session(type: .lesson)

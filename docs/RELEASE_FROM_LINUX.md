@@ -38,7 +38,7 @@ tools/signing.sh extension widget ~/.shotsort-signing/HockeyDiary_Widgets_AppSto
 ```
 `WATCH_PROFILE_NAME/BASE64`, `WIDGET_PROFILE_NAME/BASE64`가 들어간다. 프로파일의 application-identifier 끝이 맞지 않으면 스크립트가 거부한다.
 
-앱 프로파일은 HealthKit을 켠 뒤 다시 발급했으므로(이름 "HockeyDiary AppStore 2") 기능을 새로 켤 때마다 `secrets`를 다시 돌린다.
+앱 프로파일은 WeatherKit을 켠 뒤 다시 발급했으므로(이름 "HockeyDiary AppStore 4". WeatherKit은 App ID의 Capabilities와 App Services 두 탭에서 모두 켜야 날씨가 온다) 기능을 새로 켤 때마다 `secrets`를 다시 돌린다.
 
 ## 5. TestFlight
 ```bash

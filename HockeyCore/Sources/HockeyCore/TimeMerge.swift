@@ -48,4 +48,26 @@ public enum TimeMerge {
     public static func isLogged(_ span: TimeSpan, in sessions: [TimeSpan]) -> Bool {
         sessions.contains { isMergeCandidate($0, span, ratio: 0.3) }
     }
+
+    /// 시간이 거의 같아 두 번 남긴 것으로 보이는 기록 한 짝.
+    public struct DuplicatePair: Equatable, Sendable {
+        public let first: UUID
+        public let second: UUID
+        /// 순서가 바뀌어도 같은 이름. '둘 다 둘래요'를 기억하는 데 쓴다.
+        public var id: String { [first.uuidString, second.uuidString].sorted().joined(separator: "+") }
+    }
+
+    /// 이미 저장된 기록 중 두 번 남긴 것 같은 첫 짝. 긴 쪽의 80%가 겹쳐야 한다
+    /// (긴 수업 안에 짧은 경기를 따로 남긴 것을 중복이라고 하지 않게). kept는 둘 다 두기로 한 짝의 id.
+    public static func duplicatePair(_ items: [(id: UUID, span: TimeSpan)], kept: Set<String>) -> DuplicatePair? {
+        for (i, a) in items.enumerated() {
+            for b in items.dropFirst(i + 1) {
+                let longer = max(a.span.end.timeIntervalSince(a.span.start), b.span.end.timeIntervalSince(b.span.start))
+                guard longer > 0, a.span.overlapSeconds(with: b.span) / longer >= 0.8 else { continue }
+                let pair = DuplicatePair(first: a.id, second: b.id)
+                if !kept.contains(pair.id) { return pair }
+            }
+        }
+        return nil
+    }
 }

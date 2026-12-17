@@ -136,6 +136,18 @@ enum DiaryStore {
         context.saveOrReport()
     }
 
+    /// 같은 시간에 두 번 남긴 기록 중 하나만 남긴다. 지우는 쪽의 사진과, 그쪽을 가리키던 일기·팀 일정은 남기는 기록으로 옮긴다.
+    static func keepOne(_ keep: Session, removing extra: Session, context: ModelContext) {
+        for p in extra.photos { p.session = keep }
+        let events = (try? context.fetch(FetchDescriptor<TeamEvent>())) ?? []
+        for e in events where e.sessionID == extra.id { e.sessionID = keep.id }
+        let journals = (try? context.fetch(FetchDescriptor<DailyJournal>())) ?? []
+        for j in journals where j.linkedSessionID == extra.id { j.linkedSessionID = keep.id }
+        // 옮긴 것을 저장하지 못했으면 지우지 않는다.
+        guard context.saveOrReport() else { return }
+        deleteSession(extra, context: context)
+    }
+
     // MARK: - 기술
 
     static func skill(named raw: String, category: String = "내 기술", context: ModelContext) -> Skill? {
