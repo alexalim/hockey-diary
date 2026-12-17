@@ -138,6 +138,7 @@ final class ComponentDriveTests: XCTestCase {
         XCTAssertTrue(tapButton("저장"))
         XCTAssertTrue(app.staticTexts["저장했어요"].waitForExistence(timeout: 5)); tapButton("닫기")
         XCTAssertTrue(newRecord("수업 기록"))
+        typeInto("오늘의 배움 한 줄", "지울 메모")
         XCTAssertTrue(tapButton("저장"))
         let ask = app.alerts["이 시간에 남긴 기록이 이미 있어요"]
         XCTAssertTrue(ask.waitForExistence(timeout: 5), "같은 시간에 또 저장하는데 묻지 않는다")
@@ -160,6 +161,7 @@ final class ComponentDriveTests: XCTestCase {
         tab("기록")
         XCTAssertTrue(tapText("수업"), "남긴 기록이 없다")
         XCTAssertNotNil(find("남길 메모"), "남기려던 기록이 지워졌다")
+        XCTAssertFalse(app.staticTexts["지울 메모"].exists, "지우려던 기록이 남았다")
     }
 
     // MARK: 장비 정리: 기록 상세에서 '날 물기 닦기'를 체크하면 남고, 다시 열어도 체크돼 있다
