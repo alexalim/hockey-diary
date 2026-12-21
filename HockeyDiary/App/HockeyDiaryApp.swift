@@ -145,7 +145,14 @@ struct SplashView: View {
     private static let step: TimeInterval = 0.5
     @State private var start = Date()
     /// 그림(2초)이 끝나고 잠깐 머문 뒤 넘어간다.
-    private static let autoAdvance: Duration = .seconds(3)
+    private static var autoAdvance: Duration {
+        #if DEBUG
+        // 화면 시험: 앱이 뜨고 시험이 화면을 읽기까지 3초가 넘게 걸려, 시작 화면을 보기도 전에 넘어간다. 시험에서만 늘린다.
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "-splashSeconds"), i + 1 < args.count, let s = Int(args[i + 1]) { return .seconds(s) }
+        #endif
+        return .seconds(3)
+    }
 
     var body: some View {
         ZStack {

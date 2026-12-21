@@ -1532,19 +1532,16 @@ final class ComponentDriveTests: XCTestCase {
     // 심사 2.1(a)(빌드 159): 누를 때까지 멈춰 있던 시작 화면을 '시작 후 더 진행되지 않음'으로 봤다.
 
     func test_splash_moves_on_by_itself() {
-        app.terminate()
-        app.launchArguments.removeAll { $0 == "-skipSplash" }
-        app.launch()
+        // 실제는 3초. 시험은 앱이 뜨는 데만 3초 넘게 걸려 시작 화면을 보기도 전에 넘어가므로 10초로 늘려 본다.
+        launchWithSplash(seconds: 10)
         let splash = app.descendants(matching: .any)["splash"]
         XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
-        XCTAssertTrue(splash.waitForNonExistence(timeout: 8), "안 누르면 시작 화면에서 넘어가지 않는다")
+        XCTAssertTrue(splash.waitForNonExistence(timeout: 15), "안 누르면 시작 화면에서 넘어가지 않는다")
         XCTAssertTrue(tapButton("설정"), "시작 화면이 사라진 뒤 홈을 누를 수 없다")
     }
 
     func test_splash_then_home() {
-        app.terminate()
-        app.launchArguments.removeAll { $0 == "-skipSplash" }
-        app.launch()
+        launchWithSplash(seconds: 60)
         let splash = app.descendants(matching: .any)["splash"]
         XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
         snap("splash-1-start")
@@ -1749,6 +1746,16 @@ final class ComponentDriveTests: XCTestCase {
     private func launchWithOnboarding(splash: Bool) {
         app.terminate()
         app.launchArguments.removeAll { $0 == "-skipOnboarding" || (splash && $0 == "-skipSplash") }
+        // 시작 화면을 거치는 시험은 저절로 넘어가기 전에 누를 수 있게 시간을 늘린다.
+        if splash { app.launchArguments += ["-splashSeconds", "60"] }
+        app.launch()
+    }
+
+    /// 시작 화면부터 띄운다. seconds: 저절로 넘어가기까지(실제 앱은 3초).
+    private func launchWithSplash(seconds: Int) {
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-skipSplash" }
+        app.launchArguments += ["-splashSeconds", "\(seconds)"]
         app.launch()
     }
 
@@ -1774,8 +1781,7 @@ final class ComponentDriveTests: XCTestCase {
         launchWithOnboarding(splash: true)
         let splash = app.descendants(matching: .any)["splash"]
         XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
-        // 시작 화면은 잠시 뒤 저절로 넘어간다. 이미 넘어갔으면 누르지 않는다(누르면 첫 질문의 버튼이 눌린다).
-        if splash.exists && splash.isHittable { splash.tap() }
+        splash.tap()
         XCTAssertTrue(app.staticTexts["onboarding-question"].waitForExistence(timeout: 5), "시작 화면 다음에 첫 질문이 안 나온다")
         XCTAssertEqual(app.staticTexts["onboarding-question"].label, "마하다를 어떻게 쓸까요?")
         snap("onboarding-1-mode")
