@@ -1527,8 +1527,19 @@ final class ComponentDriveTests: XCTestCase {
         snap("coach-4-lineup-carried")
     }
 
-    // MARK: 시작 화면: 켜자마자 로딩 그림이 보이고, 누를 때까지 기다렸다가 누르면 홈으로
-    // 테스트 계층: E2E — 실제 앱을 시작 화면부터 띄워 '안 누르면 그대로, 누르면 홈'을 본다.
+    // MARK: 시작 화면: 켜자마자 로딩 그림이 보이고, 안 눌러도 잠시 뒤 홈으로, 누르면 바로 홈으로
+    // 테스트 계층: E2E — 실제 앱을 시작 화면부터 띄워 '기다리면 넘어감, 누르면 바로 넘어감'을 본다.
+    // 심사 2.1(a)(빌드 159): 누를 때까지 멈춰 있던 시작 화면을 '시작 후 더 진행되지 않음'으로 봤다.
+
+    func test_splash_moves_on_by_itself() {
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-skipSplash" }
+        app.launch()
+        let splash = app.descendants(matching: .any)["splash"]
+        XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
+        XCTAssertTrue(splash.waitForNonExistence(timeout: 8), "안 누르면 시작 화면에서 넘어가지 않는다")
+        XCTAssertTrue(tapButton("설정"), "시작 화면이 사라진 뒤 홈을 누를 수 없다")
+    }
 
     func test_splash_then_home() {
         app.terminate()
@@ -1536,10 +1547,7 @@ final class ComponentDriveTests: XCTestCase {
         app.launch()
         let splash = app.descendants(matching: .any)["splash"]
         XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
-        sleep(1); snap("splash-1-start")
-        // 안 누르면 넘어가지 않는다("누르면 시작"이라고 써 놓고 저절로 넘어갔다 — 빌드 105)
-        sleep(4)
-        XCTAssertTrue(splash.exists, "누르지 않았는데 시작 화면이 저절로 넘어갔다")
+        snap("splash-1-start")
         splash.tap()
         XCTAssertTrue(splash.waitForNonExistence(timeout: 1.5), "시작 화면을 눌러도 안 넘어간다")
         snap("splash-2-home")
@@ -1766,7 +1774,8 @@ final class ComponentDriveTests: XCTestCase {
         launchWithOnboarding(splash: true)
         let splash = app.descendants(matching: .any)["splash"]
         XCTAssertTrue(splash.waitForExistence(timeout: 5), "시작 화면이 안 보인다")
-        splash.tap()
+        // 시작 화면은 잠시 뒤 저절로 넘어간다. 이미 넘어갔으면 누르지 않는다(누르면 첫 질문의 버튼이 눌린다).
+        if splash.exists && splash.isHittable { splash.tap() }
         XCTAssertTrue(app.staticTexts["onboarding-question"].waitForExistence(timeout: 5), "시작 화면 다음에 첫 질문이 안 나온다")
         XCTAssertEqual(app.staticTexts["onboarding-question"].label, "마하다를 어떻게 쓸까요?")
         snap("onboarding-1-mode")

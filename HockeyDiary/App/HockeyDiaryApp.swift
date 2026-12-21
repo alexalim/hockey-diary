@@ -133,7 +133,8 @@ final class StoreHealth {
 
 /// 앱 시작 직후 보이는 화면. 사용자가 준 로딩 그림(4장 움직이는 그림)을 0.18초마다 넘겨 재생한다.
 /// 원본은 가로 그림이라 가운데(로고·헬멧·스틱·퍽·막대)만 세로로 잘라 화면 폭에 맞추고, 위아래는 그림 가장자리 색으로 잇는다.
-/// 아무 데나 누르면 홈으로. iOS 시작 화면은 같은 남색(LaunchBackground)만 쓴다.
+/// 그림을 한 번 보여 준 뒤 저절로 다음 화면으로 넘어가고, 누르면 바로 넘어간다. iOS 시작 화면은 같은 남색(LaunchBackground)만 쓴다.
+/// 예전엔 누를 때까지 기다렸는데, 앱 심사(빌드 159, 지침 2.1(a))에서 '시작 후 더 진행되지 않음'으로 거절됐다.
 struct SplashView: View {
     var onTap: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -143,6 +144,8 @@ struct SplashView: View {
     /// 한 장에 머무는 시간. 네 장(로딩 막대 20%→100%)을 2초 동안 한 번 보여 준다.
     private static let step: TimeInterval = 0.5
     @State private var start = Date()
+    /// 그림(2초)이 끝나고 잠깐 머문 뒤 넘어간다.
+    private static let autoAdvance: Duration = .seconds(3)
 
     var body: some View {
         ZStack {
@@ -161,16 +164,21 @@ struct SplashView: View {
             }
             VStack {
                 Spacer()
-                Text("누르면 시작")
+                Text("누르면 바로 시작")
                     .font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
                     .padding(.bottom, 40)
             }
         }
         .contentShape(Rectangle())
         .onTapGesture { onTap() }
+        // 화면이 사라지면 작업도 취소된다. 이미 눌러 넘어갔으면 dismissSplash가 한 번 더 넘기지 않는다.
+        .task {
+            try? await Task.sleep(for: Self.autoAdvance)
+            if !Task.isCancelled { onTap() }
+        }
         .accessibilityElement()
         .accessibilityLabel("마하다 시작 화면")
-        .accessibilityHint("누르면 홈으로 넘어가요")
+        .accessibilityHint("잠시 뒤 넘어가요. 누르면 바로 넘어가요")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("splash")
     }
